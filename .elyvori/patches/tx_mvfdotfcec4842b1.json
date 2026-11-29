@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvfdotfcec4842b1",
+  "taskId": "TSK-019",
+  "status": "committed",
+  "startedAt": "2026-10-19T14:57:28.057Z",
+  "finishedAt": "2026-10-19T17:39:04.555Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T17:37:56.472Z",
+      "details": "npm install --no-audit --no-fund ✓ (67559 ms)\nnpm install --no-audit --no-fund ✓ (6992 ms)\nflutter pub get ✓ (12187 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T17:37:56.473Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.023Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (32527 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T17:38:29.044Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-19T17:39:04.506Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/ReviewsPage.jsx\n+++ b/apps/admin/src/pages/ReviewsPage.jsx\n@@ -5,6 +5,8 @@\n const LOAD_ERROR = 'تعذر تحميل البيانات، حاول مرة أخرى';\n const PARTIAL_LOAD_ERROR = 'تعذر تحميل مراجعات بعض المنتجات، قد تكون القائمة ناقصة';\n const ACTION_ERROR = 'تعذر إتمام العملية، حاول مرة أخرى';\n+const LOADING_TEXT = 'جارٍ تحميل التقييمات...';\n+const EMPTY_TEXT = 'لا توجد تقييمات مطابقة';\n const STAR_VALUES = [5, 4, 3, 2, 1];\n \n const FIELD_CLASS =\n@@ -15,14 +17,20 @@\n   'text-rose-600 hover:text-rose-800 dark:hover:text-rose-400 text-xs font-semibold disabled:opacity-50';\n const HEAD_CLASS = 'bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400';\n const ROW_CLASS = 'hover:bg-slate-50 dark:hover:bg-slate-800/40';\n+const ERROR_CLASS = 'p-4 text-sm text-rose-600 dark:text-rose-400';\n+const NOTE_CLASS = 'p-4 text-sm text-slate-500 dark:text-slate-400';\n \n+function asArray(value) {\n+  return Array.isArray(value) ? value : [];\n+}\n+\n async function loadProductReviews(api, product) {\n-  const reviews = await api.list(`/api/reviews/product/${product.id}`);\n+  const reviews = asArray(await api.list(`/api/reviews/product/${product.id}`));\n   return reviews.map((review) => ({ ...review, productTitle: product.titleAr }));\n }\n \n async function loadAllReviews(api) {\n-  const products = await api.list('/api/products');\n+  const products = asArray(await api.list('/api/products'));\n   const results = await Promise.allSettled(\n     products.map((product) => loadProductReviews(api, product))\n   );\n@@ -65,9 +73,35 @@\n   );\n }\n \n+function ReviewRow({ review, deleting, onDelete }) {\n+  return (\n+    <tr className={ROW_CLASS}>\n+      <td className=\"p-3 font-medium\">{review.productTitle}</td>\n+      <td className=\"p-3\">{review.user?.name ?? review.userId}</td>\n+      <td className=\"p-3\" style={{ color: THEME_COLORS.accent }}>\n+        {review.rating} / 5\n+      </td>\n+      <td className=\"p-3 text-slate-500 dark:text-slate-400\">{review.comment}</td>\n+      <td className=\"p-3\">\n+        <button\n+          type=\"button\"\n+          onClick={() => onDelete(review.id)}\n+          disabled={deleting}\n+          aria-label={`حذف تقييم ${review.productTitle}`}\n+          className={DELETE_CLASS}\n+        >\n+          حذف التقييم\n+        </button>\n+      </td>\n+    </tr>\n+  );\n+}\n+\n export default function ReviewsPage({ api }) {\n   const [reviews, setReviews] = useState([]);\n-  const [error, setError] = useState('');\n+  const [loading, setLoading] = useState(true);\n+  const [loadError, setLoadError] = useState('');\n+  const [actionError, setActionError] = useState('');\n   const [stars, setStars] = useState('ALL');\n   const [product, setProduct] = useState('');\n   const [deletingIds, setDeletingIds] = useState([]);\n@@ -75,13 +109,17 @@\n   useEffect(() => {\n     let active = true;\n     const load = async () => {\n+      setLoading(true);\n+      setLoadError('');\n       try {\n         const result = await loadAllReviews(api);\n         if (!active) return;\n         setReviews(result.reviews);\n-        if (result.failed) setError(PARTIAL_LOAD_ERROR);\n+        if (result.failed) setLoadError(PARTIAL_LOAD_ERROR);\n       } catch (err) {\n-        if (active) setError(describeError(err, LOAD_ERROR));\n+        if (active) setLoadError(describeError(err, LOAD_ERROR));\n+      } finally {\n+        if (active) setLoading(false);\n       }\n     };\n     load();\n@@ -98,17 +136,19 @@\n   const handleDelete = async (reviewId) => {\n     if (deletingIds.includes(reviewId)) return;\n     setDeletingIds((prev) => [...prev, reviewId]);\n+    setActionError('');\n     try {\n       await api.call(`/api/admin/reviews/${reviewId}`, { method: 'DELETE' });\n       setReviews((prev) => prev.filter((review) => review.id !== reviewId));\n-      setError('');\n     } catch (err) {\n-      setError(describeError(err, ACTION_ERROR));\n+      setActionError(describeError(err, ACTION_ERROR));\n     } finally {\n       setDeletingIds((prev) => prev.filter((id) => id !== reviewId));\n     }\n   };\n \n+  const showEmpty = !loading && visibleReviews.length === 0;\n+\n   return (\n     <section aria-label=\"قسم التقييمات\" className=\"space-y-6\">\n       <div className={CARD_CLASS}>\n@@ -121,11 +161,21 @@\n           onStarsChange={setStars}\n           onProductChange={setProduct}\n         />\n-        {error && (\n-          <p role=\"alert\" className=\"p-4 text-sm text-rose-600 dark:text-rose-400\">\n-            {error}\n+        {loadError && (\n+          <p role=\"alert\" className={ERROR_CLASS}>\n+            {loadError}\n           </p>\n         )}\n+        {actionError && (\n+          <p role=\"alert\" className={ERROR_CLASS}>\n+            {actionError}\n+          </p>\n+        )}\n+        {loading && (\n+          <p role=\"status\" className={NOTE_CLASS}>\n+            {LOADING_TEXT}\n+          </p>\n+        )}\n         <div className=\"overflow-x-auto\">\n           <table className=\"w-full text-right text-sm\">\n             <thead className={HEAD_CLASS}>\n@@ -139,29 +189,17 @@\n             </thead>\n             <tbody className=\"divide-y divide-slate-200 dark:divide-slate-700\">\n               {visibleReviews.map((review) => (\n-                <tr key={review.id} className={ROW_CLASS}>\n-                  <td className=\"p-3 font-medium\">{review.productTitle}</td>\n-                  <td className=\"p-3\">{review.user?.name ?? review.userId}</td>\n-                  <td className=\"p-3\" style={{ color: THEME_COLORS.accent }}>\n-                    {review.rating} / 5\n-                  </td>\n-                  <td className=\"p-3 text-slate-500 dark:text-slate-400\">{review.comment}</td>\n-                  <td className=\"p-3\">\n-                    <button\n-                      type=\"button\"\n-                      onClick={() => handleDelete(review.id)}\n-                      disabled={deletingIds.includes(review.id)}\n-                      aria-label={`حذف تقييم ${review.productTitle}`}\n-                      className={DELETE_CLASS}\n-                    >\n-                      حذف التقييم\n-                    </button>\n-                  </td>\n-                </tr>\n+                <ReviewRow\n+                  key={review.id}\n+                  review={review}\n+                  deleting={deletingIds.includes(review.id)}\n+                  onDelete={handleDelete}\n+                />\n               ))}\n             </tbody>\n           </table>\n         </div>\n+        {showEmpty && <p className={NOTE_CLASS}>{EMPTY_TEXT}</p>}\n       </div>\n     </section>\n   );\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/ReviewsPage.jsx",
+      "op": "modify",
+      "beforeSha256": "fded0ec0b9c4b420508aae986b7cb1e44f1bb007499c6f267a6493b17fb89dab",
+      "afterSha256": "c4b43136775d3e91ec54465b57fb835f3cf1c3d3967accd23b93e83403c0a697"
+    }
+  ]
+}

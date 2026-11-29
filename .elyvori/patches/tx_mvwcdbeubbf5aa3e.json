@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwcdbeubbf5aa3e",
+  "taskId": "TSK-097",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T11:52:36.872Z",
+  "finishedAt": "2026-10-31T12:07:42.080Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T11:54:36.088Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T11:59:29.033Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (292944 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-31T12:07:25.152Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test → exit 1\n… build (package:flutter/src/widgets/framework.dart:5529:7)\n#108    ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)\n#109    Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)\n#110    ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)\n#111    StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)\n#112    Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)\n#113    StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)\n#114    Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)\n#115    ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)\n#116    StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)\n#117    Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)\n#118    StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)\n#119    Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)\n#120    ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)\n#121    Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)\n#122    ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)\n#123    Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)\n#124    ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)\n#125    Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)\n#126    StatelessElement.update (package:flutter/src/widgets/framework.dart:5895:5)\n#127    Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)\n#128    _LayoutBuilderElement._rebuildWithConstraints.updateChildCallback (package:flutter/src/widgets/layout_builder.dart:247:18)\n#129    BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3101:19)\n#130    _LayoutBuilderElement._rebuildWithConstraints (package:flutter/src/widgets/layout_builder.dart:270:12)\n#131    RenderAbstractLayoutBuilderMixin.layoutCallback (package:flutter/src/widgets/layout_builder.dart:333:38)\n#132    RenderObjectWithLayoutCallbackMixin.runLayoutCallback.<anonymous closure> (package:flutter/src/rendering/object.dart:4162:33)\n#133    RenderObject.invokeLayoutCallback.<anonymous closure> (package:flutter/src/rendering/object.dart:2887:17)\n#134    PipelineOwner._enableMutationsToDirtySubtrees (package:flutter/src/rendering/object.dart:1223:15)\n#135    RenderObject.invokeLayoutCallback (package:flutter/src/rendering/object.dart:2886:14)\n#136    RenderObjectWithLayoutCallbackMixin.runLayoutCallback (package:flutter/src/rendering/object.dart:4162:5)\n#137    _RenderLayoutBuilder.performLayout (package:flutter/src/widgets/layout_builder.dart:447:5)\n#138    RenderObject.layout (package:flutter/src/rendering/object.dart:2768:7)\n#139    RenderPadding.performLayout (package:flutter/src/rendering/shifted_box.dart:262:12)\n#140    RenderObject.layout (package:flutter/src/rendering/object.dart:2768:7)\n#141    MultiChildLayoutDelegate.layoutChild (package:flutter/src/rendering/custom_layout.dart:180:12)\n#142    _ScaffoldLayout.performLayout (package:flutter/src/material/scaffold.dart:1113:7)\n#143    MultiChildLayoutDelegate._callPerformLayout (package:flutter/src/rendering/custom_layout.dart:246:7)\n#144    RenderCustomMultiChildLayoutBox.performLayout (package:flutter/src/rendering/custom_layout.dart:417:14)\n#145    RenderObject._layoutWithoutResize (package:flutter/src/rendering/object.dart:2616:7)\n#146    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1174:18)\n#147    PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1187:15)\n#148    AutomatedTestWidgetsFlutterBinding.drawFrame (package:flutter_test/src/binding.dart:2133:27)\n#149    RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)\n#150    SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1430:15)\n#151    SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1345:9)\n#152    AutomatedTestWidgetsFlutterBinding.pump.<anonymous closure> (package:flutter_test/src/binding.dart:1960:9)\n#155    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)\n#156    AutomatedTestWidgetsFlutterBinding.pump (package:flutter_test/src/binding.dart:1949:27)\n#157    WidgetTester.pumpAndSettle.<anonymous closure> (package:flutter_test/src/widget_tester.dart:719:23)\n#160    TestAsyncUtils.guard (package:flutter_test/src/test_async_utils.dart:74:41)\n#161    WidgetTester.pumpAndSettle (package:flutter_test/src/widget_tester.dart:712:27)\n#162    main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/homepage_screen_test.dart:145:18)\n<asynchronous suspension>\n#163    testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#164    TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided 5 frames from dart:async and package:stack_trace)\n════════════════════════════════════════════════════════════════════════════════════════════════════\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following message was thrown:\nMultiple exceptions (4) were detected during the running of the current test, and at least one was\nunexpected.\n════════════════════════════════════════════════════════════════════════════════════════════════════\n01:14 +68 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/homepage_screen_test.dart: shows the empty category message in Arabic [E]\n  Test failed. See exception logs above.\n  The test description was: shows the empty category message in Arabic\n04:51 +162 -1: Some tests failed."
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T12:07:38.770Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T12:07:38.805Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -238,42 +238,65 @@\n   Widget build(BuildContext context) {\n     final items = _visibleItems();\n     // the cards are the Figma cards (HomepageView draws one per item, in a grid that scrolls above the tab bar)\n-    return HomepageView(\n-      homepages: _cards(items),\n-      homepagesHearts: _heartIndexes(items),\n-      selectedChip: _selectedChip,\n-      onChipSelect: _selectChip,\n-      onHomepagesTap: (index) {\n-        if (items != null && index < items.length) _openDetails(items[index]);\n-      },\n-      onHomepagesAction: (index, action) {\n-        if (items != null && index < items.length && action == 'heart')\n-          _toggleFavorite(items[index]);\n-      },\n-      fieldController: _search,\n-      onFieldChange: (_) => _load(),\n-      onSearch: _load,\n-      onHome: _reset,\n-      onSaved: _showSaved,\n-      onCart: () => _showInfo(\n-        say(context, en: 'Cart', ar: 'السلة'),\n-        say(context, en: 'Your cart is empty.', ar: 'سلتك فارغة.'),\n-      ),\n-      onAccount: () => _showInfo(\n-        say(context, en: 'Account', ar: 'الحساب'),\n-        say(\n-          context,\n-          en: 'Signed in on this device.',\n-          ar: 'أنت مسجّل الدخول على هذا الجهاز.',\n+    return Stack(\n+      fit: StackFit.expand,\n+      children: [\n+        HomepageView(\n+          homepages: _cards(items),\n+          homepagesHearts: _heartIndexes(items),\n+          selectedChip: _selectedChip,\n+          onChipSelect: _selectChip,\n+          onHomepagesTap: (index) {\n+            if (items != null && index < items.length)\n+              _openDetails(items[index]);\n+          },\n+          onHomepagesAction: (index, action) {\n+            if (items != null && index < items.length && action == 'heart')\n+              _toggleFavorite(items[index]);\n+          },\n+          fieldController: _search,\n+          onFieldChange: (_) => _load(),\n+          onSearch: _load,\n+          onHome: _reset,\n+          onSaved: _showSaved,\n+          onCart: () => _showInfo(\n+            say(context, en: 'Cart', ar: 'السلة'),\n+            say(context, en: 'Your cart is empty.', ar: 'سلتك فارغة.'),\n+          ),\n+          onAccount: () => _showInfo(\n+            say(context, en: 'Account', ar: 'الحساب'),\n+            say(\n+              context,\n+              en: 'Signed in on this device.',\n+              ar: 'أنت مسجّل الدخول على هذا الجهاز.',\n+            ),\n+          ),\n+          onDiscover: _reset,\n+          onButton24: _load,\n+          onAll: () => _selectChip(0),\n+          onTshirts: () => _selectChip(1),\n+          onJeans: () => _selectChip(2),\n+          onShoes: () => _selectChip(3),\n+          onHoodie: () => _selectChip(4),\n         ),\n-      ),\n-      onDiscover: _reset,\n-      onButton24: _load,\n-      onAll: () => _selectChip(0),\n-      onTshirts: () => _selectChip(1),\n-      onJeans: () => _selectChip(2),\n-      onShoes: () => _selectChip(3),\n-      onHoodie: () => _selectChip(4),\n+        if (items != null && items.isEmpty)\n+          IgnorePointer(\n+            child: Center(\n+              child: Padding(\n+                padding: const EdgeInsets.symmetric(horizontal: 24),\n+                child: Text(\n+                  say(\n+                    context,\n+                    en: 'No products in this category yet',\n+                    ar: 'لا توجد منتجات في هذا القسم بعد',\n+                  ),\n+                  textAlign: TextAlign.center,\n+                  style: Theme.of(context).textTheme.titleMedium,\n+                ),\n+              ),\n+            ),\n+          ),\n+      ],\n     );\n   }\n }\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -59,11 +59,21 @@\n HomepageView _view(WidgetTester tester) =>\n     tester.widget<HomepageView>(find.byType(HomepageView));\n \n-Future<void> _pumpScreen(WidgetTester tester, _FakeApiClient api) async {\n+Future<void> _pumpScreen(\n+  WidgetTester tester,\n+  _FakeApiClient api, {\n+  Locale locale = const Locale('en'),\n+}) async {\n   tester.view.physicalSize = const Size(390, 844);\n   tester.view.devicePixelRatio = 1.0;\n   addTearDown(tester.view.reset);\n-  await tester.pumpWidget(MaterialApp(home: HomepageScreen(apiClient: api)));\n+  await tester.pumpWidget(\n+    MaterialApp(\n+      locale: locale,\n+      supportedLocales: const [Locale('ar'), Locale('en')],\n+      home: HomepageScreen(apiClient: api),\n+    ),\n+  );\n   await tester.pumpAndSettle();\n }\n \n@@ -94,6 +104,50 @@\n     expect(find.text('Beta Jeans'), findsNothing);\n   });\n \n+  testWidgets(\n+    'shows the empty category message when a category has no products',\n+    (tester) async {\n+      await _pumpScreen(tester, _FakeApiClient());\n+\n+      _view(tester).onChipSelect!(3);\n+      await tester.pumpAndSettle();\n+\n+      final message = find.text('No products in this category yet');\n+      expect(message, findsOneWidget);\n+      expect(\n+        tester.getCenter(message),\n+        tester.getCenter(find.byType(HomepageView)),\n+      );\n+    },\n+  );\n+\n+  testWidgets('hides the empty category message when a category has products', (\n+    tester,\n+  ) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n+\n+    _view(tester).onChipSelect!(3);\n+    await tester.pumpAndSettle();\n+    expect(find.text('No products in this category yet'), findsOneWidget);\n+\n+    _view(tester).onChipSelect!(1);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('No products in this category yet'), findsNothing);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsNothing);\n+  });\n+\n+  testWidgets('shows the empty category message in Arabic', (tester) async {\n+    await _pumpScreen(tester, _FakeApiClient(), locale: const Locale('ar'));\n+\n+    _view(tester).onChipSelect!(4);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('لا توجد منتجات في هذا القسم بعد'), findsOneWidget);\n+    expect(find.text('No products in this category yet'), findsNothing);\n+  });\n+\n   testWidgets('the All index shows every product again', (tester) async {\n     await _pumpScreen(tester, _FakeApiClient());\n \n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "0daf12680c9e4da2567eec6e3de270c923ba02b0cb73c88ca219d62ffc104114",
+      "afterSha256": "eb4d31de14f5b53c993a18444d2e6740c79a1c54619e096fbab9f2efb713ddd6"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "1852773c1f68ef9950abf371213301e3d135ef7920f87c8d50e38b336385c4d4",
+      "afterSha256": "d32171efc750caf1c9fc5577da276cc4a7201b6f80088136eafa01a40a162a3e"
+    }
+  ]
+}

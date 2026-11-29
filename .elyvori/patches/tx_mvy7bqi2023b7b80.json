@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvy7bqi2023b7b80",
+  "taskId": "TSK-120",
+  "status": "rolled_back",
+  "startedAt": "2026-11-01T19:06:57.387Z",
+  "finishedAt": "2026-11-01T19:10:39.174Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T19:07:56.767Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T19:08:20.990Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (24221 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T19:10:21.319Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (120328 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-11-01T19:10:22.042Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -680,70 +680,64 @@\n         headers,\n         body == null ? null : jsonEncode(body),\n       ).timeout(_timeout);\n-\n-      final decoded = _decode(response.body);\n-      if (response.statusCode < 200 || response.statusCode >= 300) {\n-        throw ApiException(\n-          _errorMessage(decoded, response.statusCode),\n-          statusCode: response.statusCode,\n-        );\n-      }\n-      return decoded ?? <String, dynamic>{};\n+      return _decode(response);\n     } on ApiException {\n       rethrow;\n     } on TimeoutException {\n-      throw const ApiException('The request timed out. Please try again.');\n-    } on http.ClientException {\n-      throw const ApiException(\n-        'Unable to reach the server. Check your connection.',\n-      );\n+      throw const ApiException('The request timed out');\n     } catch (_) {\n-      throw const ApiException(\n-        'Unable to reach the server. Check your connection.',\n+      throw const ApiException('Could not reach the server');\n+    }\n+  }\n+\n+  static Map<String, dynamic> _decode(ApiResponse response) {\n+    final parsed = _tryParse(response.body);\n+    final ok = response.statusCode >= 200 && response.statusCode < 300;\n+    if (!ok) {\n+      final message = parsed == null\n+          ? null\n+          : (parsed['message'] ?? parsed['error']);\n+      throw ApiException(\n+        message is String && message.isNotEmpty\n+            ? message\n+            : 'Request failed (${response.statusCode})',\n+        statusCode: response.statusCode,\n       );\n     }\n+    return parsed ?? <String, dynamic>{};\n   }\n \n-  static Map<String, dynamic>? _decode(String raw) {\n-    if (raw.trim().isEmpty) return null;\n+  static Map<String, dynamic>? _tryParse(String body) {\n+    if (body.trim().isEmpty) return null;\n     try {\n-      final value = jsonDecode(raw);\n-      return value is Map<String, dynamic> ? value : null;\n+      final decoded = jsonDecode(body);\n+      return decoded is Map<String, dynamic> ? decoded : null;\n     } on FormatException {\n       return null;\n     }\n   }\n \n-  static String _errorMessage(Map<String, dynamic>? data, int statusCode) {\n-    for (final key in const ['message', 'error']) {\n-      final value = data?[key];\n-      if (value is String && value.trim().isNotEmpty) return value.trim();\n+  static String _normalizeBase(String value) {\n+    var base = value.trim();\n+    while (base.endsWith('/')) {\n+      base = base.substring(0, base.length - 1);\n     }\n-    return 'Request failed with status $statusCode';\n+    return base;\n   }\n \n-  static String _normalizeBase(String url) {\n-    return url.endsWith('/') ? url.substring(0, url.length - 1) : url;\n-  }\n-\n   static Future<ApiResponse> _httpTransport(\n     String method,\n     Uri uri,\n     Map<String, String> headers,\n     String? body,\n   ) async {\n-    final client = http.Client();\n-    try {\n-      final request = http.Request(method, uri)..headers.addAll(headers);\n-      if (body != null) request.bodyBytes = utf8.encode(body);\n-      final streamed = await client.send(request);\n-      final bytes = await streamed.stream.toBytes();\n-      return ApiResponse(\n-        statusCode: streamed.statusCode,\n-        body: utf8.decode(bytes, allowMalformed: true),\n-      );\n-    } finally {\n-      client.close();\n-    }\n+    final request = http.Request(method, uri)..headers.addAll(headers);\n+    if (body != null) request.body = body;\n+    final streamed = await request.send();\n+    final response = await http.Response.fromStream(streamed);\n+    return ApiResponse(\n+      statusCode: response.statusCode,\n+      body: utf8.decode(response.bodyBytes, allowMalformed: true),\n+    );\n   }\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "819fc8fa3b65295d960bf98e1333b4be204706c32d1221823493a5847cc1f65c",
+      "afterSha256": "39f414574eb64ca3a54c6f987ecaee2055ba07a3fbf4227c011c6e397ff016ad"
+    }
+  ]
+}

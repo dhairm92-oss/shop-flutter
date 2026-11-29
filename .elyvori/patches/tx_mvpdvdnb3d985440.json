@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvpdvdnb3d985440",
+  "taskId": "TSK-084",
+  "status": "committed",
+  "startedAt": "2026-10-26T15:00:15.960Z",
+  "finishedAt": "2026-10-26T15:10:25.848Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-26T15:06:15.069Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nflutter pub get ✓ (80198 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-26T15:06:55.438Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (40342 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-26T15:08:38.885Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (103427 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-26T15:08:39.850Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-26T15:10:25.786Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/pubspec.yaml\n+++ b/apps/mobile/pubspec.yaml\n@@ -11,6 +11,7 @@\n     sdk: flutter\n   flutter_localizations:\n     sdk: flutter\n+  flutter_rating_bar: ^4.0.1\n   flutter_riverpod: ^2.5.1\n   flutter_svg: ^2.0.10\n   http: ^1.2.2\n===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -124,6 +124,87 @@\n   final String name;\n }\n \n+/// One star rating and comment left on a storefront item.\n+class StoreReview {\n+  const StoreReview({\n+    required this.id,\n+    required this.itemId,\n+    required this.authorName,\n+    required this.rating,\n+    required this.comment,\n+    required this.createdAt,\n+  });\n+\n+  factory StoreReview.fromJson(Map<String, dynamic> json) {\n+    return StoreReview(\n+      id: (json['id'] ?? '').toString(),\n+      itemId: (json['itemId'] ?? '').toString(),\n+      authorName: (json['authorName'] ?? '').toString(),\n+      rating: _toInt(json['rating']),\n+      comment: (json['comment'] ?? '').toString(),\n+      createdAt: (json['createdAt'] ?? '').toString(),\n+    );\n+  }\n+\n+  final String id;\n+  final String itemId;\n+  final String authorName;\n+  final int rating;\n+  final String comment;\n+  final String createdAt;\n+}\n+\n+/// Reviews of an item with the count, average and per-rating breakdown.\n+class ReviewSummary {\n+  const ReviewSummary({\n+    required this.reviews,\n+    required this.count,\n+    required this.average,\n+    required this.breakdown,\n+  });\n+\n+  factory ReviewSummary.fromJson(Map<String, dynamic> json) {\n+    final rawReviews = json['reviews'];\n+    final rawBreakdown = json['breakdown'];\n+    final breakdown = <int, int>{for (var star = 1; star <= 5; star++) star: 0};\n+    if (rawBreakdown is Map) {\n+      for (var star = 1; star <= 5; star++) {\n+        breakdown[star] = _toInt(rawBreakdown['$star']);\n+      }\n+    }\n+    final average = json['average'];\n+    return ReviewSummary(\n+      reviews: rawReviews is List\n+          ? rawReviews\n+              .whereType<Map<String, dynamic>>()\n+              .map(StoreReview.fromJson)\n+              .toList()\n+          : const <StoreReview>[],\n+      count: _toInt(json['count']),\n+      average: average is num ? average.toDouble() : 0,\n+      breakdown: breakdown,\n+    );\n+  }\n+\n+  final List<StoreReview> reviews;\n+  final int count;\n+  final double average;\n+\n+  /// Number of reviews per star value, with the keys 1 to 5 always present.\n+  final Map<int, int> breakdown;\n+\n+  /// Share (0 to 1) of the reviews that gave [stars]; 0 when there are none.\n+  double fractionFor(int stars) {\n+    if (count <= 0) return 0;\n+    return ((breakdown[stars] ?? 0) / count).clamp(0.0, 1.0).toDouble();\n+  }\n+}\n+\n+int _toInt(Object? value) {\n+  if (value is num) return value.toInt();\n+  return int.tryParse((value ?? '').toString()) ?? 0;\n+}\n+\n /// HTTP client for the store backend. Every request carries `x-device-id`.\n class ApiClient {\n   ApiClient({\n@@ -297,6 +378,40 @@\n     return payload is Map<String, dynamic> ? payload : <String, dynamic>{};\n   }\n \n+  // ---- Storefront reviews ----\n+\n+  /// Reviews of [itemId] with the count, average and per-rating breakdown.\n+  Future<ReviewSummary> getStoreReviews(String itemId) async {\n+    final data = await _send(\n+      'GET',\n+      '/api/store/items/${Uri.encodeComponent(itemId)}/reviews',\n+    );\n+    return ReviewSummary.fromJson(_dataObject(data));\n+  }\n+\n+  /// Adds a review for [itemId] as this device, then returns the refreshed\n+  /// summary. A missing [rating] (1 to 5) or an empty [comment] is rejected\n+  /// before anything is sent.\n+  Future<ReviewSummary> addStoreReview(\n+    String itemId, {\n+    required int rating,\n+    required String comment,\n+  }) async {\n+    final text = comment.trim();\n+    if (rating < 1 || rating > 5) {\n+      throw const ApiException('rating must be an integer from 1 to 5');\n+    }\n+    if (text.isEmpty) {\n+      throw const ApiException('comment is required');\n+    }\n+    await _send(\n+      'POST',\n+      '/api/store/items/${Uri.encodeComponent(itemId)}/reviews',\n+      body: {'rating': rating, 'comment': text},\n+    );\n+    return getStoreReviews(itemId);\n+  }\n+\n   // ---- Storefront (admin) ----\n \n   Future<StoreItem> createStoreItem(\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -54,6 +54,23 @@\n       'createdAt': '2026-01-01T00:00:00.000Z',\n     };\n \n+Map<String, dynamic> _reviewSummary() => {\n+      'reviews': [\n+        {\n+          'id': 'r1',\n+          'itemId': 'a',\n+          'deviceId': 'device-1',\n+          'authorName': 'Sara',\n+          'rating': 5,\n+          'comment': 'Great fit',\n+          'createdAt': '2026-01-02T00:00:00.000Z',\n+        },\n+      ],\n+      'count': 4,\n+      'average': 4.5,\n+      'breakdown': {'5': 2, '4': 2, '3': 0, '2': 0, '1': 0},\n+    };\n+\n void main() {\n   final sessionBody = <String, dynamic>{\n     'message': 'ok',\n@@ -506,4 +523,105 @@\n       );\n     });\n   });\n+\n+  group('storefront reviews', () {\n+    test('getStoreReviews parses count, average, breakdown and reviews',\n+        () async {\n+      final f = _Fixture(() async => _json(200, {'data': _reviewSummary()}));\n+      final summary = await f.client().getStoreReviews('a');\n+\n+      expect(f.calls.single.method, 'GET');\n+      expect(f.calls.single.uri.path, '/api/store/items/a/reviews');\n+      expect(summary.count, 4);\n+      expect(summary.average, 4.5);\n+      expect(summary.breakdown[5], 2);\n+      expect(summary.breakdown[1], 0);\n+      expect(summary.fractionFor(5), 0.5);\n+      expect(summary.fractionFor(3), 0);\n+      expect(summary.reviews.single.authorName, 'Sara');\n+      expect(summary.reviews.single.rating, 5);\n+      expect(summary.reviews.single.comment, 'Great fit');\n+    });\n+\n+    test('an empty summary has empty bars', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': {\n+            'reviews': <dynamic>[],\n+            'count': 0,\n+            'average': 0,\n+            'breakdown': {'5': 0, '4': 0, '3': 0, '2': 0, '1': 0},\n+          },\n+        }),\n+      );\n+      final summary = await f.client().getStoreReviews('a');\n+\n+      expect(summary.count, 0);\n+      expect(summary.reviews, isEmpty);\n+      for (var star = 1; star <= 5; star++) {\n+        expect(summary.fractionFor(star), 0);\n+      }\n+    });\n+\n+    test('addStoreReview posts the rating and comment then refreshes',\n+        () async {\n+      var step = 0;\n+      final f = _Fixture(() async {\n+        step++;\n+        return step == 1\n+            ? _json(201, {\n+                'data': {'id': 'r2'},\n+              })\n+            : _json(200, {'data': _reviewSummary()});\n+      });\n+      final summary = await f\n+          .client()\n+          .addStoreReview('a', rating: 4, comment: '  Nice  ');\n+\n+      expect(f.calls.length, 2);\n+      expect(f.calls[0].method, 'POST');\n+      expect(f.calls[0].uri.path, '/api/store/items/a/reviews');\n+      expect(f.calls[0].json['rating'], 4);\n+      expect(f.calls[0].json['comment'], 'Nice');\n+      expect(f.calls[0].headers[ApiClient.deviceHeader], 'device-1');\n+      expect(f.calls[1].method, 'GET');\n+      expect(summary.count, 4);\n+    });\n+\n+    test('addStoreReview rejects an empty rating or comment before sending',\n+        () async {\n+      final f = _Fixture(() async => _json(201, {'data': <String, dynamic>{}}));\n+      final client = f.client();\n+\n+      await expectLater(\n+        client.addStoreReview('a', rating: 0, comment: 'ok'),\n+        throwsA(isA<ApiException>()),\n+      );\n+      await expectLater(\n+        client.addStoreReview('a', rating: 3, comment: '   '),\n+        throwsA(isA<ApiException>()),\n+      );\n+      expect(f.calls, isEmpty);\n+    });\n+\n+    test('a malformed reviews answer becomes an ApiException', () async {\n+      final f = _Fixture(() async => _json(200, {'data': 'nope'}));\n+\n+      expect(\n+        f.client().getStoreReviews('a'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n+    test('review failures keep the server message', () async {\n+      final f = _Fixture(() async => _json(404, {'error': 'Item not found'}));\n+\n+      expect(\n+        f.client().addStoreReview('zzz', rating: 5, comment: 'ok'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.statusCode, 'statusCode', 404)\n+            .having((e) => e.message, 'message', 'Item not found')),\n+      );\n+    });\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/pubspec.yaml",
+      "op": "modify",
+      "beforeSha256": "403219f4ea8b9ceb673abd703a3bf0dbb163c8888508203f584fa6bab95d0cd0",
+      "afterSha256": "cdb80cd58555aed9d4c012dba61ae546378d46ba8fd0dc7f746c468de1a49976"
+    },
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "51dc307194ae8a4868462dfa40752d86aa4c52cf27a8ef6e6435ad87c922f531",
+      "afterSha256": "10aee40088af003e09cf6a2c667f640662f023c4acc9e6f61d70db3512ccb510"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "144cd5eabff98e704c54bd20188b42b0e7f2782137547c614e20920e6c70142a",
+      "afterSha256": "53243e82dbf82c0529f516a4657e85d7db36130302e55b0b312968528c98c639"
+    }
+  ]
+}

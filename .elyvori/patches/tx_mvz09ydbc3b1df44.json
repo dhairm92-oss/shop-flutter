@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz09ydbc3b1df44",
+  "taskId": "TSK-120",
+  "status": "committed",
+  "startedAt": "2026-11-02T08:37:23.135Z",
+  "finishedAt": "2026-11-02T08:37:24.135Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); mobile lint to be run with flutter analyze by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); flutter test to be run by the developer"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T08:37:24.135Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -123,6 +123,30 @@\n \n   final String id;\n   final String name;\n+}\n+\n+/// One size of a storefront item, such as S, M or L.\n+class StoreItemSize {\n+  const StoreItemSize({\n+    required this.id,\n+    required this.itemId,\n+    required this.title,\n+    this.sortOrder = 0,\n+  });\n+\n+  factory StoreItemSize.fromJson(Map<String, dynamic> json) {\n+    return StoreItemSize(\n+      id: (json['id'] ?? '').toString(),\n+      itemId: (json['itemId'] ?? '').toString(),\n+      title: (json['title'] ?? '').toString(),\n+      sortOrder: _toInt(json['sortOrder']),\n+    );\n+  }\n+\n+  final String id;\n+  final String itemId;\n+  final String title;\n+  final int sortOrder;\n }\n \n /// A catalog category from `GET /api/categories`, named in Arabic and English.\n@@ -442,6 +466,32 @@\n         .whereType<Map<String, dynamic>>()\n         .map(CatalogCategory.fromJson)\n         .toList();\n+  }\n+\n+  /// Sizes of [itemId] from `GET /api/store/items/:id/sizes`, in their\n+  /// display order (`sortOrder`). An unknown item is an [ApiException] (404).\n+  Future<List<StoreItemSize>> listItemSizes(String itemId) async {\n+    final data = await _send(\n+      'GET',\n+      '/api/store/items/${Uri.encodeComponent(itemId)}/sizes',\n+    );\n+    final list = data['sizes'];\n+    if (list is! List) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    final sizes = list\n+        .whereType<Map<String, dynamic>>()\n+        .map(StoreItemSize.fromJson)\n+        .where((size) => size.title.trim().isNotEmpty)\n+        .toList();\n+    final order = <StoreItemSize, int>{\n+      for (var i = 0; i < sizes.length; i++) sizes[i]: i,\n+    };\n+    sizes.sort((a, b) {\n+      final bySort = a.sortOrder.compareTo(b.sortOrder);\n+      return bySort != 0 ? bySort : order[a]!.compareTo(order[b]!);\n+    });\n+    return sizes;\n   }\n \n   /// Favourite entries of the current device.\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -519,6 +519,53 @@\n       );\n     });\n \n+    test('listItemSizes reads GET /api/store/items/:id/sizes in order', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'sizes': [\n+            {'id': 's3', 'itemId': 'a b', 'title': 'L', 'sortOrder': 2},\n+            {'id': 's1', 'itemId': 'a b', 'title': 'S', 'sortOrder': 0},\n+            {'id': 's2', 'itemId': 'a b', 'title': 'M', 'sortOrder': 1},\n+          ],\n+        }),\n+      );\n+      final sizes = await f.client().listItemSizes('a b');\n+\n+      expect(f.calls.single.method, 'GET');\n+      expect(f.calls.single.uri.path, '/api/store/items/a%20b/sizes');\n+      expect(f.calls.single.headers['x-device-id'], 'device-1');\n+      expect(sizes.map((size) => size.title), ['S', 'M', 'L']);\n+      expect(sizes.first.id, 's1');\n+      expect(sizes.first.itemId, 'a b');\n+      expect(sizes.last.sortOrder, 2);\n+    });\n+\n+    test('listItemSizes returns an empty list for an item without sizes', () async {\n+      final f = _Fixture(() async => _json(200, {'sizes': []}));\n+\n+      expect(await f.client().listItemSizes('a'), isEmpty);\n+    });\n+\n+    test('listItemSizes reports a missing item and a bad answer', () async {\n+      final missing = _Fixture(\n+        () async => _json(404, {'error': 'NOT_FOUND', 'message': 'Item not found'}),\n+      );\n+      await expectLater(\n+        missing.client().listItemSizes('nope'),\n+        throwsA(\n+          isA<ApiException>()\n+              .having((e) => e.statusCode, 'statusCode', 404)\n+              .having((e) => e.message, 'message', 'Item not found'),\n+        ),\n+      );\n+\n+      final broken = _Fixture(() async => _json(200, {'data': []}));\n+      await expectLater(\n+        broken.client().listItemSizes('a'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n     test('toggleStoreFavorite posts the item id', () async {\n       final f = _Fixture(\n         () async => _json(200, {\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "f4f15c8cacce0f1d17b79ccc85128911916a03f0ed2ffff4499c4bb25c50b759",
+      "afterSha256": "819fc8fa3b65295d960bf98e1333b4be204706c32d1221823493a5847cc1f65c"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "c28bdf61da715bb8a8f780e8d6fe68ab89d1a14782da65a11c26d6c0916b3f56",
+      "afterSha256": "ba7a135eff4bf0296e2b7edbe1d78772e575cc0678289b7dc3b8813f14c527eb"
+    }
+  ]
+}

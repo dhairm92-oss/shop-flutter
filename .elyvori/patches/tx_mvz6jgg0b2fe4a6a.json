@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz6jgg0b2fe4a6a",
+  "taskId": "TSK-124",
+  "status": "committed",
+  "startedAt": "2026-11-02T11:32:44.162Z",
+  "finishedAt": "2026-11-02T11:39:46.326Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T11:33:11.391Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T11:34:29.921Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (78523 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T11:37:55.113Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (205190 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T11:37:59.373Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T11:39:46.119Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/saved_items_screen.dart\n+++ b/apps/mobile/lib/screens/saved_items_screen.dart\n@@ -84,7 +84,11 @@\n       });\n       AppFeedback.success(\n         context,\n-        say(context, en: 'Removed from saved items', ar: 'تمت الإزالة من المحفوظات'),\n+        say(\n+          context,\n+          en: 'Removed from saved items',\n+          ar: 'تمت الإزالة من المحفوظات',\n+        ),\n       );\n     } catch (error) {\n       if (!mounted) return;\n@@ -95,10 +99,11 @@\n   }\n \n   void _openDetails(StoreItem item) {\n-    Navigator.of(context)\n-        .pushNamed(DesignRoutes.productDetails, arguments: item.id)\n-        // the heart may have changed on the details screen\n-        .then((_) {\n+    Navigator.of(\n+      context,\n+    ).pushNamed(DesignRoutes.productDetails, arguments: item.id)\n+    // the heart may have changed on the details screen\n+    .then((_) {\n       if (mounted) _load();\n     });\n   }\n@@ -110,7 +115,11 @@\n       return SavedItemsEmptyView(\n         key: const ValueKey('saved-items-empty'),\n         savedItemsText: say(context, en: 'Saved Items', ar: 'المحفوظات'),\n-        noSavedItemsText: say(context, en: 'No Saved Items!', ar: 'لا توجد محفوظات!'),\n+        noSavedItemsText: say(\n+          context,\n+          en: 'No Saved Items!',\n+          ar: 'لا توجد محفوظات!',\n+        ),\n         youDonTText: say(\n           context,\n           en: 'You don’t have any saved items. Go to home and add some.',\n@@ -162,10 +171,9 @@\n \n /// The Home tab: back to the Homepage as the only screen.\n void openHome(BuildContext context) {\n-  Navigator.of(context).pushNamedAndRemoveUntil(\n-    DesignRoutes.homepage,\n-    (route) => false,\n-  );\n+  Navigator.of(\n+    context,\n+  ).pushNamedAndRemoveUntil(DesignRoutes.homepage, (route) => false);\n }\n \n /// Screens that are not built yet (Search, Cart, Account, Notifications) say so.\n===================================================================\n--- a/apps/mobile/lib/screens/saved_items_empty_screen.dart\n+++ b/apps/mobile/lib/screens/saved_items_empty_screen.dart\n@@ -13,7 +13,11 @@\n   Widget build(BuildContext context) {\n     return SavedItemsEmptyView(\n       savedItemsText: say(context, en: 'Saved Items', ar: 'المحفوظات'),\n-      noSavedItemsText: say(context, en: 'No Saved Items!', ar: 'لا توجد محفوظات!'),\n+      noSavedItemsText: say(\n+        context,\n+        en: 'No Saved Items!',\n+        ar: 'لا توجد محفوظات!',\n+      ),\n       youDonTText: say(\n         context,\n         en: 'You don’t have any saved items. Go to home and add some.',\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/saved_items_screen.dart",
+      "op": "modify",
+      "beforeSha256": "b0a7c2b7c3ba4736021ed0d04568efd78af2276dd94e9bde7be4c618ea889b6c",
+      "afterSha256": "e49619a2c9d68768b7db74a2587a994b40945cd3bf03464ae4590b5a34fa8a79"
+    },
+    {
+      "path": "apps/mobile/lib/screens/saved_items_empty_screen.dart",
+      "op": "modify",
+      "beforeSha256": "de3c69d15286f077e8d7584bb2b87672d473aac23102d3db7a7f54a660f8186a",
+      "afterSha256": "113fea52682f0e6df78378d13457e59c36e56c46d4b240e4372b89c02caa9e1a"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "_help": "Each line: \"Screen › button\": \"the screen it opens\" or \"back\" or \"none\". Save the file and go back to Elyvori.",
+  "Notifications › search": "Search",
+  "Notifications › Account": "Account",
+  "Notifications › back": "back",
+  "Notifications - Empty › back": "back",
+  "Notifications - Empty › search": "Search",
+  "Notifications - Empty › Account": "Account"
+}

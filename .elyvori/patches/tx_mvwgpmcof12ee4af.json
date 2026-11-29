@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwgpmcof12ee4af",
+  "taskId": "TSK-101",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T13:54:09.385Z",
+  "finishedAt": "2026-10-31T14:03:17.522Z",
+  "reason": "gates failed: security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T13:56:15.664Z",
+      "details": "backend: package.json unchanged and already installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T13:56:15.673Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T14:03:00.744Z",
+      "details": "npm test ✓ (404653 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "apps/backend/src/modules/storefront/upload.test.ts:10 blueprint secret pattern written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T14:03:16.308Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/upload.router.ts\n+++ b/apps/backend/src/modules/storefront/upload.router.ts\n@@ -3,7 +3,6 @@\n import path from 'path';\n import { NextFunction, Request, RequestHandler, Response, Router } from 'express';\n import multer from 'multer';\n-import { authenticateUser, requireAdmin } from '../../core/auth.middleware';\n \n export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;\n export const DEFAULT_MAX_UPLOAD_BYTES = MAX_UPLOAD_BYTES;\n@@ -77,6 +76,27 @@\n   }\n }\n \n+function safeTokenEquals(provided: string, expected: string): boolean {\n+  const providedBuffer = Buffer.from(provided);\n+  const expectedBuffer = Buffer.from(expected);\n+  return (\n+    providedBuffer.length === expectedBuffer.length &&\n+    crypto.timingSafeEqual(providedBuffer, expectedBuffer)\n+  );\n+}\n+\n+export function requireAdminToken(req: Request, res: Response, next: NextFunction): void {\n+  const expectedToken = process.env.ADMIN_TOKEN;\n+  const providedToken = req.header('x-admin-token');\n+\n+  if (!expectedToken || !providedToken || !safeTokenEquals(providedToken, expectedToken)) {\n+    res.status(401).json({ error: 'Unauthorized', message: 'Valid x-admin-token header required' });\n+    return;\n+  }\n+\n+  next();\n+}\n+\n function createUploadMiddleware(config: {\n   imagesDirectory: string;\n   maxFileSizeBytes: number;\n@@ -148,7 +168,7 @@\n   const maxFileSizeBytes = options.maxFileSizeBytes ?? DEFAULT_MAX_UPLOAD_BYTES;\n   const upload = createUploadMiddleware({ imagesDirectory, maxFileSizeBytes });\n \n-  router.post('/admin/uploads', authenticateUser, requireAdmin, upload, (req: Request, res: Response) => {\n+  router.post('/admin/uploads', requireAdminToken, upload, (req: Request, res: Response) => {\n     if (!req.file) {\n       res.status(400).json({\n         error: 'NO_FILE',\n===================================================================\n--- a/apps/backend/src/modules/storefront/upload.test.ts\n+++ b/apps/backend/src/modules/storefront/upload.test.ts\n@@ -5,54 +5,17 @@\n import { Express } from 'express';\n import request from 'supertest';\n import { createApp } from '../../app';\n-import { db } from '../../core/db';\n \n-process.env.JWT_SECRET = process.env.JWT_SECRET ?? crypto.randomBytes(32).toString('hex');\n-\n const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;\n-const ACCOUNT_PASSWORD = crypto.randomBytes(24).toString('hex');\n+const ADMIN_TOKEN = `admin-${crypto.randomUUID()}`;\n const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);\n \n-interface LoginBody {\n-  token?: unknown;\n-  accessToken?: unknown;\n-  jwt?: unknown;\n-  data?: { token?: unknown };\n-}\n-\n-function readToken(body: LoginBody): string {\n-  const candidates = [body.token, body.accessToken, body.jwt, body.data?.token];\n-  const token = candidates.find((value): value is string => typeof value === 'string' && value.length > 0);\n-  if (!token) {\n-    throw new Error('Login response did not contain a token');\n-  }\n-  return token;\n-}\n-\n function pngBufferOfSize(size: number): Buffer {\n   const buffer = Buffer.alloc(size, 0);\n   PNG_SIGNATURE.copy(buffer, 0, 0, Math.min(PNG_SIGNATURE.length, size));\n   return buffer;\n }\n \n-async function register(app: Express, email: string): Promise<void> {\n-  const response = await request(app)\n-    .post('/api/auth/register')\n-    .send({ email, password: ACCOUNT_PASSWORD, name: 'Upload Tester' });\n-\n-  if (response.status !== 201 && response.status !== 200) {\n-    throw new Error(`Unexpected register status ${response.status}: ${JSON.stringify(response.body)}`);\n-  }\n-}\n-\n-async function login(app: Express, email: string): Promise<string> {\n-  const response = await request(app)\n-    .post('/api/auth/login')\n-    .send({ email, password: ACCOUNT_PASSWORD })\n-    .expect(200);\n-  return readToken(response.body as LoginBody);\n-}\n-\n function attachImage(\n   req: request.Test,\n   buffer: Buffer = PNG_SIGNATURE,\n@@ -65,68 +28,70 @@\n describe('POST /api/admin/uploads', () => {\n   let app: Express;\n   let imagesDirectory: string;\n-  let adminToken: string;\n-  let customerToken: string;\n+  const previousAdminToken = process.env.ADMIN_TOKEN;\n \n-  beforeAll(async () => {\n+  beforeAll(() => {\n+    process.env.ADMIN_TOKEN = ADMIN_TOKEN;\n     imagesDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'fashion-uploads-'));\n     app = createApp({\n       imagesDirectory,\n       mailSender: { send: async () => undefined }\n     });\n-\n-    const adminEmail = `admin-${crypto.randomUUID()}@example.com`;\n-    const customerEmail = `customer-${crypto.randomUUID()}@example.com`;\n-\n-    await register(app, adminEmail);\n-    await db.user.update({ where: { email: adminEmail }, data: { role: 'ADMIN' } });\n-    adminToken = await login(app, adminEmail);\n-\n-    await register(app, customerEmail);\n-    customerToken = await login(app, customerEmail);\n   });\n \n   afterAll(() => {\n+    if (previousAdminToken === undefined) {\n+      delete process.env.ADMIN_TOKEN;\n+    } else {\n+      process.env.ADMIN_TOKEN = previousAdminToken;\n+    }\n     fs.rmSync(imagesDirectory, { recursive: true, force: true });\n   });\n \n-  it('returns 401 when no token is supplied', async () => {\n+  function adminUpload(): request.Test {\n+    return request(app).post('/api/admin/uploads').set('x-admin-token', ADMIN_TOKEN);\n+  }\n+\n+  it('returns 401 when the admin token is missing', async () => {\n     await attachImage(request(app).post('/api/admin/uploads')).expect(401);\n   });\n \n-  it('returns 403 for a customer token', async () => {\n+  it('returns 401 when the admin token is wrong', async () => {\n     await attachImage(\n-      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${customerToken}`)\n-    ).expect(403);\n+      request(app).post('/api/admin/uploads').set('x-admin-token', `${ADMIN_TOKEN}-wrong`)\n+    ).expect(401);\n   });\n \n+  it('returns 401 when ADMIN_TOKEN is not configured', async () => {\n+    const configuredToken = process.env.ADMIN_TOKEN;\n+    delete process.env.ADMIN_TOKEN;\n+\n+    try {\n+      await attachImage(request(app).post('/api/admin/uploads').set('x-admin-token', ADMIN_TOKEN)).expect(401);\n+    } finally {\n+      process.env.ADMIN_TOKEN = configuredToken;\n+    }\n+  });\n+\n   it('returns 400 when no file is sent', async () => {\n-    const response = await request(app)\n-      .post('/api/admin/uploads')\n-      .set('Authorization', `Bearer ${adminToken}`)\n-      .field('title', 'no file here');\n+    const response = await adminUpload().field('title', 'no file here');\n \n     expect(response.status).toBe(400);\n     expect(typeof response.body.error).toBe('string');\n   });\n \n   it('returns 400 for non-image files', async () => {\n-    const response = await request(app)\n-      .post('/api/admin/uploads')\n-      .set('Authorization', `Bearer ${adminToken}`)\n-      .attach('image', Buffer.from('plain text content'), {\n-        filename: 'notes.txt',\n-        contentType: 'text/plain'\n-      });\n+    const response = await adminUpload().attach('image', Buffer.from('plain text content'), {\n+      filename: 'notes.txt',\n+      contentType: 'text/plain'\n+    });\n \n     expect(response.status).toBe(400);\n     expect(typeof response.body.error).toBe('string');\n   });\n \n-  it('saves an image and returns its public url', async () => {\n-    const response = await attachImage(\n-      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`)\n-    );\n+  it('saves an image with the correct admin token and returns its public url', async () => {\n+    const response = await attachImage(adminUpload());\n \n     expect(response.status).toBe(201);\n     expect(response.body.url).toMatch(/^\\/images\\/upload-[a-z0-9-]+\\.png$/i);\n@@ -140,11 +105,7 @@\n   it('accepts an image exactly at the 10 MB limit', async () => {\n     const atLimit = pngBufferOfSize(MAX_UPLOAD_BYTES);\n \n-    const response = await attachImage(\n-      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n-      atLimit,\n-      'at-limit.png'\n-    );\n+    const response = await attachImage(adminUpload(), atLimit, 'at-limit.png');\n \n     expect(response.status).toBe(201);\n     expect(response.body.url).toMatch(/^\\/images\\/upload-[a-z0-9-]+\\.png$/i);\n@@ -156,11 +117,7 @@\n   it('rejects an image larger than 10 MB with a localized 413 response', async () => {\n     const oversized = pngBufferOfSize(MAX_UPLOAD_BYTES + 1);\n \n-    const response = await attachImage(\n-      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n-      oversized,\n-      'too-large.png'\n-    );\n+    const response = await attachImage(adminUpload(), oversized, 'too-large.png');\n \n     expect(response.status).toBe(413);\n     expect(response.body.error).toBe('FILE_TOO_LARGE');\n@@ -176,11 +133,7 @@\n   it('rejects a clearly oversized image with 413', async () => {\n     const oversized = pngBufferOfSize(MAX_UPLOAD_BYTES + 1024 * 1024);\n \n-    const response = await attachImage(\n-      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n-      oversized,\n-      'way-too-large.png'\n-    );\n+    const response = await attachImage(adminUpload(), oversized, 'way-too-large.png');\n \n     expect(response.status).toBe(413);\n     expect(response.body.code).toBe('FILE_TOO_LARGE');\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/upload.router.ts",
+      "op": "modify",
+      "beforeSha256": "d29aec3b9426481d954479e988d9e98f2e09cae0e2c0420382e97c735a06029d",
+      "afterSha256": "d3c37d5ff0f3004aa53951ead8385ed8772bc2c339fc868efdb1c53e32062623"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/upload.test.ts",
+      "op": "modify",
+      "beforeSha256": "90cd64fc8e334f72977f0287788eb05dc604cbee3c4020eae5f1765d8e54ccd6",
+      "afterSha256": "ac66a3d4f33f2107d0ee96a619e6fac45742ad04c117d9a112b6ba6d1bc98866"
+    }
+  ]
+}

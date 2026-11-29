@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvp0c2gz0a7a9d6f",
+  "taskId": "TSK-081",
+  "status": "committed",
+  "startedAt": "2026-10-26T08:41:20.004Z",
+  "finishedAt": "2026-10-26T08:43:37.276Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-26T08:41:49.131Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-26T08:42:12.241Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (23107 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-26T08:43:15.553Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (63309 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-26T08:43:16.057Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-26T08:43:37.150Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/sign_up_screen.dart\n+++ b/apps/mobile/lib/screens/sign_up_screen.dart\n@@ -23,6 +23,22 @@\n   );\n }\n \n+/// The \"coming soon\" notice for [provider] (`google` or `facebook`) in the app's language.\n+String socialComingSoonMessage(BuildContext context, String provider) {\n+  if (provider == 'facebook') {\n+    return say(\n+      context,\n+      en: 'Signing in with Facebook is coming soon.',\n+      ar: 'تسجيل الدخول عبر فيسبوك سيتوفر قريباً.',\n+    );\n+  }\n+  return say(\n+    context,\n+    en: 'Signing in with Google is coming soon.',\n+    ar: 'تسجيل الدخول عبر جوجل سيتوفر قريباً.',\n+  );\n+}\n+\n /// Builds the [ApiClient] used by the auth screens, with a persisted device id.\n ApiClient createDefaultApiClient() {\n   return ApiClient(deviceIdProvider: _loadDeviceId);\n@@ -110,12 +126,21 @@\n   Future<void> _social(String provider) async {\n     if (_busy) return;\n     await _run(() async {\n-      final credential = await widget.socialCredential(provider);\n-      if (credential == null || credential.isEmpty) return null;\n-      return _client.loginWithSocial(\n-        provider: provider,\n-        providerCredential: credential,\n-      );\n+      try {\n+        final credential = await widget.socialCredential(provider);\n+        if (credential == null || credential.isEmpty) return null;\n+        return await _client.loginWithSocial(\n+          provider: provider,\n+          providerCredential: credential,\n+        );\n+      } on ApiException catch (e) {\n+        if (e.statusCode != 503) rethrow;\n+        // provider not configured: a localized notice instead of the raw server text\n+        if (mounted) {\n+          AppFeedback.info(context, socialComingSoonMessage(context, provider));\n+        }\n+        return null;\n+      }\n     });\n   }\n \n===================================================================\n--- a/apps/mobile/lib/screens/login_screen.dart\n+++ b/apps/mobile/lib/screens/login_screen.dart\n@@ -61,12 +61,21 @@\n   Future<void> _social(String provider) async {\n     if (_busy) return;\n     await _run(() async {\n-      final credential = await widget.socialCredential(provider);\n-      if (credential == null || credential.isEmpty) return null;\n-      return _client.loginWithSocial(\n-        provider: provider,\n-        providerCredential: credential,\n-      );\n+      try {\n+        final credential = await widget.socialCredential(provider);\n+        if (credential == null || credential.isEmpty) return null;\n+        return await _client.loginWithSocial(\n+          provider: provider,\n+          providerCredential: credential,\n+        );\n+      } on ApiException catch (e) {\n+        if (e.statusCode != 503) rethrow;\n+        // provider not configured: a localized notice instead of the raw server text\n+        if (mounted) {\n+          AppFeedback.info(context, socialComingSoonMessage(context, provider));\n+        }\n+        return null;\n+      }\n     });\n   }\n \n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/sign_up_screen.dart",
+      "op": "modify",
+      "beforeSha256": "ebada2678ecfb7118fdb20fbeca1899b3561ba98dbb450408bf5eb35ec022452",
+      "afterSha256": "e20baa88dc05776ec62ebd6abd72fbf1e7f281bd77b21373122e82aa3b1e4fd9"
+    },
+    {
+      "path": "apps/mobile/lib/screens/login_screen.dart",
+      "op": "modify",
+      "beforeSha256": "46dc8208588d13c2cd4dc33de0de1752abf15ce7b71ee26b1792bdfbcc9d8db6",
+      "afterSha256": "0018ddb5b117713c7c36767e2ec013d7be3402e21ad77691bce219b8e8295be8"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvf9vlk3d2a92563",
+  "taskId": "TSK-016",
+  "status": "committed",
+  "startedAt": "2026-10-19T13:10:45.988Z",
+  "finishedAt": "2026-10-19T13:12:48.381Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T13:11:41.025Z",
+      "details": "npm install --no-audit --no-fund ✓ (5662 ms)\nnpm install --no-audit --no-fund ✓ (3915 ms)\nflutter pub get ✓ (4615 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T13:11:41.026Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.000Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (9967 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T13:11:51.006Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-19T13:12:48.365Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/ReviewsPage.jsx\n+++ b/apps/admin/src/pages/ReviewsPage.jsx\n@@ -1,7 +1,9 @@\n import React, { useEffect, useMemo, useState } from 'react';\n import { describeError } from '../core/validation';\n+import { THEME_COLORS } from '../core/themeContext';\n \n const LOAD_ERROR = 'تعذر تحميل البيانات، حاول مرة أخرى';\n+const PARTIAL_LOAD_ERROR = 'تعذر تحميل مراجعات بعض المنتجات، قد تكون القائمة ناقصة';\n const ACTION_ERROR = 'تعذر إتمام العملية، حاول مرة أخرى';\n const STAR_VALUES = [5, 4, 3, 2, 1];\n \n@@ -9,19 +11,24 @@\n   'px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-sm focus:ring-2 focus:ring-blue-600 outline-none';\n const CARD_CLASS =\n   'bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden';\n-const DELETE_CLASS = 'text-rose-600 hover:text-rose-800 dark:hover:text-rose-400 text-xs font-semibold';\n+const DELETE_CLASS =\n+  'text-rose-600 hover:text-rose-800 dark:hover:text-rose-400 text-xs font-semibold disabled:opacity-50';\n const HEAD_CLASS = 'bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400';\n const ROW_CLASS = 'hover:bg-slate-50 dark:hover:bg-slate-800/40';\n \n+async function loadProductReviews(api, product) {\n+  const reviews = await api.list(`/api/reviews/product/${product.id}`);\n+  return reviews.map((review) => ({ ...review, productTitle: product.titleAr }));\n+}\n+\n async function loadAllReviews(api) {\n   const products = await api.list('/api/products');\n-  const groups = await Promise.all(\n-    products.map(async (product) => {\n-      const reviews = await api.list(`/api/reviews/product/${product.id}`);\n-      return reviews.map((review) => ({ ...review, productTitle: product.titleAr }));\n-    })\n+  const results = await Promise.allSettled(\n+    products.map((product) => loadProductReviews(api, product))\n   );\n-  return groups.flat();\n+  const reviews = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));\n+  const failed = results.some((result) => result.status === 'rejected');\n+  return { reviews, failed };\n }\n \n function matchesFilters(review, stars, productQuery) {\n@@ -63,13 +70,16 @@\n   const [error, setError] = useState('');\n   const [stars, setStars] = useState('ALL');\n   const [product, setProduct] = useState('');\n+  const [deletingIds, setDeletingIds] = useState([]);\n \n   useEffect(() => {\n     let active = true;\n     const load = async () => {\n       try {\n-        const items = await loadAllReviews(api);\n-        if (active) setReviews(items);\n+        const result = await loadAllReviews(api);\n+        if (!active) return;\n+        setReviews(result.reviews);\n+        if (result.failed) setError(PARTIAL_LOAD_ERROR);\n       } catch (err) {\n         if (active) setError(describeError(err, LOAD_ERROR));\n       }\n@@ -86,12 +96,16 @@\n   }, [reviews, stars, product]);\n \n   const handleDelete = async (reviewId) => {\n+    if (deletingIds.includes(reviewId)) return;\n+    setDeletingIds((prev) => [...prev, reviewId]);\n     try {\n       await api.call(`/api/admin/reviews/${reviewId}`, { method: 'DELETE' });\n       setReviews((prev) => prev.filter((review) => review.id !== reviewId));\n       setError('');\n     } catch (err) {\n       setError(describeError(err, ACTION_ERROR));\n+    } finally {\n+      setDeletingIds((prev) => prev.filter((id) => id !== reviewId));\n     }\n   };\n \n@@ -128,12 +142,15 @@\n                 <tr key={review.id} className={ROW_CLASS}>\n                   <td className=\"p-3 font-medium\">{review.productTitle}</td>\n                   <td className=\"p-3\">{review.user?.name ?? review.userId}</td>\n-                  <td className=\"p-3 text-amber-600\">{review.rating} / 5</td>\n+                  <td className=\"p-3\" style={{ color: THEME_COLORS.accent }}>\n+                    {review.rating} / 5\n+                  </td>\n                   <td className=\"p-3 text-slate-500 dark:text-slate-400\">{review.comment}</td>\n                   <td className=\"p-3\">\n                     <button\n                       type=\"button\"\n                       onClick={() => handleDelete(review.id)}\n+                      disabled={deletingIds.includes(review.id)}\n                       aria-label={`حذف تقييم ${review.productTitle}`}\n                       className={DELETE_CLASS}\n                     >\n===================================================================\n--- a/apps/admin/src/pages/OrdersPage.jsx\n+++ b/apps/admin/src/pages/OrdersPage.jsx\n@@ -16,7 +16,7 @@\n const ACTION_ERROR = 'تعذر إتمام العملية، حاول مرة أخرى';\n \n const INPUT_CLASS =\n-  'px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-sm focus:ring-2 focus:ring-blue-600 outline-none';\n+  'px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-sm focus:ring-2 focus:ring-blue-600 outline-none disabled:opacity-50';\n const CARD_CLASS =\n   'bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden';\n const HEAD_CLASS = 'bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400';\n@@ -100,7 +100,7 @@\n   );\n }\n \n-function OrderRow({ order, onStatusChange, onShowDetails }) {\n+function OrderRow({ order, updating, onStatusChange, onShowDetails }) {\n   return (\n     <tr className={ROW_CLASS}>\n       <td className=\"p-3 font-mono text-xs font-semibold\">{order.id}</td>\n@@ -114,6 +114,7 @@\n         <select\n           aria-label={`تحديث حالة الطلب ${order.id}`}\n           value={order.status}\n+          disabled={updating}\n           onChange={(event) => onStatusChange(order.id, event.target.value)}\n           className={INPUT_CLASS}\n         >\n@@ -143,6 +144,7 @@\n   const [error, setError] = useState('');\n   const [filter, setFilter] = useState('ALL');\n   const [selectedId, setSelectedId] = useState(null);\n+  const [updatingIds, setUpdatingIds] = useState([]);\n \n   useEffect(() => {\n     let active = true;\n@@ -170,12 +172,16 @@\n   );\n \n   const handleStatusChange = async (orderId, status) => {\n+    if (updatingIds.includes(orderId)) return;\n+    setUpdatingIds((prev) => [...prev, orderId]);\n     try {\n       await api.call(`/api/admin/orders/${orderId}/status`, { method: 'PATCH', body: { status } });\n       setOrders((prev) => prev.map((order) => (order.id === orderId ? { ...order, status } : order)));\n       setError('');\n     } catch (err) {\n       setError(describeError(err, ACTION_ERROR));\n+    } finally {\n+      setUpdatingIds((prev) => prev.filter((id) => id !== orderId));\n     }\n   };\n \n@@ -209,6 +215,7 @@\n                 <OrderRow\n                   key={order.id}\n                   order={order}\n+                  updating={updatingIds.includes(order.id)}\n                   onStatusChange={handleStatusChange}\n                   onShowDetails={setSelectedId}\n                 />\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/ReviewsPage.jsx",
+      "op": "modify",
+      "beforeSha256": "f7f2f1afc6e5e8c76ef80e64d6b0494145d99f3b56e0ba14a0652d7bdea6c549",
+      "afterSha256": "fded0ec0b9c4b420508aae986b7cb1e44f1bb007499c6f267a6493b17fb89dab"
+    },
+    {
+      "path": "apps/admin/src/pages/OrdersPage.jsx",
+      "op": "modify",
+      "beforeSha256": "ee14cac29211e86535af8a2ebdfd36be02a25c8ab4be938d06866857fb9e0007",
+      "afterSha256": "0b58be996fd395252751e2acb79f764044f16ef1723dcf80090d61709419c41a"
+    }
+  ]
+}

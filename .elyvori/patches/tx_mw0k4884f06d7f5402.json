@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mw0k4884f06d7f5402",
+  "taskId": "TSK-145",
+  "status": "committed",
+  "startedAt": "2026-11-03T11:19:22.000Z",
+  "finishedAt": "2026-11-03T11:19:22.000Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; lint by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; flutter test passed on the developer machine (360 tests)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-03T11:19:22.000Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/pubspec.yaml\n+++ b/apps/mobile/pubspec.yaml\n@@ -12,9 +12,11 @@\n   flutter_localizations:\n     sdk: flutter\n   flutter_rating_bar: ^4.0.1\n+  flutter_map: ^6.1.0\n   flutter_riverpod: ^2.5.1\n   flutter_svg: ^2.0.10\n   http: ^1.2.2\n+  latlong2: ^0.9.1\n   shared_preferences: ^2.2.3\n \n dev_dependencies:\n\n===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -229,6 +229,43 @@\n   final double vat;\n   final double shippingFee;\n   final double total;\n+}\n+\n+/// A saved delivery address from `GET /api/store/addresses`. The default address comes first.\n+class StoreAddress {\n+  const StoreAddress({\n+    required this.id,\n+    required this.title,\n+    required this.fullAddress,\n+    this.latitude,\n+    this.longitude,\n+    this.isDefault = false,\n+  });\n+\n+  factory StoreAddress.fromJson(Map<String, dynamic> json) {\n+    final lat = json['latitude'];\n+    final lng = json['longitude'];\n+    return StoreAddress(\n+      id: (json['id'] ?? '').toString(),\n+      title: (json['title'] ?? '').toString(),\n+      fullAddress: (json['fullAddress'] ?? '').toString(),\n+      latitude: lat is num ? lat.toDouble() : null,\n+      longitude: lng is num ? lng.toDouble() : null,\n+      isDefault: json['isDefault'] == true,\n+    );\n+  }\n+\n+  final String id;\n+\n+  /// The nickname, e.g. Home or Office.\n+  final String title;\n+  final String fullAddress;\n+  final double? latitude;\n+  final double? longitude;\n+  final bool isDefault;\n+\n+  /// \"Home - 925 S Chugach St\": what an order keeps as its delivery address.\n+  String get summary => title.isEmpty ? fullAddress : '$title - $fullAddress';\n }\n \n /// An order placed from the cart (`POST /api/store/orders`).\n@@ -685,12 +722,80 @@\n     );\n   }\n \n-  /// Places an order for the whole cart (this empties the cart). [paymentMethod] is `card`, `cash` or `pay`.\n-  Future<StoreOrder> placeStoreOrder(String paymentMethod) async {\n+  // ---- Delivery addresses ----\n+\n+  /// The saved addresses of this device (the default one first).\n+  Future<List<StoreAddress>> listStoreAddresses() async {\n+    return _addressesOf(await _send('GET', '/api/store/addresses'));\n+  }\n+\n+  /// Saves an address. The first one of a device becomes its default.\n+  Future<StoreAddress> addStoreAddress({\n+    required String title,\n+    required String fullAddress,\n+    double? latitude,\n+    double? longitude,\n+    bool isDefault = false,\n+  }) async {\n+    final data = await _send(\n+      'POST',\n+      '/api/store/addresses',\n+      body: {\n+        'title': title,\n+        'fullAddress': fullAddress,\n+        if (latitude != null) 'latitude': latitude,\n+        if (longitude != null) 'longitude': longitude,\n+        'isDefault': isDefault,\n+      },\n+    );\n+    final payload = data['data'];\n+    if (payload is! Map<String, dynamic>) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return StoreAddress.fromJson(payload);\n+  }\n+\n+  /// Makes one saved address the default and returns the list.\n+  Future<List<StoreAddress>> setDefaultStoreAddress(String id) async {\n+    return _addressesOf(\n+      await _send(\n+        'POST',\n+        '/api/store/addresses/${Uri.encodeComponent(id)}/default',\n+      ),\n+    );\n+  }\n+\n+  /// Deletes one saved address and returns the list.\n+  Future<List<StoreAddress>> removeStoreAddress(String id) async {\n+    return _addressesOf(\n+      await _send('DELETE', '/api/store/addresses/${Uri.encodeComponent(id)}'),\n+    );\n+  }\n+\n+  List<StoreAddress> _addressesOf(Map<String, dynamic> data) {\n+    final payload = data['data'];\n+    if (payload is! List) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return payload\n+        .whereType<Map<String, dynamic>>()\n+        .map(StoreAddress.fromJson)\n+        .toList();\n+  }\n+\n+  /// Places an order for the whole cart (this empties the cart). [paymentMethod] is `card`, `cash` or `pay`;\n+  /// [address] is the delivery address the order keeps.\n+  Future<StoreOrder> placeStoreOrder(\n+    String paymentMethod, {\n+    String? address,\n+  }) async {\n     final data = await _send(\n       'POST',\n       '/api/store/orders',\n-      body: {'paymentMethod': paymentMethod},\n+      body: {\n+        'paymentMethod': paymentMethod,\n+        if (address != null && address.isNotEmpty) 'address': address,\n+      },\n     );\n     final payload = data['data'];\n     if (payload is! Map<String, dynamic>) {\n\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -590,6 +590,109 @@\n \n       expect(f.calls.single.uri.path, '/api/store/favorites');\n       expect(favorites.single['id'], 'a');\n+    });\n+\n+    group('store addresses', () {\n+      Map<String, dynamic> addr(String id, String title, {bool isDefault = false}) => {\n+        'id': id,\n+        'title': title,\n+        'fullAddress': '1 Main St',\n+        'latitude': 31.5,\n+        'longitude': 35.1,\n+        'isDefault': isDefault,\n+        'createdAt': '2026-11-03T10:00:00.000Z',\n+      };\n+\n+      test('listStoreAddresses reads the saved addresses in order', () async {\n+        final f = _Fixture(\n+          () async => _json(200, {\n+            'data': [addr('a', 'Home', isDefault: true), addr('b', 'Office')],\n+          }),\n+        );\n+        final list = await f.client().listStoreAddresses();\n+\n+        expect(f.calls.single.method, 'GET');\n+        expect(f.calls.single.uri.path, '/api/store/addresses');\n+        expect(f.calls.single.headers['x-device-id'], 'device-1');\n+        expect(list.map((a) => a.title), ['Home', 'Office']);\n+        expect(list.first.isDefault, isTrue);\n+        expect(list.first.latitude, 31.5);\n+        expect(list.first.summary, 'Home - 1 Main St');\n+        expect(list.last.isDefault, isFalse);\n+      });\n+\n+      test('addStoreAddress posts the fields and reads the saved address', () async {\n+        final f = _Fixture(() async => _json(201, {'data': addr('a', 'Home', isDefault: true)}));\n+        final saved = await f.client().addStoreAddress(\n+          title: 'Home',\n+          fullAddress: '1 Main St',\n+          latitude: 31.5,\n+          longitude: 35.1,\n+          isDefault: true,\n+        );\n+\n+        expect(f.calls.single.method, 'POST');\n+        expect(f.calls.single.uri.path, '/api/store/addresses');\n+        expect(f.calls.single.json, {\n+          'title': 'Home',\n+          'fullAddress': '1 Main St',\n+          'latitude': 31.5,\n+          'longitude': 35.1,\n+          'isDefault': true,\n+        });\n+        expect(saved.id, 'a');\n+      });\n+\n+      test('addStoreAddress leaves out a missing position', () async {\n+        final f = _Fixture(() async => _json(201, {'data': addr('a', 'Home')}));\n+        await f.client().addStoreAddress(title: 'Home', fullAddress: 'x');\n+\n+        expect(f.calls.single.json, {\n+          'title': 'Home',\n+          'fullAddress': 'x',\n+          'isDefault': false,\n+        });\n+      });\n+\n+      test('setDefaultStoreAddress and removeStoreAddress return the list', () async {\n+        final f = _Fixture(\n+          () async => _json(200, {\n+            'data': [addr('b', 'Office', isDefault: true)],\n+          }),\n+        );\n+        final client = f.client();\n+        final made = await client.setDefaultStoreAddress('b 1');\n+        final removed = await client.removeStoreAddress('a');\n+\n+        expect(f.calls[0].method, 'POST');\n+        expect(f.calls[0].uri.path, '/api/store/addresses/b%201/default');\n+        expect(f.calls[1].method, 'DELETE');\n+        expect(f.calls[1].uri.path, '/api/store/addresses/a');\n+        expect(made.single.title, 'Office');\n+        expect(removed.single.isDefault, isTrue);\n+      });\n+\n+      test('address calls report a server error and a bad answer', () async {\n+        final full = _Fixture(\n+          () async => _json(400, {'error': 'You can save up to 10 addresses'}),\n+        );\n+        await expectLater(\n+          full.client().addStoreAddress(title: 'x', fullAddress: 'y'),\n+          throwsA(\n+            isA<ApiException>().having(\n+              (e) => e.message,\n+              'message',\n+              'You can save up to 10 addresses',\n+            ),\n+          ),\n+        );\n+\n+        final broken = _Fixture(() async => _json(200, {'data': {}}));\n+        await expectLater(\n+          broken.client().listStoreAddresses(),\n+          throwsA(isA<ApiException>()),\n+        );\n+      });\n     });\n \n     group('store cart', () {\n@@ -702,6 +805,20 @@\n         expect(order.total, 3760);\n       });\n \n+      test('placeStoreOrder sends the delivery address when there is one', () async {\n+        final f = _Fixture(\n+          () async => _json(201, {\n+            'data': {'id': 'o2', 'paymentMethod': 'card', 'status': 'PLACED'},\n+          }),\n+        );\n+        await f.client().placeStoreOrder('card', address: 'Home - 1 Main St');\n+\n+        expect(f.calls.single.json, {\n+          'paymentMethod': 'card',\n+          'address': 'Home - 1 Main St',\n+        });\n+      });\n+\n       test('placeStoreOrder reports an empty cart and a bad answer', () async {\n         final empty = _Fixture(\n           () async => _json(400, {'error': 'Your cart is empty'}),\n\n",
+  "files": [
+    {
+      "path": "apps/mobile/pubspec.yaml",
+      "op": "modify",
+      "beforeSha256": "cdb80cd58555aed9d4c012dba61ae546378d46ba8fd0dc7f746c468de1a49976",
+      "afterSha256": "6ef199a4bc2120c00b869ed9d4247b645e479d550c087665bdfe1c7f66fa83d7"
+    },
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "ec476ca01bcefb79758a111e75827c5278c92caec1d54709a255ffcfe44a1262",
+      "afterSha256": "ee93eafc6254c746dde8a203a0c10188f88c705eba60192ccf503d38b2501db7"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "c863426dd841b1c7e2cc76f4df0ea497502bf2834f4fd9f5909ee2e46288ca4f",
+      "afterSha256": "86ff724c25279b5137d06480ea208d7ab1c8059193dba524c5b3430d122b3eda"
+    }
+  ]
+}

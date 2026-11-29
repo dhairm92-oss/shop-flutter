@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvy4401sc3de8e29",
+  "taskId": "TSK-116",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:36:57.664Z",
+  "finishedAt": "2026-11-01T17:38:43.835Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:37:25.344Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:37:25.345Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:38:07.975Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (42624 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:38:08.562Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:38:43.776Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/LoginPage.jsx\n+++ b/apps/admin/src/pages/LoginPage.jsx\n@@ -62,16 +62,19 @@\n   return (\n     <AdminLayout>\n       <div className=\"relative w-full max-w-md flex items-center justify-center\">\n-        {/* the shape sits behind the card's top corner: half outside, half blurred through the glass */}\n-        <div className=\"absolute -top-28 -end-16 sm:-top-36 sm:-end-32 lg:-end-40\" aria-hidden=\"true\">\n-          <AnimatedShape size={120} className=\"scale-75 sm:scale-100 lg:scale-110 origin-center\" />\n+        {/* the 3D shape sits centred behind the card and shows through the glass */}\n+        <div\n+          className=\"pointer-events-none absolute inset-0 z-0 flex items-center justify-center\"\n+          aria-hidden=\"true\"\n+        >\n+          <AnimatedShape size={150} className=\"scale-[0.6] sm:scale-90 lg:scale-100 origin-center\" />\n         </div>\n         <div className=\"absolute -bottom-24 -start-24 hidden sm:block\" aria-hidden=\"true\">\n           <div className=\"w-56 h-56 rounded-full bg-accent-gradient opacity-25 blur-3xl\" />\n         </div>\n \n         <motion.div\n-          className=\"relative w-full\"\n+          className=\"relative z-10 w-full\"\n           initial={reduce ? false : { opacity: 0, y: 16, scale: 0.98 }}\n           animate={{ opacity: 1, y: 0, scale: 1 }}\n           transition={{ duration: 0.35, ease: 'easeOut' }}\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/LoginPage.jsx",
+      "op": "modify",
+      "beforeSha256": "d55e49dd7410c74fa59e4754f0a00792e7df49b0aacc5e529a118637ac9fb5fa",
+      "afterSha256": "b770845fe8cb9694b5f6aadb74394a72ae791e1df146e7050c7eb7866423dc9e"
+    }
+  ]
+}

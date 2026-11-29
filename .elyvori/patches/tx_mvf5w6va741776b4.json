@@ -1,0 +1,109 @@
+{
+  "txId": "tx_mvf5w6va741776b4",
+  "taskId": "TSK-012",
+  "status": "rolled_back",
+  "startedAt": "2026-10-19T11:19:15.142Z",
+  "finishedAt": "2026-10-19T11:22:32.417Z",
+  "reason": "rejected by the developer",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T11:21:01.207Z",
+      "details": "npm install --no-audit --no-fund ✓ (4495 ms)\nnpm install --no-audit --no-fund ✓ (7821 ms)\nflutter pub get ✓ (5045 ms)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T11:21:13.217Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (12006 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.074Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (14853 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-19T11:21:28.099Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- /dev/null\n+++ b/apps/mobile/lib/core/theme/app_theme.dart\n@@ -0,0 +1,55 @@\n+import 'package:flutter/material.dart';\n+\n+class AppTheme {\n+  static const Color primarySeedColor = Color(0xFF1E3A8A);\n+\n+  static ThemeData get lightTheme {\n+    final colorScheme = ColorScheme.fromSeed(\n+      seedColor: primarySeedColor,\n+      brightness: Brightness.light,\n+    );\n+\n+    return ThemeData(\n+      useMaterial3: true,\n+      colorScheme: colorScheme,\n+      scaffoldBackgroundColor: colorScheme.surface,\n+      appBarTheme: AppBarTheme(\n+        backgroundColor: colorScheme.surface,\n+        foregroundColor: colorScheme.onSurface,\n+        elevation: 0,\n+        centerTitle: true,\n+      ),\n+      cardTheme: const CardThemeData(\n+        elevation: 0,\n+        shape: RoundedRectangleBorder(\n+          borderRadius: BorderRadius.all(Radius.circular(16)),\n+        ),\n+      ),\n+    );\n+  }\n+\n+  static ThemeData get darkTheme {\n+    final colorScheme = ColorScheme.fromSeed(\n+      seedColor: primarySeedColor,\n+      brightness: Brightness.dark,\n+    );\n+\n+    return ThemeData(\n+      useMaterial3: true,\n+      colorScheme: colorScheme,\n+      scaffoldBackgroundColor: colorScheme.surface,\n+      appBarTheme: AppBarTheme(\n+        backgroundColor: colorScheme.surface,\n+        foregroundColor: colorScheme.onSurface,\n+        elevation: 0,\n+        centerTitle: true,\n+      ),\n+      cardTheme: const CardThemeData(\n+        elevation: 0,\n+        shape: RoundedRectangleBorder(\n+          borderRadius: BorderRadius.all(Radius.circular(16)),\n+        ),\n+      ),\n+    );\n+  }\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/lib/core/theme/theme_provider.dart\n@@ -0,0 +1,38 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_riverpod/flutter_riverpod.dart';\n+import 'package:shared_preferences/shared_preferences.dart';\n+\n+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {\n+  throw UnimplementedError('sharedPreferencesProvider must be overridden');\n+});\n+\n+final themeModeProvider =\n+    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {\n+  final prefs = ref.watch(sharedPreferencesProvider);\n+  return ThemeModeNotifier(prefs);\n+});\n+\n+class ThemeModeNotifier extends StateNotifier<ThemeMode> {\n+  ThemeModeNotifier(this._prefs) : super(_loadThemeMode(_prefs));\n+\n+  final SharedPreferences _prefs;\n+  static const String storageKey = 'selected_theme_mode';\n+\n+  static ThemeMode _loadThemeMode(SharedPreferences prefs) {\n+    final value = prefs.getString(storageKey);\n+    switch (value) {\n+      case 'light':\n+        return ThemeMode.light;\n+      case 'dark':\n+        return ThemeMode.dark;\n+      case 'system':\n+      default:\n+        return ThemeMode.system;\n+    }\n+  }\n+\n+  Future<void> setThemeMode(ThemeMode mode) async {\n+    state = mode;\n+    await _prefs.setString(storageKey, mode.name);\n+  }\n+}\n===================================================================\n--- a/apps/mobile/lib/main.dart\n+++ b/apps/mobile/lib/main.dart\n@@ -1,43 +1,13 @@\n import 'package:flutter/material.dart';\n import 'package:flutter_localizations/flutter_localizations.dart';\n import 'package:flutter_riverpod/flutter_riverpod.dart';\n+import 'package:mobile/core/theme/app_theme.dart';\n+import 'package:mobile/core/theme/theme_provider.dart';\n import 'package:shared_preferences/shared_preferences.dart';\n \n-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {\n-  throw UnimplementedError('sharedPreferencesProvider must be overridden');\n-});\n+export 'package:mobile/core/theme/app_theme.dart';\n+export 'package:mobile/core/theme/theme_provider.dart';\n \n-final themeModeProvider =\n-    StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {\n-  final prefs = ref.watch(sharedPreferencesProvider);\n-  return ThemeModeNotifier(prefs);\n-});\n-\n-class ThemeModeNotifier extends StateNotifier<ThemeMode> {\n-  ThemeModeNotifier(this._prefs) : super(_loadThemeMode(_prefs));\n-\n-  final SharedPreferences _prefs;\n-  static const _storageKey = 'selected_theme_mode';\n-\n-  static ThemeMode _loadThemeMode(SharedPreferences prefs) {\n-    final value = prefs.getString(_storageKey);\n-    switch (value) {\n-      case 'light':\n-        return ThemeMode.light;\n-      case 'dark':\n-        return ThemeMode.dark;\n-      case 'system':\n-      default:\n-        return ThemeMode.system;\n-    }\n-  }\n-\n-  Future<void> setThemeMode(ThemeMode mode) async {\n-    state = mode;\n-    await _prefs.setString(_storageKey, mode.name);\n-  }\n-}\n-\n final localeProvider =\n     StateNotifierProvider<LocaleNotifier, Locale>((ref) {\n   final prefs = ref.watch(sharedPreferencesProvider);\n@@ -48,10 +18,10 @@\n   LocaleNotifier(this._prefs) : super(_loadLocale(_prefs));\n \n   final SharedPreferences _prefs;\n-  static const _storageKey = 'selected_locale';\n+  static const String storageKey = 'selected_locale';\n \n   static Locale _loadLocale(SharedPreferences prefs) {\n-    final code = prefs.getString(_storageKey);\n+    final code = prefs.getString(storageKey);\n     if (code == 'en') {\n       return const Locale('en');\n     }\n@@ -60,50 +30,10 @@\n \n   Future<void> setLocale(Locale locale) async {\n     state = locale;\n-    await _prefs.setString(_storageKey, locale.languageCode);\n+    await _prefs.setString(storageKey, locale.languageCode);\n   }\n }\n \n-class AppTheme {\n-  static const _seedColor = Color(0xFF1E3A8A);\n-\n-  static ThemeData get lightTheme {\n-    final scheme = ColorScheme.fromSeed(\n-      seedColor: _seedColor,\n-      brightness: Brightness.light,\n-    );\n-    return ThemeData(\n-      useMaterial3: true,\n-      colorScheme: scheme,\n-      scaffoldBackgroundColor: scheme.surface,\n-      appBarTheme: AppBarTheme(\n-        backgroundColor: scheme.surface,\n-        foregroundColor: scheme.onSurface,\n-        elevation: 0,\n-        centerTitle: true,\n-      ),\n-    );\n-  }\n-\n-  static ThemeData get darkTheme {\n-    final scheme = ColorScheme.fromSeed(\n-      seedColor: _seedColor,\n-      brightness: Brightness.dark,\n-    );\n-    return ThemeData(\n-      useMaterial3: true,\n-      colorScheme: scheme,\n-      scaffoldBackgroundColor: scheme.surface,\n-      appBarTheme: AppBarTheme(\n-        backgroundColor: scheme.surface,\n-        foregroundColor: scheme.onSurface,\n-        elevation: 0,\n-        centerTitle: true,\n-      ),\n-    );\n-  }\n-}\n-\n class AppStrings {\n   static const Map<String, Map<String, String>> _localizedValues = {\n     'ar': {\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/lib/core/localization/app_localizations.dart\n@@ -0,0 +1,86 @@\n+import 'package:flutter/widgets.dart';\n+\n+class AppLocalizations {\n+  final Locale locale;\n+\n+  const AppLocalizations(this.locale);\n+\n+  static const LocalizationsDelegate<AppLocalizations> delegate =\n+      _AppLocalizationsDelegate();\n+\n+  static const List<Locale> supportedLocales = [\n+    Locale('ar'),\n+    Locale('en'),\n+  ];\n+\n+  static AppLocalizations? of(BuildContext context) {\n+    return Localizations.of<AppLocalizations>(context, AppLocalizations);\n+  }\n+\n+  static const Map<String, Map<String, String>> _localizedValues = {\n+    'ar': {\n+      'appTitle': 'متجر الأزياء العصري',\n+      'themeSection': 'وضع المظهر',\n+      'themeSystem': 'حسب النظام',\n+      'themeLight': 'فاتح',\n+      'themeDark': 'داكن',\n+      'localeSection': 'اللغة',\n+      'langArabic': 'العربية',\n+      'langEnglish': 'English',\n+      'previewTitle': 'معاينة الثيم والتخطيط',\n+      'previewDescription':\n+          'تطبيق متجر الأزياء مبني بنظام Material 3 ويدعم تبديل الثيمات واللغات بالكامل بدون ألوان ثابتة.',\n+      'dirNotice': 'الاتجاه الحالي: من اليمين إلى اليسار (RTL)',\n+    },\n+    'en': {\n+      'appTitle': 'Modern Fashion Store',\n+      'themeSection': 'Theme Mode',\n+      'themeSystem': 'System',\n+      'themeLight': 'Light',\n+      'themeDark': 'Dark',\n+      'localeSection': 'Language',\n+      'langArabic': 'العربية',\n+      'langEnglish': 'English',\n+      'previewTitle': 'Theme and Layout Preview',\n+      'previewDescription':\n+          'Fashion store mobile app built on Material 3 with full dynamic theming and RTL/LTR localization.',\n+      'dirNotice': 'Current Direction: Left to Right (LTR)',\n+    },\n+  };\n+\n+  String translate(String key) {\n+    return _localizedValues[locale.languageCode]?[key] ??\n+        _localizedValues['ar']?[key] ??\n+        key;\n+  }\n+\n+  String get appTitle => translate('appTitle');\n+  String get themeSection => translate('themeSection');\n+  String get themeSystem => translate('themeSystem');\n+  String get themeLight => translate('themeLight');\n+  String get themeDark => translate('themeDark');\n+  String get localeSection => translate('localeSection');\n+  String get langArabic => translate('langArabic');\n+  String get langEnglish => translate('langEnglish');\n+  String get previewTitle => translate('previewTitle');\n+  String get previewDescription => translate('previewDescription');\n+  String get dirNotice => translate('dirNotice');\n+}\n+\n+class _AppLocalizationsDelegate\n+    extends LocalizationsDelegate<AppLocalizations> {\n+  const _AppLocalizationsDelegate();\n+\n+  @override\n+  bool isSupported(Locale locale) {\n+    return ['ar', 'en'].contains(locale.languageCode);\n+  }\n+\n+  @override\n+  Future<AppLocalizations> load(Locale locale) async {\n+    return AppLocalizations(locale);\n+  }\n+\n+  @override\n+  bool shouldReload(_AppLocalizationsDelegate old) => false;\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/lib/core/localization/locale_provider.dart\n@@ -0,0 +1,30 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_riverpod/flutter_riverpod.dart';\n+import 'package:mobile/core/theme/theme_provider.dart';\n+import 'package:shared_preferences/shared_preferences.dart';\n+\n+final localeProvider =\n+    StateNotifierProvider<LocaleNotifier, Locale>((ref) {\n+  final prefs = ref.watch(sharedPreferencesProvider);\n+  return LocaleNotifier(prefs);\n+});\n+\n+class LocaleNotifier extends StateNotifier<Locale> {\n+  LocaleNotifier(this._prefs) : super(_loadLocale(_prefs));\n+\n+  final SharedPreferences _prefs;\n+  static const String storageKey = 'selected_locale';\n+\n+  static Locale _loadLocale(SharedPreferences prefs) {\n+    final code = prefs.getString(storageKey);\n+    if (code == 'en') {\n+      return const Locale('en');\n+    }\n+    return const Locale('ar');\n+  }\n+\n+  Future<void> setLocale(Locale locale) async {\n+    state = locale;\n+    await _prefs.setString(storageKey, locale.languageCode);\n+  }\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/theme_test.dart\n@@ -0,0 +1,132 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/core/localization/app_localizations.dart';\n+import 'package:mobile/core/localization/locale_provider.dart';\n+import 'package:mobile/core/theme/app_theme.dart';\n+import 'package:mobile/core/theme/theme_provider.dart';\n+import 'package:shared_preferences/shared_preferences.dart';\n+\n+void main() {\n+  TestWidgetsFlutterBinding.ensureInitialized();\n+\n+  group('AppTheme tests', () {\n+    test('lightTheme has light brightness and uses Material 3', () {\n+      final theme = AppTheme.lightTheme;\n+      expect(theme.useMaterial3, isTrue);\n+      expect(theme.brightness, Brightness.light);\n+      expect(theme.colorScheme.brightness, Brightness.light);\n+      expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);\n+    });\n+\n+    test('darkTheme has dark brightness and uses Material 3', () {\n+      final theme = AppTheme.darkTheme;\n+      expect(theme.useMaterial3, isTrue);\n+      expect(theme.brightness, Brightness.dark);\n+      expect(theme.colorScheme.brightness, Brightness.dark);\n+      expect(theme.scaffoldBackgroundColor, theme.colorScheme.surface);\n+    });\n+  });\n+\n+  group('ThemeModeNotifier tests', () {\n+    test('defaults to ThemeMode.system when no preference is saved', () async {\n+      SharedPreferences.setMockInitialValues({});\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = ThemeModeNotifier(prefs);\n+\n+      expect(notifier.state, ThemeMode.system);\n+    });\n+\n+    test('loads ThemeMode.dark when saved in preferences', () async {\n+      SharedPreferences.setMockInitialValues({\n+        ThemeModeNotifier.storageKey: 'dark',\n+      });\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = ThemeModeNotifier(prefs);\n+\n+      expect(notifier.state, ThemeMode.dark);\n+    });\n+\n+    test('loads ThemeMode.light when saved in preferences', () async {\n+      SharedPreferences.setMockInitialValues({\n+        ThemeModeNotifier.storageKey: 'light',\n+      });\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = ThemeModeNotifier(prefs);\n+\n+      expect(notifier.state, ThemeMode.light);\n+    });\n+\n+    test('setThemeMode updates state and persists to SharedPreferences',\n+        () async {\n+      SharedPreferences.setMockInitialValues({});\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = ThemeModeNotifier(prefs);\n+\n+      await notifier.setThemeMode(ThemeMode.dark);\n+      expect(notifier.state, ThemeMode.dark);\n+      expect(prefs.getString(ThemeModeNotifier.storageKey), 'dark');\n+\n+      await notifier.setThemeMode(ThemeMode.light);\n+      expect(notifier.state, ThemeMode.light);\n+      expect(prefs.getString(ThemeModeNotifier.storageKey), 'light');\n+    });\n+  });\n+\n+  group('LocaleNotifier tests', () {\n+    test('defaults to Arabic when no preference is saved', () async {\n+      SharedPreferences.setMockInitialValues({});\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = LocaleNotifier(prefs);\n+\n+      expect(notifier.state.languageCode, 'ar');\n+    });\n+\n+    test('loads English when saved in preferences', () async {\n+      SharedPreferences.setMockInitialValues({\n+        LocaleNotifier.storageKey: 'en',\n+      });\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = LocaleNotifier(prefs);\n+\n+      expect(notifier.state.languageCode, 'en');\n+    });\n+\n+    test('setLocale updates state and persists to SharedPreferences', () async {\n+      SharedPreferences.setMockInitialValues({});\n+      final prefs = await SharedPreferences.getInstance();\n+      final notifier = LocaleNotifier(prefs);\n+\n+      await notifier.setLocale(const Locale('en'));\n+      expect(notifier.state.languageCode, 'en');\n+      expect(prefs.getString(LocaleNotifier.storageKey), 'en');\n+\n+      await notifier.setLocale(const Locale('ar'));\n+      expect(notifier.state.languageCode, 'ar');\n+      expect(prefs.getString(LocaleNotifier.storageKey), 'ar');\n+    });\n+  });\n+\n+  group('AppLocalizations tests', () {\n+    test('provides Arabic translations and supported locales', () {\n+      const locAr = AppLocalizations(Locale('ar'));\n+      expect(locAr.appTitle, 'متجر الأزياء العصري');\n+      expect(locAr.themeSection, 'وضع المظهر');\n+      expect(locAr.langArabic, 'العربية');\n+      expect(AppLocalizations.supportedLocales.length, 2);\n+    });\n+\n+    test('provides English translations', () {\n+      const locEn = AppLocalizations(Locale('en'));\n+      expect(locEn.appTitle, 'Modern Fashion Store');\n+      expect(locEn.themeSection, 'Theme Mode');\n+      expect(locEn.langEnglish, 'English');\n+    });\n+\n+    test('delegate correctly identifies supported locales', () {\n+      const delegate = AppLocalizations.delegate;\n+      expect(delegate.isSupported(const Locale('ar')), isTrue);\n+      expect(delegate.isSupported(const Locale('en')), isTrue);\n+      expect(delegate.isSupported(const Locale('fr')), isFalse);\n+    });\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/core/theme/app_theme.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e200763dffc68f5d3fd02f81bd5f67d22318bff115f52dd3406f633794b4d24b"
+    },
+    {
+      "path": "apps/mobile/lib/core/theme/theme_provider.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "64ff60b78ba82bd98cb715d982289213256776a3338566a2f93299b992259473"
+    },
+    {
+      "path": "apps/mobile/lib/main.dart",
+      "op": "modify",
+      "beforeSha256": "b638bc9bb6239f1ee6f040a55bb43c2f08b032d9806d43b136782a6c3370e332",
+      "afterSha256": "3c2c3e9a50c03d0329e311df3dff74cd8b90ff312f4b907f6eaf12d8ed79f1eb"
+    },
+    {
+      "path": "apps/mobile/lib/core/localization/app_localizations.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a4c245d0e455c260fa19ea6c55f4b93eb34008ce0d8b428491f09e37da77862d"
+    },
+    {
+      "path": "apps/mobile/lib/core/localization/locale_provider.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "8d64aa4da59434f57ac9a68d77dbb14db210c4263e0098d5a729ca59eba15200"
+    },
+    {
+      "path": "apps/mobile/test/theme_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "9019a518778e025e3d806f7a1e116cb3f7d2ad31c1acec96aea1545016adcc50"
+    }
+  ]
+}

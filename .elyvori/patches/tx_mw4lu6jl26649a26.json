@@ -1,0 +1,510 @@
+{
+  "txId": "tx_mw4lu6jl26649a26",
+  "taskId": "TSK-149",
+  "status": "rolled_back",
+  "startedAt": "2026-11-06T06:39:49.666Z",
+  "finishedAt": "2026-11-06T10:46:46.686Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/my_orders_ongoing_view.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "602ff46c9fa963fe47f13d18cd4cefec0d3e79696a7b935b76556cce7e31a44e"
+    },
+    {
+      "path": "apps/mobile/test/design/my_orders_ongoing_view_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "ef1518c702e3ddbb540dcd787861b1fb714eb85f7b3d9b3548978558b85c2216"
+    },
+    {
+      "path": "apps/mobile/lib/screens/my_orders_ongoing_screen.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "752119e4ab15a87ed637190fac474dc2e794a8584513a3b6ac1cd11ce2f55fc7"
+    },
+    {
+      "path": "apps/mobile/lib/design/screens/my_orders_completed_view.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d5b883db53c3bac9d47668a9122a3c2ef85b8352094cc6949c80ea3a4db8defc"
+    },
+    {
+      "path": "apps/mobile/test/design/my_orders_completed_view_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a5dca478ab376fc636de18de97f231a3d85bc35f8da9ac741e291dd4e9833a88"
+    },
+    {
+      "path": "apps/mobile/lib/screens/my_orders_completed_screen.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "abb73a44135ea2df3c9e8f9c413e70dbfeeb7def638d8cfe1f3adc8e12cb3fd5"
+    },
+    {
+      "path": "apps/mobile/lib/design/screens/my_orders_ongoing_empty_view.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "35f0256ad17b569fba20956b53c898067474a1e3d0967b0e2f3b537ac7a97d30"
+    },
+    {
+      "path": "apps/mobile/test/design/my_orders_ongoing_empty_view_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e4a7d91fac451eb4bbbb7843b26876562965deb772ba5deb436a767790caeb02"
+    },
+    {
+      "path": "apps/mobile/lib/screens/my_orders_ongoing_empty_screen.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7db888b51d9327b4ee09059ca14bd91a69561a532c1e699292cc941be77c9176"
+    },
+    {
+      "path": "apps/mobile/lib/design/screens/my_orders_completed_review_view.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "838ef1404b6ecefa8ebbd3ae3ee2ece3e03a9b00db94c81716b739f95cad7f81"
+    },
+    {
+      "path": "apps/mobile/test/design/my_orders_completed_review_view_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "9ed4d73195fd25d08a358137d85fdc369f5b465531d6a3416c708efc218f5782"
+    },
+    {
+      "path": "apps/mobile/lib/screens/my_orders_completed_review_screen.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e3668b559e17afa33896c42624cd6c1f5de74115e5a008108a70e587017a1cc0"
+    },
+    {
+      "path": "apps/mobile/lib/design/routes.dart",
+      "op": "modify",
+      "beforeSha256": "197a57c980a20a30b4f9911bf4199dd3d024126e27f77ac8257bd9e040ad7f9e",
+      "afterSha256": "c8f939533b778084256b7bee31d73f36ccbd38573ff57b3b39c80662823aef89"
+    },
+    {
+      "path": "apps/mobile/lib/design/theme.dart",
+      "op": "modify",
+      "beforeSha256": "ac881163583240b28fa5cdc4932f56a084757c91f0c45bef31339a6ce9656828",
+      "afterSha256": "f771f8b0f8f82430d42ce2be9c189d007d19952e240bcb029ed1614eabc94633"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-image-45c92d.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/backend/public/images/myordersongoing-image-45c92d.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-image-09d062.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/backend/public/images/myordersongoing-image-09d062.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-image-2768e7.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/backend/public/images/myordersongoing-image-2768e7.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-image-76359f.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/backend/public/images/myordersongoing-image-76359f.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-image-fa3af0.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/backend/public/images/myordersongoing-image-fa3af0.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-arrow-e91be6.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "45346f93458e3d6e558fe65776f59076a848487b27d1cadddbe7b83fc418ca42"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-bell-ca4c7f.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-home-8e319c.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "51a98fd07bcfc37ce49867d33f1c0ae0eb26cbc787b86b696673c9a91d3eb2a8"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-search-fbedbc.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "804c725c3c93990e6f3dc892332ae7c8f680a71c6caf9014aa90b9a58362b8e5"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-heart-a3f093.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-cart-ad6b7d.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e75bf4cc0f9e386a44c92de2234cd29d4f446a296145ad9686d80223303d7cea"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoing-user-aac0fa.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e6394fbc2b704574aa0cc5e7aff82243712c0996c73bd209ef9ac83dafc67d1f"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-image-69fed7.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompleted-image-69fed7.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-image-a2e889.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompleted-image-a2e889.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-star-2771ed.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7ee2ea05133f0f08cfcb9b8986705b89b7559a09b2718bfdbda3cabfd813e9bb"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-image-3c2f09.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompleted-image-3c2f09.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-image-327062.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompleted-image-327062.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-image-9f25d0.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompleted-image-9f25d0.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-star-ed8bd5.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7ee2ea05133f0f08cfcb9b8986705b89b7559a09b2718bfdbda3cabfd813e9bb"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-arrow-829434.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "33ceda247f645c94a87cffa1f6304386f7da49b97490ff2a8c5594afa6731339"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-bell-abc2a0.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-home-494cd5.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "51a98fd07bcfc37ce49867d33f1c0ae0eb26cbc787b86b696673c9a91d3eb2a8"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-search-281005.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "804c725c3c93990e6f3dc892332ae7c8f680a71c6caf9014aa90b9a58362b8e5"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-heart-088ce2.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-cart-ffe464.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e75bf4cc0f9e386a44c92de2234cd29d4f446a296145ad9686d80223303d7cea"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompleted-user-a02b38.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e6394fbc2b704574aa0cc5e7aff82243712c0996c73bd209ef9ac83dafc67d1f"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-arrow-2a7688.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e57ab1d97e8be64e697a6bf854d0035ac392d116a12673e2894bbc890bcca1c9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-bell-ac52ab.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-home-662b0a.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "51a98fd07bcfc37ce49867d33f1c0ae0eb26cbc787b86b696673c9a91d3eb2a8"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-search-de05f2.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "804c725c3c93990e6f3dc892332ae7c8f680a71c6caf9014aa90b9a58362b8e5"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-heart-d2a00b.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-cart-af6853.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e75bf4cc0f9e386a44c92de2234cd29d4f446a296145ad9686d80223303d7cea"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-user-d3c120.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e6394fbc2b704574aa0cc5e7aff82243712c0996c73bd209ef9ac83dafc67d1f"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myordersongoingempty-box-duotone-223544.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "aae7aee40449ebd294f6d4d380eea421cdc920e9b1e2c94607f74374274e821e"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-image-120d08.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompletedreview-image-120d08.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-image-67b4ae.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompletedreview-image-67b4ae.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-01d451.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7ee2ea05133f0f08cfcb9b8986705b89b7559a09b2718bfdbda3cabfd813e9bb"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-image-9b0fd1.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompletedreview-image-9b0fd1.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-image-6d7015.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompletedreview-image-6d7015.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1285bee2edcd6d7effa09668ae4817f39ba444864f812e2cfbda55bc5bc090b4"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-image-5576a4.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/backend/public/images/myorderscompletedreview-image-5576a4.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "75b24e4057c4e92f26c90258e075318a06224d8c2ebcb297a47256f5930ab99b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-61828f.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7ee2ea05133f0f08cfcb9b8986705b89b7559a09b2718bfdbda3cabfd813e9bb"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-arrow-92c235.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "04b05a02d26dd0e869b35d0f333482c40241e85b9bfb9d9c20f125b5fef3b4c5"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-bell-b2b082.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-home-555e3b.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "51a98fd07bcfc37ce49867d33f1c0ae0eb26cbc787b86b696673c9a91d3eb2a8"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-search-a03f14.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "65dd64bb4bc669655632e97a121c7fb53037a79f997f291cdd4cf8c17482f4aa"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-heart-f0237a.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-cart-a8c0fd.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e75bf4cc0f9e386a44c92de2234cd29d4f446a296145ad9686d80223303d7cea"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-user-0ce0c3.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e6394fbc2b704574aa0cc5e7aff82243712c0996c73bd209ef9ac83dafc67d1f"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-cancel-68bece.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1e859f09acf5d5e70ab170c6122bcabc601634ef9490ca267687d68d29eb8b6f"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-2719c6.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "30c424517d228bb6cc6f3c0740df8a2b3e7c6a9ee2537002d7994877b33af7ee"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-f45824.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "30c424517d228bb6cc6f3c0740df8a2b3e7c6a9ee2537002d7994877b33af7ee"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-0cfdcb.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "30c424517d228bb6cc6f3c0740df8a2b3e7c6a9ee2537002d7994877b33af7ee"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-f32427.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "30c424517d228bb6cc6f3c0740df8a2b3e7c6a9ee2537002d7994877b33af7ee"
+    },
+    {
+      "path": "apps/mobile/assets/figma/myorderscompletedreview-star-52b93e.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "30c424517d228bb6cc6f3c0740df8a2b3e7c6a9ee2537002d7994877b33af7ee"
+    }
+  ]
+}

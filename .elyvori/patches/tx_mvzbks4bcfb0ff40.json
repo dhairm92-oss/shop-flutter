@@ -1,0 +1,109 @@
+{
+  "txId": "tx_mvzbks4bcfb0ff40",
+  "taskId": "TSK-128",
+  "status": "committed",
+  "startedAt": "2026-11-02T13:53:44.027Z",
+  "finishedAt": "2026-11-02T13:53:45.027Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; mobile lint by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; flutter test passed on the developer machine (233 tests)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "ok (6 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T13:53:45.027Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -226,7 +226,7 @@\n           },\n           fieldController: _search,\n           onFieldChange: (_) => _load(),\n-          onSearch: _load,\n+          onSearch: () => Navigator.of(context).pushNamed(DesignRoutes.search),\n           onHome: _reset,\n           onSaved: () =>\n               Navigator.of(context).pushNamed(DesignRoutes.savedItems).then((_) {\n===================================================================\n--- a/apps/mobile/lib/screens/saved_items_screen.dart\n+++ b/apps/mobile/lib/screens/saved_items_screen.dart\n@@ -128,7 +128,7 @@\n         ),\n         onBack: () => openSavedItemsBack(context),\n         onHome: () => openHome(context),\n-        onSearch: () => comingSoon(context),\n+        onSearch: () => openSearch(context),\n         onCart: () => comingSoon(context),\n         onAccount: () => comingSoon(context),\n         onBell: () => comingSoon(context),\n@@ -157,7 +157,7 @@\n       },\n       onBack: () => openSavedItemsBack(context),\n       onHome: () => openHome(context),\n-      onSearch: () => comingSoon(context),\n+      onSearch: () => openSearch(context),\n       onCart: () => comingSoon(context),\n       onAccount: () => comingSoon(context),\n       onBell: () => comingSoon(context),\n@@ -177,7 +177,12 @@\n   ).pushNamedAndRemoveUntil(DesignRoutes.homepage, (route) => false);\n }\n \n-/// Screens that are not built yet (Search, Cart, Account, Notifications) say so.\n+/// The Search tab opens the Search screen on top of this one.\n+void openSearch(BuildContext context) {\n+  Navigator.of(context).pushNamed(DesignRoutes.search);\n+}\n+\n+/// Screens that are not built yet (Cart, Account, Notifications) say so.\n void comingSoon(BuildContext context) {\n   AppFeedback.info(context, say(context, en: 'Coming soon', ar: 'قريباً'));\n }\n===================================================================\n--- a/apps/mobile/lib/screens/saved_items_empty_screen.dart\n+++ b/apps/mobile/lib/screens/saved_items_empty_screen.dart\n@@ -2,7 +2,8 @@\n \n import '../design/feedback.dart';\n import '../design/screens/saved_items_empty_view.dart';\n-import 'saved_items_screen.dart' show comingSoon, openHome, openSavedItemsBack;\n+import 'saved_items_screen.dart'\n+    show comingSoon, openHome, openSavedItemsBack, openSearch;\n \n /// The SavedItemsEmpty screen. Its look comes from Figma (SavedItemsEmptyView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n@@ -25,7 +26,7 @@\n       ),\n       onBack: () => openSavedItemsBack(context),\n       onHome: () => openHome(context),\n-      onSearch: () => comingSoon(context),\n+      onSearch: () => openSearch(context),\n       onCart: () => comingSoon(context),\n       onAccount: () => comingSoon(context),\n       onBell: () => comingSoon(context),\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -485,4 +485,30 @@\n     expect(pushed?.name, DesignRoutes.savedItems);\n     expect(find.text('saved page'), findsOneWidget);\n   });\n+\n+  testWidgets('the Search tab opens the Search screen', (tester) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+    RouteSettings? pushed;\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        home: HomepageScreen(apiClient: _FakeApiClient()),\n+        onGenerateRoute: (settings) {\n+          pushed = settings;\n+          return MaterialPageRoute<void>(\n+            settings: settings,\n+            builder: (_) => const Scaffold(body: Text('search page')),\n+          );\n+        },\n+      ),\n+    );\n+    await tester.pumpAndSettle();\n+\n+    _view(tester).onSearch!();\n+    await tester.pumpAndSettle();\n+\n+    expect(pushed?.name, DesignRoutes.search);\n+    expect(find.text('search page'), findsOneWidget);\n+  });\n }\n===================================================================\n--- a/apps/mobile/test/screens/saved_items_screen_test.dart\n+++ b/apps/mobile/test/screens/saved_items_screen_test.dart\n@@ -167,11 +167,19 @@\n     expect(find.text('route ${DesignRoutes.homepage}'), findsOneWidget);\n   });\n \n-  testWidgets('Search, Cart, Account and the bell say Coming soon', (tester) async {\n+  testWidgets('the Search tab opens the Search screen', (tester) async {\n+    await _pump(tester, _FakeApi(favorites: [_item('a', 'Real Tee')]));\n+    await tester.pumpAndSettle();\n+    _view(tester).onSearch!();\n+    await tester.pumpAndSettle();\n+    expect(find.text('route ${DesignRoutes.search}'), findsOneWidget);\n+  });\n+\n+  testWidgets('Cart, Account and the bell say Coming soon', (tester) async {\n     await _pump(tester, _FakeApi(favorites: [_item('a', 'Real Tee')]));\n     await tester.pumpAndSettle();\n     final view = _view(tester);\n-    for (final tap in [view.onSearch!, view.onCart!, view.onAccount!, view.onBell!]) {\n+    for (final tap in [view.onCart!, view.onAccount!, view.onBell!]) {\n       tap();\n       await tester.pump();\n       await tester.pump();\n===================================================================\n--- a/apps/mobile/test/screens/saved_items_empty_screen_test.dart\n+++ b/apps/mobile/test/screens/saved_items_empty_screen_test.dart\n@@ -45,10 +45,17 @@\n     expect(find.text('route ${DesignRoutes.homepage}'), findsOneWidget);\n   });\n \n-  testWidgets('Search, Cart, Account and the bell say Coming soon', (tester) async {\n+  testWidgets('the Search tab opens the Search screen', (tester) async {\n+    await _pump(tester);\n+    _view(tester).onSearch!();\n+    await tester.pumpAndSettle();\n+    expect(find.text('route ${DesignRoutes.search}'), findsOneWidget);\n+  });\n+\n+  testWidgets('Cart, Account and the bell say Coming soon', (tester) async {\n     await _pump(tester);\n     final view = _view(tester);\n-    for (final tap in [view.onSearch!, view.onCart!, view.onAccount!, view.onBell!]) {\n+    for (final tap in [view.onCart!, view.onAccount!, view.onBell!]) {\n       tap();\n       await tester.pump();\n       await tester.pump();\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "11d99b7764b6f5ec2b10501e1a57db2109163c4e7664f3fc691a6ccd573efb87",
+      "afterSha256": "7a3effc4ee817795fb1fd1feeb22e0dc704e1e0d6ea97c5a489ffb5cc067bf3a"
+    },
+    {
+      "path": "apps/mobile/lib/screens/saved_items_screen.dart",
+      "op": "modify",
+      "beforeSha256": "9e47c353b62f95c303c7d94bd6b70e5d6468d88aab13dc63d8600fb8f143abb5",
+      "afterSha256": "ba1e86e19c17b55cb30958499bc9be2b011c349b15893e8c25d6904c0600f655"
+    },
+    {
+      "path": "apps/mobile/lib/screens/saved_items_empty_screen.dart",
+      "op": "modify",
+      "beforeSha256": "113fea52682f0e6df78378d13457e59c36e56c46d4b240e4372b89c02caa9e1a",
+      "afterSha256": "a291fc2e5e6d84af94bb85981808554eab8a9c46e722d5d7b1cde9a224e27508"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "e7846b40521875b00309f182648890179787ed93e5cae8f04df842c09ab1bd7d",
+      "afterSha256": "c5086fac91ef1895c8c18af250921242be205294bca1a388afd9eafecaee0beb"
+    },
+    {
+      "path": "apps/mobile/test/screens/saved_items_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "930cf3a57ff3bfc3b898794616b336f45620a9d514236b9f23b0b7ef8094f7a1",
+      "afterSha256": "069bce33336eff37f49ab001097fbb61457ecb49ff928a2f4997d4a8439f39d1"
+    },
+    {
+      "path": "apps/mobile/test/screens/saved_items_empty_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "80b85ee292ae5591934da7179349f8590a9d72fb469b98e360d74631c4e55bdf",
+      "afterSha256": "799a00604db06da86caded0f5d70966336fa9b88a0bedb50dc58783f7d127e1b"
+    }
+  ]
+}

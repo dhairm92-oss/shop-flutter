@@ -1,0 +1,228 @@
+{
+  "txId": "tx_mw0epxa66f23c200",
+  "taskId": "TSK-135",
+  "status": "rolled_back",
+  "startedAt": "2026-11-03T08:09:29.023Z",
+  "finishedAt": "2026-11-03T08:22:54.914Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/my_cart_view.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "ddbaf73b34e092defc1333e2cd866f6a05ffb1dc44b65679fbbe8e4ce4e285a9"
+    },
+    {
+      "path": "apps/mobile/test/design/my_cart_view_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "fdce0a965623315ce18ff4ff58088440fe83ccc38ab57782cf49b30d07bbfef8"
+    },
+    {
+      "path": "apps/mobile/lib/screens/my_cart_screen.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "5b428b10f0eb295cc69e1e208411fd5348bf8be936f47c8cb505f33e2cc6eafb"
+    },
+    {
+      "path": "apps/mobile/lib/design/routes.dart",
+      "op": "modify",
+      "beforeSha256": "bd6c229dc35d6b2201f24129fd076710ce16d7245aeb9d4f9dbddf57c0143e61",
+      "afterSha256": "ff01085702d8bfdd1ce1bf02a0806a6c005bfbb16464514577f80bc05c21c406"
+    },
+    {
+      "path": "apps/mobile/lib/design/theme.dart",
+      "op": "modify",
+      "beforeSha256": "a6a8f9b61830f0867d467c7ee0c0f3b21fdc5ce3a4819ed3e6a1da4e4266b082",
+      "afterSha256": "ecd35c50d205ecd0c1668cad19c46147be55fce4ea36211baac3d3ed1f1d3c1b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-image-803a92.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/backend/public/images/mycart-image-803a92.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d16b37a47d3e96d8acee00b4d1f36890c79a1d9c27ecbfc2fa2ef8528e932e66"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-trash-3e8315.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a7c154677be993fbadbb5b6bb7dc459f86bafe3c8e3a60ba8d1432aa2999bb7b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-minus-5be1ee.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "318bc80a6e05a62a2b23b5b495eed201fcc085be1f0624f568dd033be35db4de"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-plus-eba3c3.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d36386a357771c9b4ae01f1d153c0c421e15c76b47658974b04abe0b6f6ba562"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-image-09c812.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/backend/public/images/mycart-image-09c812.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "25911812c31506a821167104198e3361a025d2df18bfaea3221a0f8106901fc9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-trash-35d9d9.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a7c154677be993fbadbb5b6bb7dc459f86bafe3c8e3a60ba8d1432aa2999bb7b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-minus-b7c738.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "318bc80a6e05a62a2b23b5b495eed201fcc085be1f0624f568dd033be35db4de"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-plus-c8f4f1.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d36386a357771c9b4ae01f1d153c0c421e15c76b47658974b04abe0b6f6ba562"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-image-eff55d.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/backend/public/images/mycart-image-eff55d.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "56bec8fb9112694627a5b8b960202fd9ca9389b2dcbef05fdf4e93ff3397c046"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-trash-a21a90.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a7c154677be993fbadbb5b6bb7dc459f86bafe3c8e3a60ba8d1432aa2999bb7b"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-minus-ee07a8.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "318bc80a6e05a62a2b23b5b495eed201fcc085be1f0624f568dd033be35db4de"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-plus-a547b0.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d36386a357771c9b4ae01f1d153c0c421e15c76b47658974b04abe0b6f6ba562"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-arrow-44b362.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a3e3c5bcfe30062cb3f6729d5fdebe3a7d13d3cdabe15457f80bd3e880b21acb"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-bell-84b013.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-home-d5d81f.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "be3fa409c051f77878d92b180e658136e5f268f75c16314222cc49947417beba"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-search-800e6e.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "2bb630ac5bc7babc219b3a0c71dbe44c0022a741ec59268acd2e8fd9dfeed766"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-heart-e2a347.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-cart-3929dd.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "fc7d60b791b4aa4632895750889dc7973a16b15f8399e31603b9ad729d4d33a9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-user-ebdaa4.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "49e0f44cd56f7185836966a0c88b0924dfc43023fb570832d47bd68017801cd6"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-arrow-right-d42035.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "2c5cf8904ef7bc73797953fc70aa4659bc1ffee4fe7dfb91d9c502f1c323e8c9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-arrow-6b1480.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "45346f93458e3d6e558fe65776f59076a848487b27d1cadddbe7b83fc418ca42"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-bell-02f9b1.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7a4d7d4c6ef54f7a3bd60900e8312bfb42500e05a6eb9e9b0547326ad7a2f01d"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-home-e50281.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "be3fa409c051f77878d92b180e658136e5f268f75c16314222cc49947417beba"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-search-17a4cd.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1845869b454dddeaccd03dadc5ecd348b2152eb176102c7bbc0689c668ab653c"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-heart-a72720.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f13fc1387b21b2cac42fdc8b8509c5c6d350b3acc12425b2f9d8588622e50aa3"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-cart-8040f4.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "fc7d60b791b4aa4632895750889dc7973a16b15f8399e31603b9ad729d4d33a9"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-user-7dc15d.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "49e0f44cd56f7185836966a0c88b0924dfc43023fb570832d47bd68017801cd6"
+    },
+    {
+      "path": "apps/mobile/assets/figma/mycart-cart-duotone-891f02.svg",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "0f96dff8da2c6c47763efdcc837928226110c16be84cf66f6bcba2c0253eb39c"
+    }
+  ]
+}

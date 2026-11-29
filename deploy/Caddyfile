@@ -1,0 +1,20 @@
+# HTTPS certificates are issued and renewed by Caddy by itself.
+# api.<domain>   -> the shop server (the app and the courier page use this)
+# admin.<domain> -> the admin panel
+api.{$DOMAIN} {
+	reverse_proxy backend:4000
+}
+
+admin.{$DOMAIN} {
+	handle /api/* {
+		reverse_proxy backend:4000
+	}
+	handle /images/* {
+		reverse_proxy backend:4000
+	}
+	handle {
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+}

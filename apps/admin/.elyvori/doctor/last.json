@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "root": "D:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\admin",
+  "startedAt": "2026-11-07T18:23:40.014Z",
+  "durationMs": 96286,
+  "mode": "full",
+  "targets": [
+    {
+      "id": "web",
+      "kind": "web",
+      "path": ".",
+      "framework": "react"
+    }
+  ],
+  "checks": [
+    {
+      "id": "web:test",
+      "label": "Tests",
+      "target": "web",
+      "command": "npm test --silent",
+      "status": "passed",
+      "exitCode": 0,
+      "durationMs": 77810,
+      "findings": 0
+    },
+    {
+      "id": "web:build",
+      "label": "Production build",
+      "target": "web",
+      "command": "npm run build --silent",
+      "status": "passed",
+      "exitCode": 0,
+      "durationMs": 18281,
+      "findings": 0
+    }
+  ],
+  "findings": [],
+  "groups": [],
+  "counts": {
+    "blocker": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0
+  },
+  "score": 100,
+  "verdict": "healthy",
+  "change": {
+    "fixed": 0,
+    "introduced": 0,
+    "remaining": 0,
+    "previousScore": 100
+  }
+}

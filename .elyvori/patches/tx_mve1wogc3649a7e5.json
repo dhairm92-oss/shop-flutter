@@ -1,0 +1,109 @@
+{
+  "txId": "tx_mve1wogc3649a7e5",
+  "taskId": "TSK-001",
+  "status": "committed",
+  "startedAt": "2026-10-18T16:39:53.296Z",
+  "finishedAt": "2026-10-18T16:50:17.943Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-18T16:41:59.728Z",
+      "details": ".: npm install --no-audit --no-fund ✓ (no node_modules yet)\nnpm install --no-audit --no-fund ✓ (5958 ms)\nadmin: skipped — apps/admin/ is not created yet (a later task scaffolds it)\nmobile: skipped — apps/mobile/ is not created yet (a later task scaffolds it) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-18T16:41:59.728Z",
+      "details": "mobile: skipped — apps/mobile/ is not created yet (a later task scaffolds it) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.856Z",
+      "details": "npm test ✓ (9119 ms)\nadmin: skipped — apps/admin/ is not created yet (a later task scaffolds it)\nmobile: skipped — apps/mobile/ is not created yet (a later task scaffolds it) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-18T16:42:08.873Z",
+      "details": "ok (6 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-18T16:50:17.940Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- /dev/null\n+++ b/package.json\n@@ -0,0 +1,12 @@\n+{\n+  \"name\": \"fashion-store-monorepo\",\n+  \"private\": true,\n+  \"workspaces\": [\n+    \"apps/backend\",\n+    \"apps/admin\"\n+  ],\n+  \"scripts\": {\n+    \"test\": \"npm test --workspaces --if-present\",\n+    \"build\": \"npm run build --workspaces --if-present\"\n+  }\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/package.json\n@@ -0,0 +1,36 @@\n+{\n+  \"name\": \"@fashion-store/backend\",\n+  \"version\": \"1.0.0\",\n+  \"private\": true,\n+  \"scripts\": {\n+    \"build\": \"tsc\",\n+    \"start\": \"node dist/index.js\",\n+    \"dev\": \"ts-node src/index.ts\",\n+    \"test\": \"jest --passWithNoTests\"\n+  },\n+  \"dependencies\": {\n+    \"cors\": \"^2.8.5\",\n+    \"dotenv\": \"^16.4.7\",\n+    \"express\": \"^4.21.2\",\n+    \"helmet\": \"^8.0.0\"\n+  },\n+  \"devDependencies\": {\n+    \"@types/cors\": \"^2.8.17\",\n+    \"@types/express\": \"^5.0.0\",\n+    \"@types/jest\": \"^29.5.14\",\n+    \"@types/node\": \"^22.10.2\",\n+    \"@types/supertest\": \"^6.0.2\",\n+    \"jest\": \"^29.7.0\",\n+    \"supertest\": \"^7.0.0\",\n+    \"ts-jest\": \"^29.2.5\",\n+    \"ts-node\": \"^10.9.2\",\n+    \"typescript\": \"^5.7.2\"\n+  },\n+  \"jest\": {\n+    \"preset\": \"ts-jest\",\n+    \"testEnvironment\": \"node\",\n+    \"testMatch\": [\n+      \"**/*.test.ts\"\n+    ]\n+  }\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/tsconfig.json\n@@ -0,0 +1,16 @@\n+{\n+  \"compilerOptions\": {\n+    \"target\": \"ES2022\",\n+    \"module\": \"commonjs\",\n+    \"moduleResolution\": \"node\",\n+    \"rootDir\": \"./src\",\n+    \"outDir\": \"./dist\",\n+    \"strict\": true,\n+    \"esModuleInterop\": true,\n+    \"skipLibCheck\": true,\n+    \"forceConsistentCasingInFileNames\": true\n+  },\n+  \"include\": [\n+    \"src/**/*\"\n+  ]\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/app.ts\n@@ -0,0 +1,35 @@\n+import express, { Express, Request, Response, NextFunction } from 'express';\n+import cors from 'cors';\n+import helmet from 'helmet';\n+\n+export function createApp(): Express {\n+  const app = express();\n+\n+  app.use(helmet());\n+  app.use(cors());\n+  app.use(express.json());\n+\n+  app.get('/health', (_req: Request, res: Response) => {\n+    res.status(200).json({ status: 'ok', uptime: process.uptime() });\n+  });\n+\n+  app.get('/api', (_req: Request, res: Response) => {\n+    res.status(200).json({\n+      name: 'متجر الأزياء العصري API',\n+      version: '1.0.0',\n+      message: 'Fashion Store Backend API is operational'\n+    });\n+  });\n+\n+  app.use((_req: Request, res: Response) => {\n+    res.status(404).json({ error: 'Route not found' });\n+  });\n+\n+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {\n+    res.status(500).json({ error: 'Internal server error', message: err.message });\n+  });\n+\n+  return app;\n+}\n+\n+export const app = createApp();\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/index.ts\n@@ -0,0 +1,7 @@\n+import { app } from './app';\n+\n+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;\n+\n+app.listen(PORT, () => {\n+  console.log(`Fashion Store backend listening on port ${PORT}`);\n+});\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/app.test.ts\n@@ -0,0 +1,23 @@\n+import request from 'supertest';\n+import { app } from './app';\n+\n+describe('Express App Base Suite', () => {\n+  it('returns health check ok', async () => {\n+    const res = await request(app).get('/health');\n+    expect(res.status).toBe(200);\n+    expect(res.body.status).toBe('ok');\n+    expect(typeof res.body.uptime).toBe('number');\n+  });\n+\n+  it('returns api info on /api', async () => {\n+    const res = await request(app).get('/api');\n+    expect(res.status).toBe(200);\n+    expect(res.body.version).toBe('1.0.0');\n+  });\n+\n+  it('returns 404 for unknown routes', async () => {\n+    const res = await request(app).get('/api/unknown-endpoint');\n+    expect(res.status).toBe(404);\n+    expect(res.body.error).toBe('Route not found');\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "package.json",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "6839d62e5524ca888846e185e54369d8551164f117f00c739db61157f86dffac"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "aabf6e92d54850c53a408484a2fd448e2d1a32a947aebe60b609aa282f583e50"
+    },
+    {
+      "path": "apps/backend/tsconfig.json",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "867e5cc4cbfc5b98c817a51b5651910138f1877002a1a4df1741b93228c269a4"
+    },
+    {
+      "path": "apps/backend/src/app.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e0cc686ceec79428574a94ea024a895fcf1768b496a87d89b7aaa8d10a625290"
+    },
+    {
+      "path": "apps/backend/src/index.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "179e38e2f1d2165ff7424498ee4082c1e964ac0f801a2919cf6081752d92db5d"
+    },
+    {
+      "path": "apps/backend/src/app.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "465232181f691d38ce44c83ba0055ddfa3b8853477c99441a1c8e433b23c47ab"
+    }
+  ]
+}

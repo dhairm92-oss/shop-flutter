@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvghhhtaab229ee6",
+  "taskId": "TSK-027",
+  "status": "rolled_back",
+  "startedAt": "2026-10-20T09:31:31.055Z",
+  "finishedAt": "2026-10-20T09:43:02.149Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T09:42:08.572Z",
+      "details": "npm install --no-audit --no-fund ✓ (14625 ms)\nnpm install --no-audit --no-fund ✓ (5007 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T09:42:32.203Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (23629 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-20T09:43:01.581Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test → exit 1\n… NG:\n  creator: Row ← Padding ← Padding ← ClipPath ← DecoratedBox ← Container ← Listener ←\n    _GestureSemantics ← RawGestureDetector ← GestureDetector-[<'onGetStarted'>] ← Semantics ←\n    Positioned ← ⋯\n  parentData: offset=Offset(84.0, 16.0) (can use size)\n  constraints: BoxConstraints(w=173.0, h=22.0)\n  size: Size(173.0, 22.0)\n  direction: horizontal\n  mainAxisAlignment: center\n  mainAxisSize: max\n  crossAxisAlignment: center\n  textDirection: rtl\n  verticalDirection: down\n  spacing: 0.0\n◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:07 +16 -2: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Opens on the Splash screen generated from Figma [E]\n  Test failed. See exception logs above.\n  The test description was: Opens on the Splash screen generated from Figma\n00:07 +16 -2: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Uses Arabic RTL as the default direction\n══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════\nThe following assertion was thrown during layout:\nA RenderFlex overflowed by 40 pixels on the right.\nThe relevant error-causing widget was:\n  Row\n  Row:file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/lib/design/screens/onboarding_view.dart:41:460\nThe overflowing RenderFlex has an orientation of Axis.horizontal.\nThe edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and\nblack striped pattern. This is usually caused by the contents being too big for the RenderFlex.\nConsider applying a flex factor (e.g. using an Expanded widget) to force the children of the\nRenderFlex to fit within the available space instead of being sized to their natural size.\nThis is considered an error condition because it indicates that there is content that cannot be\nseen. If the content is legitimately bigger than the available space, consider clipping it with a\nClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,\nlike a ListView.\nThe specific RenderFlex in question is: RenderFlex#343ee OVERFLOWING:\n  creator: Row ← Padding ← Padding ← ClipPath ← DecoratedBox ← Container ← Listener ←\n    _GestureSemantics ← RawGestureDetector ← GestureDetector-[<'onGetStarted'>] ← Semantics ←\n    Positioned ← ⋯\n  parentData: offset=Offset(84.0, 16.0) (can use size)\n  constraints: BoxConstraints(w=173.0, h=22.0)\n  size: Size(173.0, 22.0)\n  direction: horizontal\n  mainAxisAlignment: center\n  mainAxisSize: max\n  crossAxisAlignment: center\n  textDirection: rtl\n  verticalDirection: down\n  spacing: 0.0\n◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:07 +16 -3: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Uses Arabic RTL as the default direction [E]\n  Test failed. See exception logs above.\n  The test description was: Uses Arabic RTL as the default direction\n00:07 +16 -3: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching language changes the direction to LTR\n══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════\nThe following assertion was thrown during layout:\nA RenderFlex overflowed by 40 pixels on the right.\nThe relevant error-causing widget was:\n  Row\n  Row:file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/lib/design/screens/onboarding_view.dart:41:460\nThe overflowing RenderFlex has an orientation of Axis.horizontal.\nThe edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and\nblack striped pattern. This is usually caused by the contents being too big for the RenderFlex.\nConsider applying a flex factor (e.g. using an Expanded widget) to force the children of the\nRenderFlex to fit within the available space instead of being sized to their natural size.\nThis is considered an error condition because it indicates that there is content that cannot be\nseen. If the content is legitimately bigger than the available space, consider clipping it with a\nClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,\nlike a ListView.\nThe specific RenderFlex in question is: RenderFlex#9921c OVERFLOWING:\n  creator: Row ← Padding ← Padding ← ClipPath ← DecoratedBox ← Container ← Listener ←\n    _GestureSemantics ← RawGestureDetector ← GestureDetector-[<'onGetStarted'>] ← Semantics ←\n    Positioned ← ⋯\n  parentData: offset=Offset(84.0, 16.0) (can use size)\n  constraints: BoxConstraints(w=173.0, h=22.0)\n  size: Size(173.0, 22.0)\n  direction: horizontal\n  mainAxisAlignment: center\n  mainAxisSize: max\n  crossAxisAlignment: center\n  textDirection: ltr\n  verticalDirection: down\n  spacing: 0.0\n◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:08 +16 -4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching language changes the direction to LTR [E]\n  Test failed. See exception logs above.\n  The test description was: Switching language changes the direction to LTR\n00:08 +16 -4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching theme mode updates state and persists in SharedPreferences\n00:08 +17 -4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching locale updates state and persists in SharedPreferences\n00:08 +18 -4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Loads previously saved theme and language preferences\n00:08 +19 -4: Some tests failed."
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T09:43:01.915Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-20T09:43:01.916Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/splash_screen.dart\n+++ b/apps/mobile/lib/screens/splash_screen.dart\n@@ -1,13 +1,38 @@\n+import 'dart:async';\n import 'package:flutter/material.dart';\n-\n+import '../design/routes.dart';\n import '../design/screens/splash_view.dart';\n \n /// The Splash screen. Its look comes from Figma (SplashView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class SplashScreen extends StatelessWidget {\n+class SplashScreen extends StatefulWidget {\n   const SplashScreen({super.key});\n \n   @override\n+  State<SplashScreen> createState() => _SplashScreenState();\n+}\n+\n+class _SplashScreenState extends State<SplashScreen> {\n+  Timer? _timer;\n+\n+  @override\n+  void initState() {\n+    super.initState();\n+    _timer = Timer(const Duration(seconds: 5), _navigateToOnboarding);\n+  }\n+\n+  void _navigateToOnboarding() {\n+    if (!mounted) return;\n+    Navigator.pushReplacementNamed(context, DesignRoutes.onboarding);\n+  }\n+\n+  @override\n+  void dispose() {\n+    _timer?.cancel();\n+    super.dispose();\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n     return const SplashView();\n   }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/splash_screen_test.dart\n@@ -0,0 +1,59 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/routes.dart';\n+import 'package:mobile/screens/splash_screen.dart';\n+\n+void main() {\n+  testWidgets('SplashScreen auto-navigates to Onboarding after 5 seconds',\n+      (WidgetTester tester) async {\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        routes: DesignRoutes.all,\n+        home: const SplashScreen(),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    // Pump 4 seconds - navigation should not have triggered yet\n+    await tester.pump(const Duration(seconds: 4));\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    // Complete the 5-second duration\n+    await tester.pump(const Duration(seconds: 1));\n+    await tester.pumpAndSettle();\n+\n+    // SplashScreen is now replaced by Onboarding screen route\n+    expect(find.byType(SplashScreen), findsNothing);\n+  });\n+\n+  testWidgets('Disposing SplashScreen safely cancels the 5-second timer',\n+      (WidgetTester tester) async {\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        routes: DesignRoutes.all,\n+        home: const SplashScreen(),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    // Unmount SplashScreen before the 5 seconds elapse\n+    await tester.pump(const Duration(seconds: 2));\n+    await tester.pumpWidget(\n+      const MaterialApp(\n+        home: Scaffold(body: Text('Replacement Screen')),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsNothing);\n+    expect(find.text('Replacement Screen'), findsOneWidget);\n+\n+    // Advance time past the 5-second mark\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n+\n+    // Timer was safely canceled, so app remains on replacement screen without errors\n+    expect(find.text('Replacement Screen'), findsOneWidget);\n+  });\n+}\n===================================================================\n--- a/apps/mobile/test/widget_test.dart\n+++ b/apps/mobile/test/widget_test.dart\n@@ -35,6 +35,9 @@\n     await tester.pump();\n \n     expect(find.byType(SplashView), findsOneWidget);\n+\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n   });\n \n   testWidgets('Uses Arabic RTL as the default direction',\n@@ -55,6 +58,9 @@\n       tester.element(find.byType(SplashView)),\n     );\n     expect(textDirection, TextDirection.rtl);\n+\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n   });\n \n   testWidgets('Switching language changes the direction to LTR',\n@@ -78,6 +84,9 @@\n     );\n     expect(textDirection, TextDirection.ltr);\n     expect(prefs.getString('selected_locale'), 'en');\n+\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n   });\n \n   test('Switching theme mode updates state and persists in SharedPreferences',\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/splash_screen.dart",
+      "op": "modify",
+      "beforeSha256": "ddbd4659546c9ca67094e102fb26755f28ffe946a5ebf9e4e6f2764a4478f68c",
+      "afterSha256": "e7c613be5752359395014a2ebec7e32553d586f3e14f1362d1f8dc3864585ba5"
+    },
+    {
+      "path": "apps/mobile/test/screens/splash_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "8d4faecb8f0a93cad1e9a17fdbf045529507b7a3492fa11d45e3e0e108b500f4"
+    },
+    {
+      "path": "apps/mobile/test/widget_test.dart",
+      "op": "modify",
+      "beforeSha256": "112764ad4cd2446b3d663ef50552559129cbc315a9e46b9e614d092a846d5a9f",
+      "afterSha256": "f8c4f999577d13e890bdbcd068bdb0403d22131c4a8be6ef900da5c6966e28d7"
+    }
+  ]
+}

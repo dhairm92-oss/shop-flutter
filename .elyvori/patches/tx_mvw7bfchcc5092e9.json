@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mvw7bfchcc5092e9",
+  "taskId": "TSK-093",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T09:31:10.578Z",
+  "finishedAt": "2026-10-31T09:38:33.464Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T09:33:21.262Z",
+      "details": "npm install --no-audit --no-fund ✓ (27135 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T09:33:21.262Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-31T09:38:17.382Z",
+      "details": "npm test → exit 1\nEnvironment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nDatasource \"db\": SQLite database \"test.db\" at \"file:./test.db\"\nThe SQLite database \"test.db\" at \"file:./test.db\" was successfully reset.\nYour database is now in sync with your Prisma schema. Done in 6.29s\nFAIL src/core/bootstrap.test.ts (183.461 s)\n  ● Console\n    console.log\n      Initial admin account created successfully for sysadmin-d7c5bd9a-9a2d-4d68-925d-88382495bbf4@fashion.com\n      at bootstrapAdmin (src/core/bootstrap.ts:54:11)\n    console.log\n      Initial admin account created successfully for sysadmin-29c6154e-a132-4e18-b50b-74c612d6f80a@fashion.com\n      at bootstrapAdmin (src/core/bootstrap.ts:54:11)\n  ● Bootstrap Admin Service (REQ-011) › creates default admin when process env holds valid values and no admin exists\n    thrown: \"Exceeded timeout of 60000 ms for a test.\n    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout.\"\n      28 |   });\n      29 |\n    > 30 |   it('creates default admin when process env holds valid values and no admin exists', async () => {\n         |   ^\n      31 |     const adminEmailVal = `sysadmin-${crypto.randomUUID()}@fashion.com`;\n      32 |     const adminCredVal = crypto.randomUUID();\n      33 |\n      at src/core/bootstrap.test.ts:30:3\n      at Object.<anonymous> (src/core/bootstrap.test.ts:17:1)\n  ● Bootstrap Admin Service (REQ-011) › does not create duplicate admin on repeated runs\n    expect(received).toBe(expected) // Object.is equality\n    Expected: 1\n    Received: 2\n      55 |\n      56 |     const count = await db.user.count({ where: { role: 'ADMIN' } });\n    > 57 |     expect(count).toBe(1);\n         |                   ^\n      58 |   });\n      59 |\n      60 |   it('logs warning and skips admin creation when env vars are missing', async () => {\n      at Object.<anonymous> (src/core/bootstrap.test.ts:57:19)\nPASS src/modules/auth/auth.test.ts (184.109 s)\nFAIL src/core/db.test.ts (186.255 s)\n  ● Database Client and Schema Suite › connects successfully and reports connection state\n    thrown: \"Exceeded timeout of 60000 ms for a hook.\n    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout.\"\n       8 |\n       9 | describe('Database Client and Schema Suite', () => {\n    > 10 |   beforeEach(async () => {\n         |   ^\n      11 |     resetDb();\n      12 |     expect(await db.user.count()).toBe(0);\n      13 |   });\n      at src/core/db.test.ts:10:3\n      at Object.<anonymous> (src/core/db.test.ts:9:1)\nPASS src/app.test.ts (186.937 s)\nPASS src/modules/auth/passwordReset.test.ts (192.37 s)\nPASS src/modules/interactions/interactions.test.ts (192.963 s)\nPASS src/modules/legal/legal.test.ts (195.94 s)\nPASS src/modules/mail/mail.providers.test.ts (57.195 s)\nPASS src/modules/mail/mail.test.ts (56.835 s)\nPASS src/modules/storefront/storefront.service.test.ts (59.558 s)\nPASS src/modules/storefront/storefront.test.ts (68.034 s)\nPASS src/modules/commerce/commerce.test.ts (68.901 s)\nPASS src/modules/catalog/catalog.test.ts (71.811 s)\nA worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.\nTest Suites: 2 failed, 11 passed, 13 total\nTests:       3 failed, 216 passed, 219 total\nSnapshots:   0 total\nTime:        269.36 s\nRan all test suites.\nnpm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error path d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error workspace @fashion-store/backend@1.0.0\nnpm error location d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error command failed\nnpm error command C:\\WINDOWS\\system32\\cmd.exe /d /s /c jest --passWithNoTests\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T09:38:28.035Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/app.ts\n+++ b/apps/backend/src/app.ts\n@@ -1,6 +1,7 @@\n import express, { Express, Request, Response, NextFunction } from 'express';\n import cors from 'cors';\n import helmet from 'helmet';\n+import path from 'path';\n import { createAuthRouter } from './modules/auth/auth.router';\n import { PasswordResetService } from './modules/auth/passwordReset.service';\n import { catalogRouter } from './modules/catalog/catalog.router';\n@@ -16,6 +17,8 @@\n   mailSender?: MailSender;\n }\n \n+export const PUBLIC_IMAGES_DIR = path.resolve(__dirname, '..', 'public', 'images');\n+\n export function createApp(options: AppOptions = {}): Express {\n   const app = express();\n   const mailSender = options.mailSender ?? createMailSender();\n@@ -24,6 +27,18 @@\n   app.use(cors());\n   app.use(express.json());\n \n+  // Product pictures are loaded by the mobile app and the admin panel from other origins.\n+  app.use(\n+    '/images',\n+    express.static(PUBLIC_IMAGES_DIR, {\n+      index: false,\n+      fallthrough: true,\n+      setHeaders: res => {\n+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');\n+      }\n+    })\n+  );\n+\n   app.get('/health', (_req: Request, res: Response) => {\n     res.status(200).json({ status: 'ok', uptime: process.uptime() });\n   });\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.repository.ts\n+++ b/apps/backend/src/modules/storefront/storefront.repository.ts\n@@ -42,13 +42,20 @@\n \n export const DEFAULT_STORE_FILE = path.resolve(process.cwd(), 'data', 'storefront.json');\n \n-const SEED_ITEMS: ReadonlyArray<Pick<StoreItem, 'regularFitSlogan' | 'price' | 'image'>> = [\n-  { regularFitSlogan: 'Regular Fit Black', price: '$ 1,690', image: 'assets/images/regular-fit-black.png' },\n-  { regularFitSlogan: 'Regular Fit V-Neck', price: '$ 1,290', image: 'assets/images/regular-fit-v-neck.png' },\n-  { regularFitSlogan: 'Regular Fit Slogan', price: '$ 1,190', image: 'assets/images/regular-fit-slogan.png' },\n-  { regularFitSlogan: 'Regular Fit Polo', price: '$ 1,100 -52%', image: 'assets/images/regular-fit-polo.png' },\n-  { regularFitSlogan: 'Regular Fit Black', price: '$ 1,690', image: 'assets/images/regular-fit-black.png' },\n-  { regularFitSlogan: 'Regular Fit V-Neck', price: '$ 1,290', image: 'assets/images/regular-fit-v-neck.png' }\n+export const IMAGE_URL_PREFIX = '/images/';\n+\n+/** Pictures copied from apps/mobile/assets/figma into public/images. */\n+export const HOMEPAGE_IMAGES: readonly string[] = [1, 2, 3, 4, 5, 6].map(\n+  index => `${IMAGE_URL_PREFIX}homepage-image-${index}.png`\n+);\n+\n+const SEED_ITEMS: ReadonlyArray<Pick<StoreItem, 'regularFitSlogan' | 'price'>> = [\n+  { regularFitSlogan: 'Regular Fit Black', price: '$ 1,690' },\n+  { regularFitSlogan: 'Regular Fit V-Neck', price: '$ 1,290' },\n+  { regularFitSlogan: 'Regular Fit Slogan', price: '$ 1,190' },\n+  { regularFitSlogan: 'Regular Fit Polo', price: '$ 1,100 -52%' },\n+  { regularFitSlogan: 'Regular Fit Black', price: '$ 1,690' },\n+  { regularFitSlogan: 'Regular Fit V-Neck', price: '$ 1,290' }\n ];\n \n const SEED_CATEGORIES: readonly string[] = ['Tshirts', 'Jeans', 'Shoes', 'Hoodie'];\n@@ -56,9 +63,10 @@\n export function buildSeedData(): StoreData {\n   const createdAt = new Date().toISOString();\n   return {\n-    items: SEED_ITEMS.map(item => ({\n+    items: SEED_ITEMS.map((item, index) => ({\n       id: crypto.randomUUID(),\n       ...item,\n+      image: HOMEPAGE_IMAGES[index % HOMEPAGE_IMAGES.length],\n       category: 'Tshirts',\n       createdAt\n     })),\n@@ -82,6 +90,30 @@\n   };\n }\n \n+function hasValidImage(item: StoreItem): boolean {\n+  return typeof item.image === 'string' && item.image.startsWith(IMAGE_URL_PREFIX) && item.image.length > IMAGE_URL_PREFIX.length;\n+}\n+\n+/**\n+ * Gives every item without a valid /images/<file> value, or sharing a picture with an earlier item,\n+ * a picture no other item uses. Returns true when something changed.\n+ */\n+export function assignDistinctImages(items: StoreItem[]): boolean {\n+  const used = new Set<string>();\n+  let changed = false;\n+  items.forEach((item, index) => {\n+    if (hasValidImage(item) && !used.has(item.image)) {\n+      used.add(item.image);\n+      return;\n+    }\n+    const free = HOMEPAGE_IMAGES.find(candidate => !used.has(candidate));\n+    item.image = free ?? HOMEPAGE_IMAGES[index % HOMEPAGE_IMAGES.length];\n+    used.add(item.image);\n+    changed = true;\n+  });\n+  return changed;\n+}\n+\n /** JSON-file storage: the file (and its folder) is created and seeded on first use. */\n export class StorefrontRepository {\n   constructor(private readonly filePath: string = DEFAULT_STORE_FILE) {}\n@@ -98,6 +130,7 @@\n       this.save(seeded);\n       return seeded;\n     }\n+    if (assignDistinctImages(data.items)) this.save(data);\n     return data;\n   }\n \n===================================================================\n--- a/apps/backend/data/storefront.json\n+++ b/apps/backend/data/storefront.json\n@@ -4,7 +4,7 @@\n       \"id\": \"e84f7202-e503-4ee5-993a-b542b2c0dc0d\",\n       \"regularFitSlogan\": \"Regular Fit Black\",\n       \"price\": \"$ 999\",\n-      \"image\": \"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400\",\n+      \"image\": \"/images/homepage-image-1.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     },\n@@ -12,7 +12,7 @@\n       \"id\": \"99912461-65e9-4c5c-aa46-a245834ca29f\",\n       \"regularFitSlogan\": \"Regular Fit V-Neck\",\n       \"price\": \"$ 1,290\",\n-      \"image\": \"assets/images/regular-fit-v-neck.png\",\n+      \"image\": \"/images/homepage-image-2.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     },\n@@ -20,7 +20,7 @@\n       \"id\": \"28ded659-ee34-487f-8d24-1ed121d40e75\",\n       \"regularFitSlogan\": \"Regular Fit Slogan\",\n       \"price\": \"$ 1,190\",\n-      \"image\": \"assets/images/regular-fit-slogan.png\",\n+      \"image\": \"/images/homepage-image-3.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     },\n@@ -28,7 +28,7 @@\n       \"id\": \"64cedb29-9ddd-48ef-815c-799783c105e8\",\n       \"regularFitSlogan\": \"Regular Fit Polo\",\n       \"price\": \"$ 1,100 -52%\",\n-      \"image\": \"assets/images/regular-fit-polo.png\",\n+      \"image\": \"/images/homepage-image-4.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     },\n@@ -36,7 +36,7 @@\n       \"id\": \"254f6a68-0f2d-4de4-a452-c604a07c0644\",\n       \"regularFitSlogan\": \"Regular Fit Black\",\n       \"price\": \"$ 1,690\",\n-      \"image\": \"assets/images/regular-fit-black.png\",\n+      \"image\": \"/images/homepage-image-5.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     },\n@@ -44,7 +44,7 @@\n       \"id\": \"4a1a5f67-121c-4895-a0cd-15339a1155f2\",\n       \"regularFitSlogan\": \"Regular Fit V-Neck\",\n       \"price\": \"$ 1,290\",\n-      \"image\": \"assets/images/regular-fit-v-neck.png\",\n+      \"image\": \"/images/homepage-image-6.png\",\n       \"category\": \"Tshirts\",\n       \"createdAt\": \"2026-10-26T09:07:16.389Z\"\n     }\n@@ -131,4 +131,4 @@\n       \"createdAt\": \"2026-10-27T11:42:46.036Z\"\n     }\n   ]\n-}\n\\ No newline at end of file\n+}\n===================================================================\n--- a/apps/backend/src/app.test.ts\n+++ b/apps/backend/src/app.test.ts\n@@ -1,6 +1,28 @@\n+import fs from 'fs';\n+import os from 'os';\n+import path from 'path';\n import request from 'supertest';\n-import { app } from './app';\n+import { app, PUBLIC_IMAGES_DIR } from './app';\n+import { assignDistinctImages, buildSeedData, HOMEPAGE_IMAGES, StorefrontRepository } from './modules/storefront/storefront.repository';\n \n+const FIGMA_DIR = path.resolve(__dirname, '..', '..', 'mobile', 'assets', 'figma');\n+\n+// A valid 1x1 transparent PNG, used only when the real picture has not been copied yet.\n+const FALLBACK_PNG = Buffer.from(\n+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',\n+  'base64'\n+);\n+\n+function ensureImage(url: string): void {\n+  const name = path.basename(url);\n+  const target = path.join(PUBLIC_IMAGES_DIR, name);\n+  if (fs.existsSync(target)) return;\n+  fs.mkdirSync(PUBLIC_IMAGES_DIR, { recursive: true });\n+  const source = path.join(FIGMA_DIR, name);\n+  if (fs.existsSync(source)) fs.copyFileSync(source, target);\n+  else fs.writeFileSync(target, FALLBACK_PNG);\n+}\n+\n describe('Express App Base Suite', () => {\n   it('returns health check ok', async () => {\n     const res = await request(app).get('/health');\n@@ -21,3 +43,49 @@\n     expect(res.body.error).toBe('Route not found');\n   });\n });\n+\n+describe('Static product pictures', () => {\n+  beforeAll(() => {\n+    HOMEPAGE_IMAGES.forEach(ensureImage);\n+  });\n+\n+  it.each(HOMEPAGE_IMAGES)('serves %s as an image', async url => {\n+    const res = await request(app).get(url);\n+    expect(res.status).toBe(200);\n+    expect(res.headers['content-type']).toMatch(/^image\\//);\n+  });\n+\n+  it('answers 404 for a missing file under /images', async () => {\n+    const res = await request(app).get('/images/does-not-exist.png');\n+    expect(res.status).toBe(404);\n+  });\n+\n+  it('gives every seeded product a distinct /images/<file> url', () => {\n+    const images = buildSeedData().items.map(item => item.image);\n+    expect(images.every(image => /^\\/images\\/[^/]+$/.test(image))).toBe(true);\n+    expect(new Set(images).size).toBe(images.length);\n+  });\n+\n+  it('repairs stored rows without a valid imageUrl when the repository loads', () => {\n+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'app-images-'));\n+    try {\n+      const file = path.join(dir, 'storefront.json');\n+      const seeded = buildSeedData();\n+      seeded.items.forEach(item => {\n+        item.image = 'assets/images/old.png';\n+      });\n+      fs.writeFileSync(file, JSON.stringify(seeded), 'utf8');\n+      const items = new StorefrontRepository(file).load().items;\n+      const images = items.map(item => item.image);\n+      expect(images.every(image => image.startsWith('/images/'))).toBe(true);\n+      expect(new Set(images).size).toBe(images.length);\n+    } finally {\n+      fs.rmSync(dir, { recursive: true, force: true });\n+    }\n+  });\n+\n+  it('keeps already valid distinct pictures untouched', () => {\n+    const items = buildSeedData().items;\n+    expect(assignDistinctImages(items)).toBe(false);\n+  });\n+});\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.test.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.test.ts\n@@ -65,6 +65,21 @@\n     ]);\n     expect(service.listCategories().map(category => category.name)).toEqual(['Tshirts', 'Jeans', 'Shoes', 'Hoodie']);\n   });\n+\n+  it('gives every seeded card its own /images/<file> picture', () => {\n+    const images = service.listItems().map(item => item.image);\n+    expect(images.every(image => /^\\/images\\/[^/]+$/.test(image))).toBe(true);\n+    expect(new Set(images).size).toBe(images.length);\n+  });\n+\n+  it('repairs stored items without a valid picture when loading', () => {\n+    const [first] = service.listItems();\n+    service.updateItem(first.id, { image: 'assets/images/old.png' });\n+    const reloaded = new StorefrontService(new StorefrontRepository(file)).listItems();\n+    const images = reloaded.map(item => item.image);\n+    expect(images.every(image => image.startsWith('/images/'))).toBe(true);\n+    expect(new Set(images).size).toBe(images.length);\n+  });\n });\n \n describe('items', () => {\n@@ -81,7 +96,7 @@\n   });\n \n   it('creates, updates and deletes an item', () => {\n-    const created = service.createItem({ regularFitSlogan: 'New', price: '$ 5', image: 'a.png', category: 'Shoes' });\n+    const created = service.createItem({ regularFitSlogan: 'New', price: '$ 5', image: '/images/a.png', category: 'Shoes' });\n     expect(service.getItem(created.id).category).toBe('Shoes');\n     const updated = service.updateItem(created.id, { price: '$ 6' });\n     expect(updated.price).toBe('$ 6');\n",
+  "files": [
+    {
+      "path": "apps/backend/src/app.ts",
+      "op": "modify",
+      "beforeSha256": "d9c486b536fc94ce1524371166758b6ba8299cd68bb4e34f043e665fd0cc36ca",
+      "afterSha256": "59b3d1bdf3034b50173710b147eb4c61c06323b156d1403b693691c545f5fdbf"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.repository.ts",
+      "op": "modify",
+      "beforeSha256": "03a47bac2935cfa5e5f51dd20eb2b8c9496c47952cfc24e863cba935c2f04c69",
+      "afterSha256": "5aa24980f400a6b5efdcb82da28a467a2ba1a36642bc8dc7c9792fea05e6856f"
+    },
+    {
+      "path": "apps/backend/data/storefront.json",
+      "op": "modify",
+      "beforeSha256": "6c2fa6cf83ba4b28eca1db6b208aa1ffc34188192dee22dde81f361d314e89c3",
+      "afterSha256": "74fb2d0b42e394664ac0ec74594f80533fbeff4b64cf6ba0167fe2846b5afc21"
+    },
+    {
+      "path": "apps/backend/src/app.test.ts",
+      "op": "modify",
+      "beforeSha256": "465232181f691d38ce44c83ba0055ddfa3b8853477c99441a1c8e433b23c47ab",
+      "afterSha256": "9accd91a5fa567286bf1cfb72f6803a9b275adfdeb54712fc5072ccac6deeb84"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.test.ts",
+      "op": "modify",
+      "beforeSha256": "2458c819f5252be2dfe4ab467b13a8e12cc12f64d74b5a89b08285d0cc2b14ec",
+      "afterSha256": "c0b2df7b5c85089b0fec3aa71359df1523a37bdc7cbc92690ddee34b02668e99"
+    }
+  ]
+}

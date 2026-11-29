@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvy3mdcd0ceeaffa",
+  "taskId": "TSK-115",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:23:15.085Z",
+  "finishedAt": "2026-11-01T17:24:40.478Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:23:43.573Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:23:43.574Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.822Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (43241 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:24:26.849Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:24:40.406Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/OrdersPage.jsx\n+++ b/apps/admin/src/pages/OrdersPage.jsx\n@@ -176,7 +176,7 @@\n         >\n           {ORDER_STATUSES.map((status) => (\n             <option key={status} value={status}>\n-              {status}\n+              {STATUS_LABELS[status]}\n             </option>\n           ))}\n         </select>\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/OrdersPage.jsx",
+      "op": "modify",
+      "beforeSha256": "1c1166ee0cc72c5956414345d7b39382a3c95c89a09c7a018a5d66e55d248fb7",
+      "afterSha256": "59d45e492126f771f92f304c6398b25a0b7f98fddf84fb4013e330dc0bf1d30b"
+    }
+  ]
+}

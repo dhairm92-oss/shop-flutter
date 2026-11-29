@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvwn6i025f8b3ba9",
+  "taskId": "TSK-105",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T16:55:14.595Z",
+  "finishedAt": "2026-10-31T17:07:50.608Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T17:03:28.313Z",
+      "details": "npm install --no-audit --no-fund ✓ (26136 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T17:03:28.313Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T17:05:10.001Z",
+      "details": "npm test ✓ (101671 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T17:05:15.253Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/prisma/schema.prisma\n+++ b/apps/backend/prisma/schema.prisma\n@@ -143,3 +143,33 @@\n \n   @@index([email])\n }\n+\n+model StoreFavorite {\n+  id        String   @id @default(uuid())\n+  deviceId  String\n+  itemId    String\n+  createdAt DateTime @default(now())\n+\n+  @@unique([deviceId, itemId])\n+  @@index([itemId])\n+}\n+\n+model StoreReview {\n+  id         String   @id @default(uuid())\n+  itemId     String\n+  deviceId   String\n+  authorName String\n+  rating     Int\n+  comment    String\n+  createdAt  DateTime @default(now())\n+\n+  @@index([itemId])\n+}\n+\n+model LegalPolicy {\n+  id        String   @id @default(uuid())\n+  slug      String   @unique\n+  title     String\n+  content   String\n+  updatedAt DateTime @updatedAt\n+}\n===================================================================\n--- a/apps/backend/package.json\n+++ b/apps/backend/package.json\n@@ -10,6 +10,7 @@\n     \"postinstall\": \"prisma generate\",\n     \"prisma:generate\": \"prisma generate\",\n     \"db:push\": \"prisma db push\",\n+    \"migrate:storefront\": \"ts-node --transpile-only scripts/migrate-storefront-catalog.ts\",\n     \"pretest\": \"cross-env DATABASE_URL=file:./test.db prisma db push --force-reset --skip-generate\",\n     \"test\": \"jest --passWithNoTests\"\n   },\n===================================================================\n--- /dev/null\n+++ b/apps/backend/scripts/migrate-storefront-catalog.ts\n@@ -0,0 +1,315 @@\n+import 'dotenv/config';\n+import fs from 'fs';\n+import path from 'path';\n+import { PrismaClient } from '@prisma/client';\n+\n+export interface StorefrontItem {\n+  id: string;\n+  regularFitSlogan: string;\n+  price: string;\n+  image: string;\n+  category: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontReview {\n+  id: string;\n+  itemId: string;\n+  deviceId: string;\n+  authorName: string;\n+  rating: number;\n+  comment: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontFavorite {\n+  id: string;\n+  deviceId: string;\n+  itemId: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontData {\n+  categories: string[];\n+  items: StorefrontItem[];\n+  reviews: StorefrontReview[];\n+  favorites: StorefrontFavorite[];\n+}\n+\n+export interface MigrationCounts {\n+  inserted: number;\n+  updated: number;\n+}\n+\n+export interface MigrationReport {\n+  categories: MigrationCounts;\n+  products: MigrationCounts;\n+  reviews: MigrationCounts;\n+  favorites: MigrationCounts;\n+}\n+\n+export interface MigrationDelegate {\n+  findUnique(args: { where: Record<string, unknown> }): Promise<{ id: string } | null>;\n+  findFirst(args: { where: Record<string, unknown> }): Promise<{ id: string } | null>;\n+  create(args: { data: Record<string, unknown> }): Promise<{ id: string }>;\n+  update(args: { where: { id: string }; data: Record<string, unknown> }): Promise<{ id: string }>;\n+}\n+\n+export interface MigrationClient {\n+  category: MigrationDelegate;\n+  product: MigrationDelegate;\n+  storeReview: MigrationDelegate;\n+  storeFavorite: MigrationDelegate;\n+}\n+\n+type JsonRecord = Record<string, unknown>;\n+\n+function isRecord(value: unknown): value is JsonRecord {\n+  return typeof value === 'object' && value !== null && !Array.isArray(value);\n+}\n+\n+function records(value: unknown): JsonRecord[] {\n+  return Array.isArray(value) ? value.filter(isRecord) : [];\n+}\n+\n+function text(row: JsonRecord, ...keys: string[]): string {\n+  for (const key of keys) {\n+    const value = row[key];\n+    if (typeof value === 'string' && value.length > 0) return value;\n+  }\n+  return '';\n+}\n+\n+function firstString(value: unknown): string {\n+  return Array.isArray(value) && typeof value[0] === 'string' ? value[0] : '';\n+}\n+\n+function slugify(value: string): string {\n+  const slug = value\n+    .toLowerCase()\n+    .trim()\n+    .replace(/[^a-z0-9\\u0600-\\u06ff]+/g, '-')\n+    .replace(/^-+|-+$/g, '');\n+  return slug || 'category';\n+}\n+\n+function parsePrice(value: string): number {\n+  const match = value.replace(/,/g, '').match(/-?\\d+(\\.\\d+)?/);\n+  const parsed = match ? Number(match[0]) : 0;\n+  return Number.isFinite(parsed) ? parsed : 0;\n+}\n+\n+function toDate(value?: string): Date {\n+  if (!value) return new Date();\n+  const date = new Date(value);\n+  return Number.isNaN(date.getTime()) ? new Date() : date;\n+}\n+\n+function emptyCounts(): MigrationCounts {\n+  return { inserted: 0, updated: 0 };\n+}\n+\n+function uniqueCategories(data: StorefrontData): string[] {\n+  const names = new Set<string>();\n+  for (const name of data.categories) if (name) names.add(name);\n+  for (const item of data.items) if (item.category) names.add(item.category);\n+  return [...names];\n+}\n+\n+async function ensureCategory(\n+  client: MigrationClient,\n+  rawName: string,\n+  counts: MigrationCounts\n+): Promise<string> {\n+  const name = rawName || 'uncategorized';\n+  const slug = slugify(name);\n+  const existing = await client.category.findFirst({ where: { slug } });\n+  if (existing) {\n+    await client.category.update({ where: { id: existing.id }, data: { nameAr: name, nameEn: name } });\n+    counts.updated += 1;\n+    return existing.id;\n+  }\n+  const created = await client.category.create({ data: { nameAr: name, nameEn: name, slug } });\n+  counts.inserted += 1;\n+  return created.id;\n+}\n+\n+async function upsertRecord(\n+  delegate: MigrationDelegate,\n+  id: string,\n+  data: Record<string, unknown>,\n+  counts: MigrationCounts\n+): Promise<void> {\n+  const existing = await delegate.findUnique({ where: { id } });\n+  if (existing) {\n+    await delegate.update({ where: { id }, data });\n+    counts.updated += 1;\n+    return;\n+  }\n+  await delegate.create({ data: { id, ...data } });\n+  counts.inserted += 1;\n+}\n+\n+export function readStorefrontData(\n+  filePath: string = path.resolve(__dirname, '../data/storefront.json')\n+): StorefrontData {\n+  const raw: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));\n+  const root: JsonRecord = isRecord(raw) ? raw : {};\n+  const itemRows = records(Array.isArray(raw) ? raw : root.items ?? root.products);\n+  const reviewRows = records(root.reviews ?? root.storeReviews);\n+  const favoriteRows = records(root.favorites ?? root.favourites ?? root.storeFavorites);\n+  const categories: string[] = [];\n+\n+  if (Array.isArray(root.categories)) {\n+    for (const entry of root.categories) {\n+      if (typeof entry === 'string' && entry) categories.push(entry);\n+      else if (isRecord(entry)) {\n+        const name = text(entry, 'name', 'title');\n+        if (name) categories.push(name);\n+      }\n+    }\n+  }\n+\n+  const items: StorefrontItem[] = [];\n+  for (const row of itemRows) {\n+    const id = text(row, 'id');\n+    if (!id) continue;\n+    const category =\n+      typeof row.category === 'string'\n+        ? row.category\n+        : isRecord(row.category)\n+          ? text(row.category, 'name')\n+          : '';\n+    items.push({\n+      id,\n+      regularFitSlogan: text(row, 'regularFitSlogan', 'title', 'name'),\n+      price: typeof row.price === 'number' ? String(row.price) : text(row, 'price'),\n+      image: text(row, 'image') || firstString(row.images),\n+      category,\n+      createdAt: text(row, 'createdAt') || undefined\n+    });\n+    if (category) categories.push(category);\n+  }\n+\n+  const reviews: StorefrontReview[] = [];\n+  for (const row of reviewRows) {\n+    const id = text(row, 'id');\n+    const itemId = text(row, 'itemId', 'productId');\n+    if (!id || !itemId) continue;\n+    reviews.push({\n+      id,\n+      itemId,\n+      deviceId: text(row, 'deviceId'),\n+      authorName: text(row, 'authorName', 'author'),\n+      rating: Number(row.rating) || 0,\n+      comment: text(row, 'comment'),\n+      createdAt: text(row, 'createdAt') || undefined\n+    });\n+  }\n+\n+  const favorites: StorefrontFavorite[] = [];\n+  for (const row of favoriteRows) {\n+    const id = text(row, 'id');\n+    const itemId = text(row, 'itemId', 'productId');\n+    if (!id || !itemId) continue;\n+    favorites.push({\n+      id,\n+      deviceId: text(row, 'deviceId'),\n+      itemId,\n+      createdAt: text(row, 'createdAt') || undefined\n+    });\n+  }\n+\n+  return { categories, items, reviews, favorites };\n+}\n+\n+export async function migrateStorefrontCatalog(\n+  client: MigrationClient,\n+  data: StorefrontData\n+): Promise<MigrationReport> {\n+  const report: MigrationReport = {\n+    categories: emptyCounts(),\n+    products: emptyCounts(),\n+    reviews: emptyCounts(),\n+    favorites: emptyCounts()\n+  };\n+  const categoryIds = new Map<string, string>();\n+\n+  for (const name of uniqueCategories(data)) {\n+    categoryIds.set(name, await ensureCategory(client, name, report.categories));\n+  }\n+\n+  for (const item of data.items) {\n+    const categoryName = item.category || 'uncategorized';\n+    if (!categoryIds.has(categoryName)) {\n+      categoryIds.set(categoryName, await ensureCategory(client, categoryName, report.categories));\n+    }\n+    const title = item.regularFitSlogan || 'Storefront item';\n+    await upsertRecord(\n+      client.product,\n+      item.id,\n+      {\n+        categoryId: categoryIds.get(categoryName) as string,\n+        titleAr: title,\n+        titleEn: title,\n+        descriptionAr: '',\n+        descriptionEn: '',\n+        price: parsePrice(item.price),\n+        stock: 0,\n+        images: JSON.stringify(item.image ? [item.image] : []),\n+        createdAt: toDate(item.createdAt)\n+      },\n+      report.products\n+    );\n+  }\n+\n+  for (const review of data.reviews) {\n+    await upsertRecord(\n+      client.storeReview,\n+      review.id,\n+      {\n+        itemId: review.itemId,\n+        deviceId: review.deviceId,\n+        authorName: review.authorName,\n+        rating: review.rating,\n+        comment: review.comment,\n+        createdAt: toDate(review.createdAt)\n+      },\n+      report.reviews\n+    );\n+  }\n+\n+  for (const favorite of data.favorites) {\n+    await upsertRecord(\n+      client.storeFavorite,\n+      favorite.id,\n+      {\n+        deviceId: favorite.deviceId,\n+        itemId: favorite.itemId,\n+        createdAt: toDate(favorite.createdAt)\n+      },\n+      report.favorites\n+    );\n+  }\n+\n+  return report;\n+}\n+\n+async function main(): Promise<void> {\n+  const data = readStorefrontData();\n+  const prisma = new PrismaClient();\n+  try {\n+    const report = await migrateStorefrontCatalog(prisma as unknown as MigrationClient, data);\n+    console.log('Storefront migration complete');\n+    console.log(JSON.stringify(report, null, 2));\n+  } finally {\n+    await prisma.$disconnect();\n+  }\n+}\n+\n+if (require.main === module) {\n+  main().catch(error => {\n+    console.error(error);\n+    process.exitCode = 1;\n+  });\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/scripts/migrate-storefront-catalog.test.ts\n@@ -0,0 +1,117 @@\n+import {\n+  migrateStorefrontCatalog,\n+  MigrationClient,\n+  MigrationDelegate,\n+  StorefrontData\n+} from './migrate-storefront-catalog';\n+\n+type Row = Record<string, unknown>;\n+\n+function delegate(table: Map<string, Row>): MigrationDelegate {\n+  return {\n+    async findUnique(args) {\n+      const id = String(args.where.id);\n+      return table.has(id) ? { id } : null;\n+    },\n+    async findFirst(args) {\n+      for (const row of table.values()) {\n+        const matches = Object.entries(args.where).every(([key, value]) => row[key] === value);\n+        if (matches) return { id: String(row.id) };\n+      }\n+      return null;\n+    },\n+    async create(args) {\n+      const id = typeof args.data.id === 'string' ? args.data.id : `generated-${table.size + 1}`;\n+      table.set(id, { ...args.data, id });\n+      return { id };\n+    },\n+    async update(args) {\n+      const existing = table.get(args.where.id);\n+      if (!existing) throw new Error(`Missing record ${args.where.id}`);\n+      table.set(args.where.id, { ...existing, ...args.data, id: args.where.id });\n+      return { id: args.where.id };\n+    }\n+  };\n+}\n+\n+function fakeClient(): { client: MigrationClient; tables: Record<string, Map<string, Row>> } {\n+  const tables = {\n+    category: new Map<string, Row>(),\n+    product: new Map<string, Row>(),\n+    storeReview: new Map<string, Row>(),\n+    storeFavorite: new Map<string, Row>()\n+  };\n+  return {\n+    tables,\n+    client: {\n+      category: delegate(tables.category),\n+      product: delegate(tables.product),\n+      storeReview: delegate(tables.storeReview),\n+      storeFavorite: delegate(tables.storeFavorite)\n+    }\n+  };\n+}\n+\n+const data: StorefrontData = {\n+  categories: ['Shirts'],\n+  items: [\n+    {\n+      id: 'product-1',\n+      regularFitSlogan: 'Classic Fit Shirt',\n+      price: '$79.99',\n+      image: '/images/shirt.png',\n+      category: 'Shirts',\n+      createdAt: '2024-01-01T00:00:00.000Z'\n+    }\n+  ],\n+  reviews: [\n+    {\n+      id: 'review-1',\n+      itemId: 'product-1',\n+      deviceId: 'device-1',\n+      authorName: 'Sara',\n+      rating: 5,\n+      comment: 'Great fit'\n+    }\n+  ],\n+  favorites: [{ id: 'favorite-1', deviceId: 'device-1', itemId: 'product-1' }]\n+};\n+\n+describe('storefront catalog migration', () => {\n+  it('inserts categories, products, reviews and favourites preserving ids', async () => {\n+    const { client, tables } = fakeClient();\n+\n+    const report = await migrateStorefrontCatalog(client, data);\n+\n+    expect(report.categories).toEqual({ inserted: 1, updated: 0 });\n+    expect(report.products).toEqual({ inserted: 1, updated: 0 });\n+    expect(report.reviews).toEqual({ inserted: 1, updated: 0 });\n+    expect(report.favorites).toEqual({ inserted: 1, updated: 0 });\n+\n+    const product = tables.product.get('product-1');\n+    expect(product).toBeDefined();\n+    expect(product?.titleEn).toBe('Classic Fit Shirt');\n+    expect(product?.price).toBe(79.99);\n+    expect(product?.images).toBe(JSON.stringify(['/images/shirt.png']));\n+    expect(tables.category.size).toBe(1);\n+    expect(product?.categoryId).toBe([...tables.category.keys()][0]);\n+    expect(tables.storeReview.get('review-1')?.itemId).toBe('product-1');\n+    expect(tables.storeFavorite.get('favorite-1')?.itemId).toBe('product-1');\n+  });\n+\n+  it('is idempotent when run twice', async () => {\n+    const { client, tables } = fakeClient();\n+\n+    await migrateStorefrontCatalog(client, data);\n+    const second = await migrateStorefrontCatalog(client, data);\n+\n+    expect(second.categories).toEqual({ inserted: 0, updated: 1 });\n+    expect(second.products).toEqual({ inserted: 0, updated: 1 });\n+    expect(second.reviews).toEqual({ inserted: 0, updated: 1 });\n+    expect(second.favorites).toEqual({ inserted: 0, updated: 1 });\n+    expect(tables.category.size).toBe(1);\n+    expect(tables.product.size).toBe(1);\n+    expect(tables.storeReview.size).toBe(1);\n+    expect(tables.storeFavorite.size).toBe(1);\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "apps/backend/prisma/schema.prisma",
+      "op": "modify",
+      "beforeSha256": "30001241fea7f6721d93cb784461bd741d288c23a6d47a6b082df96fa1567f05",
+      "afterSha256": "e33bd8727e248fd828b39d8f1a0fc7af6828b8bf405af7a1ddd649bdf888308d"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "6c8dd9f6c034d0de04da9981d322cc3128e1df0b8e81725e27397a0457bbdb73",
+      "afterSha256": "dbe4490269d03629a1052066607c1cd624d7bed581a3b5e2fae6c4f25e4264d8"
+    },
+    {
+      "path": "apps/backend/scripts/migrate-storefront-catalog.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "b4b35fba5949530586e6b1415eb101f1b2f3325d177e1d0e73a4a05cbf1cf96d"
+    },
+    {
+      "path": "apps/backend/scripts/migrate-storefront-catalog.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1b4046f81609050f6df4e046414c3c264574f18f0122b5aef4d2d6121abf3a1b"
+    }
+  ]
+}

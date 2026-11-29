@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mw0hc2eb7f37774301",
+  "taskId": "TSK-138",
+  "status": "committed",
+  "startedAt": "2026-11-03T09:20:26.000Z",
+  "finishedAt": "2026-11-03T09:20:26.000Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; lint by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; admin: 213 tests passed on the developer machine"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-03T09:20:26.000Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/App.jsx\n+++ b/apps/admin/src/App.jsx\n@@ -6,6 +6,7 @@\n   LayoutDashboard,\n   Package,\n   Ruler,\n+  ShoppingBag,\n   ShoppingCart,\n   Star,\n   Tags,\n@@ -34,6 +35,7 @@\n import LegalAdminPage from './pages/LegalAdminPage';\n import StoreCategoriesPage from './pages/StoreCategoriesPage';\n import StoreFavoritesPage from './pages/StoreFavoritesPage';\n+import StoreCartsPage from './pages/StoreCartsPage';\n import StoreSizesPage from './pages/StoreSizesPage';\n \n function toList(data) {\n@@ -66,7 +68,8 @@\n   legal: '/legal',\n   storeCategories: '/store/categories',\n   storeFavorites: '/store/favorites',\n-  storeSizes: '/store/sizes'\n+  storeSizes: '/store/sizes',\n+  storeCarts: '/store/carts'\n };\n export const REDIRECTS = { '/store/items': '/products', '/overview': '/' };\n \n@@ -81,7 +84,8 @@\n   { id: 'legal', label: 'السياسات القانونية', icon: FileText },\n   { id: 'storeCategories', label: 'تصنيفات المتجر', icon: FolderTree },\n   { id: 'storeFavorites', label: 'مفضلات المتجر', icon: Heart },\n-  { id: 'storeSizes', label: 'أحجام المتجر', icon: Ruler }\n+  { id: 'storeSizes', label: 'أحجام المتجر', icon: Ruler },\n+  { id: 'storeCarts', label: 'سلات المتجر', icon: ShoppingBag }\n ];\n \n function currentPath() {\n@@ -152,6 +156,7 @@\n         {activeTab === 'storeCategories' && <StoreCategoriesPage />}\n         {activeTab === 'storeFavorites' && <StoreFavoritesPage />}\n         {activeTab === 'storeSizes' && <StoreSizesPage />}\n+        {activeTab === 'storeCarts' && <StoreCartsPage />}\n       </PageTransition>\n     </AdminLayout>\n   );\n\n===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -214,3 +214,15 @@\n     method: 'DELETE'\n   });\n }\n+\n+/** Every cart line of every device, with the item's title (admin only). */\n+export async function listStoreCarts(options) {\n+  return extractList(await storeRequest('/api/admin/store/cart', options), 'items');\n+}\n+\n+export function deleteStoreCart(id, options = {}) {\n+  return storeRequest(`/api/admin/store/cart/${encodeURIComponent(id)}`, {\n+    ...options,\n+    method: 'DELETE'\n+  });\n+}\n\n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -4,9 +4,11 @@\n   StoreApiError,\n   createStoreItem,\n   createStoreSize,\n+  deleteStoreCart,\n   deleteStoreSize,\n   extractItem,\n   extractList,\n+  listStoreCarts,\n   listStoreItemSizes,\n   listStoreItems,\n   listStoreSizes,\n@@ -247,4 +249,24 @@\n       });\n     });\n   });\n+  describe('carts', () => {\n+    const lines = [{ id: 'c1', deviceId: 'dev-1', itemId: 'i1', itemTitle: 'Tee', size: 'M', quantity: 2 }];\n+\n+    it('lists every cart line for the admin with the token', async () => {\n+      globalThis.fetch = vi.fn(async () => jsonResponse(200, { data: lines }));\n+      const cartAuth = 'cart-' + Math.random();\n+      expect(await listStoreCarts({ token: cartAuth })).toEqual(lines);\n+      const [url, init] = globalThis.fetch.mock.calls[0];\n+      expect(url).toBe('http://localhost:4000/api/admin/store/cart');\n+      expect(init.headers['x-admin-token']).toBe(cartAuth);\n+    });\n+\n+    it('deletes a cart line by id', async () => {\n+      globalThis.fetch = vi.fn(async () => jsonResponse(200, { data: lines[0] }));\n+      await deleteStoreCart('c 1', { token: 'tok' });\n+      const [url, init] = globalThis.fetch.mock.calls[0];\n+      expect(url).toBe('http://localhost:4000/api/admin/store/cart/c%201');\n+      expect(init.method).toBe('DELETE');\n+    });\n+  });\n });\n\n===================================================================\n--- /dev/null\n+++ b/apps/admin/src/pages/StoreCartsPage.jsx\n@@ -0,0 +1,206 @@\n+import React, { useEffect, useMemo, useState } from 'react';\n+import { ShoppingBag, Smartphone, Trash2 } from 'lucide-react';\n+import { Badge, Button, ErrorText, GlassCard, PageHeader, Skeleton } from '../design/ui';\n+import { DataTable, Pagination, SearchInput, usePagination } from '../design/dataTable';\n+import { CountUp } from '../design/motion';\n+import { useToast } from '../design/feedback';\n+import { useAdminToken } from '../core/adminToken';\n+import { deleteStoreCart, listStoreCarts } from '../core/storeApi';\n+import { AdminTokenCard } from './StoreCategoriesPage';\n+\n+const LOAD_ERROR = 'تعذر تحميل السلات، حاول مرة أخرى';\n+const ACTION_ERROR = 'تعذر إتمام العملية، حاول مرة أخرى';\n+const TOKEN_ERROR = 'رمز الأدمن غير صحيح أو مفقود';\n+const NOT_FOUND_ERROR = 'لم يعد هذا العنصر موجوداً في السلة';\n+\n+function messageFor(error, fallback) {\n+  if (error?.status === 401 || error?.status === 403) return TOKEN_ERROR;\n+  if (error?.status === 404) return NOT_FOUND_ERROR;\n+  return fallback;\n+}\n+\n+function formatDate(value) {\n+  if (!value) return '-';\n+  const date = new Date(value);\n+  return Number.isNaN(date.getTime()) ? '-' : date.toLocaleDateString('ar');\n+}\n+\n+export function titleOf(line) {\n+  return line.itemTitle || line.itemId || '-';\n+}\n+\n+/** Totals for the summary cards: lines, pieces and the devices that have a cart. */\n+export function summarizeCarts(lines) {\n+  const list = Array.isArray(lines) ? lines : [];\n+  const devices = new Set(list.map((line) => line.deviceId).filter(Boolean));\n+  const pieces = list.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);\n+  return { lines: list.length, pieces, devices: devices.size };\n+}\n+\n+function SummaryCard({ label, icon: Icon, loading, children }) {\n+  return (\n+    <GlassCard tilt className=\"p-5 h-full\">\n+      <div className=\"flex items-start justify-between gap-3\">\n+        <div className=\"min-w-0\">\n+          <p className=\"text-sm text-content-muted\">{label}</p>\n+          <div className=\"mt-2 text-2xl font-bold text-content truncate\">{loading ? <Skeleton className=\"h-7 w-16\" /> : children}</div>\n+        </div>\n+        <span className=\"inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-2xl bg-accent-gradient text-white shadow-glow\">\n+          <Icon aria-hidden=\"true\" className=\"w-5 h-5\" />\n+        </span>\n+      </div>\n+    </GlassCard>\n+  );\n+}\n+\n+export default function StoreCartsPage() {\n+  const toast = useToast();\n+  const [token, setToken] = useAdminToken();\n+  const sentToken = token.trim();\n+  const [lines, setLines] = useState([]);\n+  const [loading, setLoading] = useState(true);\n+  const [error, setError] = useState('');\n+  const [query, setQuery] = useState('');\n+  const [confirmId, setConfirmId] = useState(null);\n+\n+  useEffect(() => {\n+    let active = true;\n+    setLoading(true);\n+    listStoreCarts({ token: sentToken })\n+      .then((next) => {\n+        if (!active) return;\n+        setLines(next);\n+        setError('');\n+      })\n+      .catch((err) => {\n+        if (!active) return;\n+        setLines([]);\n+        setError(messageFor(err, LOAD_ERROR));\n+      })\n+      .finally(() => {\n+        if (active) setLoading(false);\n+      });\n+    return () => {\n+      active = false;\n+    };\n+  }, [sentToken]);\n+\n+  const handleDelete = async (line) => {\n+    try {\n+      await deleteStoreCart(line.id, { token: sentToken });\n+      setLines((prev) => prev.filter((entry) => entry.id !== line.id));\n+      setError('');\n+      toast.success('تم حذف العنصر من السلة');\n+    } catch (err) {\n+      setError(messageFor(err, ACTION_ERROR));\n+      toast.error('فشلت العملية');\n+    } finally {\n+      setConfirmId(null);\n+    }\n+  };\n+\n+  const summary = useMemo(() => summarizeCarts(lines), [lines]);\n+  const visibleLines = useMemo(() => {\n+    const needle = query.trim().toLowerCase();\n+    if (!needle) return lines;\n+    return lines.filter((line) =>\n+      [line.deviceId, titleOf(line), line.size].some((value) => String(value ?? '').toLowerCase().includes(needle))\n+    );\n+  }, [lines, query]);\n+  const paging = usePagination(visibleLines, { resetKey: query });\n+\n+  const columns = [\n+    {\n+      key: 'device',\n+      header: 'معرف الجهاز',\n+      render: (line) => (\n+        <span className=\"inline-flex items-center gap-2\">\n+          <Smartphone aria-hidden=\"true\" className=\"w-4 h-4 text-content-muted\" />\n+          <span className=\"font-mono text-xs\" dir=\"ltr\">\n+            {line.deviceId}\n+          </span>\n+        </span>\n+      )\n+    },\n+    {\n+      key: 'item',\n+      header: 'المنتج',\n+      render: (line) => <span className=\"font-semibold text-content\">{titleOf(line)}</span>\n+    },\n+    { key: 'size', header: 'الحجم', render: (line) => <span dir=\"ltr\">{line.size || '-'}</span> },\n+    { key: 'quantity', header: 'الكمية', render: (line) => <Badge>{line.quantity}</Badge> },\n+    { key: 'date', header: 'التاريخ', className: 'whitespace-nowrap', render: (line) => formatDate(line.createdAt) },\n+    {\n+      key: 'actions',\n+      header: 'الإجراءات',\n+      render: (line) =>\n+        confirmId === line.id ? (\n+          <div className=\"flex items-center gap-2\" role=\"group\" aria-label={`تأكيد حذف ${titleOf(line)}`}>\n+            <span className=\"text-xs text-danger font-medium\">هل تريد حذف هذا العنصر؟</span>\n+            <Button variant=\"danger\" size=\"sm\" onClick={() => handleDelete(line)}>\n+              نعم\n+            </Button>\n+            <Button variant=\"secondary\" size=\"sm\" onClick={() => setConfirmId(null)}>\n+              إلغاء\n+            </Button>\n+          </div>\n+        ) : (\n+          <Button\n+            variant=\"ghost\"\n+            size=\"sm\"\n+            icon={Trash2}\n+            onClick={() => setConfirmId(line.id)}\n+            aria-label={`حذف ${titleOf(line)} - ${line.deviceId}`}\n+            className=\"text-danger hover:text-danger\"\n+          >\n+            حذف\n+          </Button>\n+        )\n+    }\n+  ];\n+\n+  return (\n+    <section aria-label=\"سلات المتجر\" className=\"space-y-6\">\n+      <PageHeader title=\"سلات المتجر\" description=\"العناصر التي أضافها زوار التطبيق إلى السلة من أجهزتهم.\" />\n+\n+      <AdminTokenCard id=\"store-carts-token\" value={token} onChange={setToken} />\n+\n+      <div className=\"grid grid-cols-1 sm:grid-cols-3 gap-4\">\n+        <SummaryCard label=\"عناصر السلات\" icon={ShoppingBag} loading={loading}>\n+          <CountUp value={summary.lines} label={`عناصر السلات: ${summary.lines}`} />\n+        </SummaryCard>\n+        <SummaryCard label=\"إجمالي القطع\" icon={ShoppingBag} loading={loading}>\n+          <CountUp value={summary.pieces} label={`إجمالي القطع: ${summary.pieces}`} />\n+        </SummaryCard>\n+        <SummaryCard label=\"الأجهزة\" icon={Smartphone} loading={loading}>\n+          <CountUp value={summary.devices} label={`الأجهزة: ${summary.devices}`} />\n+        </SummaryCard>\n+      </div>\n+\n+      <ErrorText>{error}</ErrorText>\n+\n+      <GlassCard className=\"overflow-hidden\">\n+        <div className=\"flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between p-4 border-b border-border\">\n+          <h3 className=\"font-bold text-base text-content\">محتوى السلات</h3>\n+          <SearchInput label=\"بحث في السلات\" placeholder=\"ابحث بمعرف الجهاز أو المنتج\" value={query} onChange={setQuery} />\n+        </div>\n+        <DataTable\n+          caption=\"سلات المتجر\"\n+          columns={columns}\n+          rows={paging.rows}\n+          loading={loading}\n+          emptyIcon={ShoppingBag}\n+          emptyTitle={error ? 'تعذر عرض السلات' : 'لا توجد سلات بعد'}\n+          emptyHint={\n+            error\n+              ? 'تحقق من رمز الأدمن ثم حاول مرة أخرى.'\n+              : lines.length > 0\n+                ? 'لا يوجد عنصر يطابق البحث.'\n+                : 'ستظهر هنا العناصر التي يضيفها الزوار إلى السلة.'\n+          }\n+        />\n+        <Pagination page={paging.page} pages={paging.pages} total={paging.total} onChange={paging.setPage} />\n+      </GlassCard>\n+    </section>\n+  );\n+}\n\n===================================================================\n--- /dev/null\n+++ b/apps/admin/src/pages/StoreCartsPage.test.jsx\n@@ -0,0 +1,114 @@\n+import React from 'react';\n+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';\n+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n+import StoreCartsPage, { summarizeCarts, titleOf } from './StoreCartsPage';\n+import { ToastProvider } from '../design/feedback';\n+\n+let lines;\n+let failWith;\n+\n+function installFetch() {\n+  globalThis.fetch = vi.fn(async (url, options = {}) => {\n+    const method = options.method ?? 'GET';\n+    if (failWith) return { ok: false, status: failWith.status, json: async () => failWith.body };\n+    if (method === 'GET' && String(url).endsWith('/api/admin/store/cart')) {\n+      return { ok: true, status: 200, json: async () => ({ data: lines }) };\n+    }\n+    return { ok: true, status: 200, json: async () => ({ data: {} }) };\n+  });\n+}\n+\n+function renderPage() {\n+  return render(\n+    <ToastProvider>\n+      <StoreCartsPage />\n+    </ToastProvider>\n+  );\n+}\n+\n+describe('StoreCartsPage', () => {\n+  beforeEach(() => {\n+    localStorage.clear();\n+    failWith = null;\n+    lines = [\n+      { id: 'c1', deviceId: 'device-abc', itemId: 'i1', itemTitle: 'Black Tee', size: 'M', quantity: 2, createdAt: '2025-01-02T10:00:00.000Z' },\n+      { id: 'c2', deviceId: 'device-xyz', itemId: 'i2', itemTitle: 'Blue Polo', size: 'L', quantity: 1, createdAt: '2025-01-03T10:00:00.000Z' },\n+      { id: 'c3', deviceId: 'device-abc', itemId: 'i2', itemTitle: 'Blue Polo', size: 'S', quantity: 3, createdAt: '2025-01-04T10:00:00.000Z' }\n+    ];\n+    installFetch();\n+  });\n+\n+  afterEach(() => {\n+    cleanup();\n+    vi.restoreAllMocks();\n+  });\n+\n+  it('reads the title of a line, falling back to the item id', () => {\n+    expect(titleOf({ itemTitle: 'Tee', itemId: 'i1' })).toBe('Tee');\n+    expect(titleOf({ itemId: 'i9' })).toBe('i9');\n+    expect(titleOf({})).toBe('-');\n+  });\n+\n+  it('summarises lines, pieces and devices', () => {\n+    expect(summarizeCarts(lines)).toEqual({ lines: 3, pieces: 6, devices: 2 });\n+    expect(summarizeCarts([])).toEqual({ lines: 0, pieces: 0, devices: 0 });\n+  });\n+\n+  it('lists the cart lines of every device with summary cards', async () => {\n+    renderPage();\n+    expect(await screen.findAllByText('device-abc')).toHaveLength(2);\n+    expect(screen.getByText('Black Tee')).toBeTruthy();\n+    expect(screen.getByLabelText('عناصر السلات: 3')).toBeTruthy();\n+    expect(screen.getByLabelText('إجمالي القطع: 6')).toBeTruthy();\n+    expect(screen.getByLabelText('الأجهزة: 2')).toBeTruthy();\n+  });\n+\n+  it('sends the stored admin token as x-admin-token', async () => {\n+    localStorage.setItem('store_admin_token', 'secret-token');\n+    lines = [];\n+    renderPage();\n+    expect(await screen.findByText('لا توجد سلات بعد')).toBeTruthy();\n+    const [url, options] = globalThis.fetch.mock.calls[0];\n+    expect(String(url)).toMatch(/\\/api\\/admin\\/store\\/cart$/);\n+    expect(options.headers['x-admin-token']).toBe('secret-token');\n+  });\n+\n+  it('searches by device, product or size', async () => {\n+    renderPage();\n+    await screen.findAllByText('device-abc');\n+    fireEvent.change(screen.getByLabelText('بحث في السلات'), { target: { value: 'polo' } });\n+    expect(screen.queryByText('Black Tee')).toBeNull();\n+    expect(screen.getAllByText('Blue Polo').length).toBe(2);\n+  });\n+\n+  it('asks before deleting a line, then removes it', async () => {\n+    renderPage();\n+    await screen.findAllByText('device-abc');\n+    fireEvent.click(screen.getByRole('button', { name: 'حذف Black Tee - device-abc' }));\n+    const group = screen.getByRole('group', { name: 'تأكيد حذف Black Tee' });\n+    fireEvent.click(within(group).getByRole('button', { name: 'نعم' }));\n+\n+    expect(await screen.findByText('تم حذف العنصر من السلة')).toBeTruthy();\n+    expect(screen.queryByText('Black Tee')).toBeNull();\n+    const [url, options] = globalThis.fetch.mock.calls.at(-1);\n+    expect(String(url)).toMatch(/\\/api\\/admin\\/store\\/cart\\/c1$/);\n+    expect(options.method).toBe('DELETE');\n+  });\n+\n+  it('cancelling the confirmation keeps the line', async () => {\n+    renderPage();\n+    await screen.findAllByText('device-abc');\n+    fireEvent.click(screen.getByRole('button', { name: 'حذف Black Tee - device-abc' }));\n+    fireEvent.click(screen.getByRole('button', { name: 'إلغاء' }));\n+    expect(screen.getByText('Black Tee')).toBeTruthy();\n+    expect(globalThis.fetch.mock.calls.every(([, options]) => (options?.method ?? 'GET') === 'GET')).toBe(true);\n+  });\n+\n+  it('shows an error when the token is rejected', async () => {\n+    failWith = { status: 401, body: { error: 'Unauthorized' } };\n+    renderPage();\n+    const alert = await screen.findByRole('alert');\n+    expect(alert.textContent).toContain('رمز الأدمن');\n+    expect(screen.getByText('تعذر عرض السلات')).toBeTruthy();\n+  });\n+});\n\n",
+  "files": [
+    {
+      "path": "apps/admin/src/App.jsx",
+      "op": "modify",
+      "beforeSha256": "bafaa1fad3cfaf6d100d97e70d8dcf62e33558171509a5cb7c95467bd1a73df2",
+      "afterSha256": "4561416972fc915bfb55b49447acecf2a90be18dba97afbf0911b125c5abaaf2"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "61fae156c2e040fcae9fbccc3f8d6ebc803535eb5b7092b6726b5064da7ec121",
+      "afterSha256": "3e805f2a20235a76e0281c390fbc0f7ca0a87c43ac1d41819ab8c7b001647784"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "af696c817283cd71e4e198ca7338a86920c4cafcf8c3bed6a55c8b746dc02aa7",
+      "afterSha256": "23cb05e777f1fad7114dbfe77d89a9aeef3e0d6d03df9d51cdcbd3b6d8960435"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreCartsPage.jsx",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "cf3b66656a2cf47cb37c9f9618be36ed006efe54a2e823528cedaabdd511b9c0"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreCartsPage.test.jsx",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "eeffb7df1c2d24d69f4e24df208cceddc4a778dc4069b6622f5368fa0b734afe"
+    }
+  ]
+}

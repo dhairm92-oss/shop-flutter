@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mvy46bqg6eed1728",
+  "taskId": "TSK-117",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:38:46.121Z",
+  "finishedAt": "2026-11-01T17:41:36.742Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:40:39.205Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:40:39.205Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.225Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (38011 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:41:17.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:41:36.615Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/LegalAdminPage.jsx\n+++ b/apps/admin/src/pages/LegalAdminPage.jsx\n===================================================================\n--- a/apps/admin/src/pages/StoreCategoriesPage.jsx\n+++ b/apps/admin/src/pages/StoreCategoriesPage.jsx\n===================================================================\n--- a/apps/admin/src/pages/StoreFavoritesPage.jsx\n+++ b/apps/admin/src/pages/StoreFavoritesPage.jsx\n===================================================================\n--- a/apps/admin/src/pages/StoreFavoritesPage.test.jsx\n+++ b/apps/admin/src/pages/StoreFavoritesPage.test.jsx\n@@ -1,7 +1,7 @@\n import React from 'react';\n import { cleanup, fireEvent, render, screen } from '@testing-library/react';\n import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n-import StoreFavoritesPage, { summarizeFavorites } from './StoreFavoritesPage';\n+import StoreFavoritesPage, { sloganOf, summarizeFavorites } from './StoreFavoritesPage';\n \n function mockFetch(status, body) {\n   globalThis.fetch = vi.fn(async () => ({\n@@ -39,6 +39,13 @@\n     vi.restoreAllMocks();\n   });\n \n+  it('reads the slogan from the nested item, the favourite itself or the item id', () => {\n+    expect(sloganOf({ item: { regularFitSlogan: 'Nested' }, itemId: 'i1' })).toBe('Nested');\n+    expect(sloganOf({ regularFitSlogan: 'Flat', itemId: 'i1' })).toBe('Flat');\n+    expect(sloganOf({ itemId: 'i9' })).toBe('i9');\n+    expect(sloganOf({})).toBe('-');\n+  });\n+\n   it('summarises favourites, devices and the most-loved item', () => {\n     expect(summarizeFavorites(FAVORITES)).toEqual({\n       total: 3,\n===================================================================\n--- a/apps/admin/src/pages/StoreCategoriesPage.test.jsx\n+++ b/apps/admin/src/pages/StoreCategoriesPage.test.jsx\n@@ -1,7 +1,7 @@\n import React from 'react';\n import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';\n import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n-import StoreCategoriesPage from './StoreCategoriesPage';\n+import StoreCategoriesPage, { readStoreToken, writeStoreToken } from './StoreCategoriesPage';\n import { ToastProvider } from '../design/feedback';\n \n let categories;\n@@ -46,6 +46,13 @@\n     vi.restoreAllMocks();\n   });\n \n+  it('reads and writes the store admin token in localStorage', () => {\n+    expect(readStoreToken()).toBe('');\n+    writeStoreToken('abc');\n+    expect(localStorage.getItem('store_admin_token')).toBe('abc');\n+    expect(readStoreToken()).toBe('abc');\n+  });\n+\n   it('lists the categories in a table with a loading skeleton first', async () => {\n     renderPage();\n     expect(screen.getByRole('status', { name: '' })).toHaveTextContent('جارٍ التحميل...');\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/LegalAdminPage.jsx",
+      "op": "modify",
+      "beforeSha256": "239d86319529196c934034565aa603097fb39859049098137675acef6bcd11da",
+      "afterSha256": "239d86319529196c934034565aa603097fb39859049098137675acef6bcd11da"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreCategoriesPage.jsx",
+      "op": "modify",
+      "beforeSha256": "b7f031b7e28679f19a2b1e96c55c610c42be63c775057ae5167da010cda1d575",
+      "afterSha256": "b7f031b7e28679f19a2b1e96c55c610c42be63c775057ae5167da010cda1d575"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreFavoritesPage.jsx",
+      "op": "modify",
+      "beforeSha256": "42a5bea4957465f9ac037610d1417e7fe17c9983a96ae0d49249e7f601c36fe7",
+      "afterSha256": "42a5bea4957465f9ac037610d1417e7fe17c9983a96ae0d49249e7f601c36fe7"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreFavoritesPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "8e0bbf3b8b7ea8b4ac0bd8b80b0f5925de51ba527fa5a43244eb127fe8e30289",
+      "afterSha256": "5da38b8e12f1c52ab2c2762f31120da35718b63d0c3218fc3c2db7a47264c3b8"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreCategoriesPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "17c1640c65b919c9020fdcd88f88e1fe62e1a58726e15f38929e0d52f9e14c1e",
+      "afterSha256": "94e66c1e32fbe52c0b80bd4983cb8f2a4419036eb6b4d84b07f5d7adeb3ac8bf"
+    }
+  ]
+}

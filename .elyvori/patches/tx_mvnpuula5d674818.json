@@ -1,0 +1,48 @@
+{
+  "txId": "tx_mvnpuula5d674818",
+  "taskId": "TSK-075",
+  "status": "rolled_back",
+  "startedAt": "2026-10-25T11:00:14.303Z",
+  "finishedAt": "2026-10-25T11:10:28.392Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/mail/smtp.sender.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "aa0b575512455c6979a0917ad9f1365ad4b078881c356efb0192df21cfa8115d"
+    },
+    {
+      "path": "apps/backend/src/modules/mail/mail.factory.ts",
+      "op": "modify",
+      "beforeSha256": "1a408caa2dbd95adf724a2d1a11a46752f56ea3a6b2fb57c734dcac5f0047ed0",
+      "afterSha256": "71cf4fba27b5b6044604b13f1f308ff9da71fa8235223a4d11552d4cc256d70b"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "6997e2befca3d5df8eb1c88a4c82fe8147b32abe7242d4bd70b0f7651f64af47",
+      "afterSha256": "5e1729f4918df9160c5dfa2c0ce69f99a060197bb064459783a8ead21e498275"
+    },
+    {
+      "path": "apps/backend/src/modules/mail/resend.sender.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "f358fa4763e3177d5bb432f63654f6546ba45ee190dd3f79ccd94aa334a11f89"
+    },
+    {
+      "path": "apps/backend/.env.example",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "79c1dd26ab0958feafe89d8f328c54266ec0f1fa147ee43ce06ecd47faa2aedc"
+    },
+    {
+      "path": "apps/backend/src/modules/mail/mail.providers.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "8e3febbfe6e958971a31b6183ba7c5e514530a22703247fba5836f8f6f8d34db"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwfaqxpc04a5ace",
+  "taskId": "TSK-099",
+  "status": "committed",
+  "startedAt": "2026-10-31T13:14:35.871Z",
+  "finishedAt": "2026-10-31T13:18:34.889Z",
+  "approvedBy": "dhairm92@gmail.com (auto-approve policy: routine change, every check passed)",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T13:16:24.847Z",
+      "details": "backend: package.json unchanged and already installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T13:16:24.847Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T13:17:29.581Z",
+      "details": "npm test ✓ (64729 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T13:17:30.679Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T13:18:34.832Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com (auto-approve policy: routine change, every check passed)"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/upload.router.ts\n+++ b/apps/backend/src/modules/storefront/upload.router.ts\n@@ -5,7 +5,9 @@\n import multer from 'multer';\n import { authenticateUser, requireAdmin } from '../../core/auth.middleware';\n \n-export const DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;\n+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;\n+export const DEFAULT_MAX_UPLOAD_BYTES = MAX_UPLOAD_BYTES;\n+export const FILE_TOO_LARGE_CODE = 'FILE_TOO_LARGE';\n \n const DEFAULT_IMAGES_DIRECTORY = path.resolve(__dirname, '..', '..', '..', 'public', 'images');\n \n@@ -24,11 +26,13 @@\n \n interface HttpError extends Error {\n   statusCode?: number;\n+  code?: string;\n }\n \n function badRequest(message: string): HttpError {\n   const error = new Error(message) as HttpError;\n   error.statusCode = 400;\n+  error.code = 'INVALID_FILE_TYPE';\n   return error;\n }\n \n@@ -36,6 +40,43 @@\n   return Object.prototype.hasOwnProperty.call(IMAGE_EXTENSIONS, mimeType.toLowerCase());\n }\n \n+function formatMegabytes(bytes: number): string {\n+  const megabytes = bytes / (1024 * 1024);\n+  return Number.isInteger(megabytes) ? `${megabytes} MB` : `${megabytes.toFixed(1)} MB`;\n+}\n+\n+function fileTooLargeBody(maxFileSizeBytes: number): {\n+  error: string;\n+  code: string;\n+  message: string;\n+  messageAr: string;\n+  maxSizeBytes: number;\n+} {\n+  const size = formatMegabytes(maxFileSizeBytes);\n+  return {\n+    error: FILE_TOO_LARGE_CODE,\n+    code: FILE_TOO_LARGE_CODE,\n+    message: `Image exceeds the maximum size of ${size}`,\n+    messageAr: `حجم الصورة يتجاوز الحد الأقصى المسموح به وهو ${size}`,\n+    maxSizeBytes: maxFileSizeBytes\n+  };\n+}\n+\n+function sendFileTooLarge(res: Response, maxFileSizeBytes: number): void {\n+  res.status(413).json(fileTooLargeBody(maxFileSizeBytes));\n+}\n+\n+function removeFileQuietly(filePath: string | undefined): void {\n+  if (!filePath) {\n+    return;\n+  }\n+  try {\n+    fs.rmSync(filePath, { force: true });\n+  } catch {\n+    /* the file may already have been removed by multer */\n+  }\n+}\n+\n function createUploadMiddleware(config: {\n   imagesDirectory: string;\n   maxFileSizeBytes: number;\n@@ -54,7 +95,7 @@\n \n   const upload = multer({\n     storage,\n-    limits: { fileSize: config.maxFileSizeBytes },\n+    limits: { fileSize: config.maxFileSizeBytes + 1 },\n     fileFilter: (_req, file, callback) => {\n       if (!isAllowedImage(file.mimetype)) {\n         callback(badRequest('Only image files (jpeg, png, gif, webp, avif) are allowed'));\n@@ -66,27 +107,37 @@\n \n   return (req: Request, res: Response, next: NextFunction): void => {\n     upload.single('image')(req, res, (error: unknown) => {\n-      if (!error) {\n-        next();\n-        return;\n-      }\n+      if (error) {\n+        if (error instanceof multer.MulterError) {\n+          if (error.code === 'LIMIT_FILE_SIZE') {\n+            sendFileTooLarge(res, config.maxFileSizeBytes);\n+            return;\n+          }\n+          res.status(400).json({ error: error.code, message: error.message });\n+          return;\n+        }\n \n-      if (error instanceof multer.MulterError) {\n-        const message =\n-          error.code === 'LIMIT_FILE_SIZE'\n-            ? `Image exceeds the maximum size of ${Math.round(config.maxFileSizeBytes / (1024 * 1024))} MB`\n-            : error.message;\n-        res.status(400).json({ error: message });\n+        const statusCode = (error as HttpError).statusCode;\n+        if (typeof statusCode === 'number') {\n+          res.status(statusCode).json({\n+            error: (error as HttpError).code ?? 'INVALID_UPLOAD',\n+            message: (error as Error).message\n+          });\n+          return;\n+        }\n+\n+        res.status(500).json({ error: 'UPLOAD_FAILED', message: 'Upload failed' });\n         return;\n       }\n \n-      const statusCode = (error as HttpError).statusCode;\n-      if (typeof statusCode === 'number') {\n-        res.status(statusCode).json({ error: (error as Error).message });\n+      const uploadedFile = req.file;\n+      if (uploadedFile && uploadedFile.size > config.maxFileSizeBytes) {\n+        removeFileQuietly(uploadedFile.path);\n+        sendFileTooLarge(res, config.maxFileSizeBytes);\n         return;\n       }\n \n-      res.status(500).json({ error: 'Upload failed' });\n+      next();\n     });\n   };\n }\n@@ -99,7 +150,10 @@\n \n   router.post('/admin/uploads', authenticateUser, requireAdmin, upload, (req: Request, res: Response) => {\n     if (!req.file) {\n-      res.status(400).json({ error: 'No image file was sent in the \"image\" field' });\n+      res.status(400).json({\n+        error: 'NO_FILE',\n+        message: 'No image file was sent in the \"image\" field'\n+      });\n       return;\n     }\n \n===================================================================\n--- a/apps/backend/src/modules/storefront/upload.test.ts\n+++ b/apps/backend/src/modules/storefront/upload.test.ts\n@@ -9,7 +9,8 @@\n \n process.env.JWT_SECRET = process.env.JWT_SECRET ?? crypto.randomBytes(32).toString('hex');\n \n-const ACCOUNT_CREDENTIAL = crypto.randomBytes(24).toString('hex');\n+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;\n+const ACCOUNT_PASSWORD = crypto.randomBytes(24).toString('hex');\n const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);\n \n interface LoginBody {\n@@ -28,10 +29,16 @@\n   return token;\n }\n \n+function pngBufferOfSize(size: number): Buffer {\n+  const buffer = Buffer.alloc(size, 0);\n+  PNG_SIGNATURE.copy(buffer, 0, 0, Math.min(PNG_SIGNATURE.length, size));\n+  return buffer;\n+}\n+\n async function register(app: Express, email: string): Promise<void> {\n   const response = await request(app)\n     .post('/api/auth/register')\n-    .send({ email, password: ACCOUNT_CREDENTIAL, name: 'Upload Tester' });\n+    .send({ email, password: ACCOUNT_PASSWORD, name: 'Upload Tester' });\n \n   if (response.status !== 201 && response.status !== 200) {\n     throw new Error(`Unexpected register status ${response.status}: ${JSON.stringify(response.body)}`);\n@@ -41,13 +48,18 @@\n async function login(app: Express, email: string): Promise<string> {\n   const response = await request(app)\n     .post('/api/auth/login')\n-    .send({ email, password: ACCOUNT_CREDENTIAL })\n+    .send({ email, password: ACCOUNT_PASSWORD })\n     .expect(200);\n   return readToken(response.body as LoginBody);\n }\n \n-function attachImage(req: request.Test, contentType = 'image/png', filename = 'product.png'): request.Test {\n-  return req.attach('image', PNG_SIGNATURE, { filename, contentType });\n+function attachImage(\n+  req: request.Test,\n+  buffer: Buffer = PNG_SIGNATURE,\n+  filename = 'product.png',\n+  contentType = 'image/png'\n+): request.Test {\n+  return req.attach('image', buffer, { filename, contentType });\n }\n \n describe('POST /api/admin/uploads', () => {\n@@ -125,15 +137,52 @@\n     await request(app).get(response.body.url).expect(200);\n   });\n \n-  it('returns 400 when the image is over the size limit', async () => {\n-    const oversized = Buffer.alloc(6 * 1024 * 1024, 0x89);\n+  it('accepts an image exactly at the 10 MB limit', async () => {\n+    const atLimit = pngBufferOfSize(MAX_UPLOAD_BYTES);\n \n-    const response = await request(app)\n-      .post('/api/admin/uploads')\n-      .set('Authorization', `Bearer ${adminToken}`)\n-      .attach('image', oversized, { filename: 'large.png', contentType: 'image/png' });\n+    const response = await attachImage(\n+      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n+      atLimit,\n+      'at-limit.png'\n+    );\n \n-    expect(response.status).toBe(400);\n-    expect(typeof response.body.error).toBe('string');\n+    expect(response.status).toBe(201);\n+    expect(response.body.url).toMatch(/^\\/images\\/upload-[a-z0-9-]+\\.png$/i);\n+\n+    const fileName = String(response.body.url).replace('/images/', '');\n+    expect(fs.existsSync(path.join(imagesDirectory, fileName))).toBe(true);\n   });\n+\n+  it('rejects an image larger than 10 MB with a localized 413 response', async () => {\n+    const oversized = pngBufferOfSize(MAX_UPLOAD_BYTES + 1);\n+\n+    const response = await attachImage(\n+      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n+      oversized,\n+      'too-large.png'\n+    );\n+\n+    expect(response.status).toBe(413);\n+    expect(response.body.error).toBe('FILE_TOO_LARGE');\n+    expect(response.body.code).toBe('FILE_TOO_LARGE');\n+    expect(typeof response.body.message).toBe('string');\n+    expect(response.body.message.length).toBeGreaterThan(0);\n+    expect(typeof response.body.messageAr).toBe('string');\n+    expect(response.body.messageAr).toMatch(/[\\u0600-\\u06FF]/);\n+    expect(response.body.maxSizeBytes).toBe(MAX_UPLOAD_BYTES);\n+    expect(response.body.url).toBeUndefined();\n+  });\n+\n+  it('rejects a clearly oversized image with 413', async () => {\n+    const oversized = pngBufferOfSize(MAX_UPLOAD_BYTES + 1024 * 1024);\n+\n+    const response = await attachImage(\n+      request(app).post('/api/admin/uploads').set('Authorization', `Bearer ${adminToken}`),\n+      oversized,\n+      'way-too-large.png'\n+    );\n+\n+    expect(response.status).toBe(413);\n+    expect(response.body.code).toBe('FILE_TOO_LARGE');\n+  });\n });\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/upload.router.ts",
+      "op": "modify",
+      "beforeSha256": "6b0f1221b531255c90d31dc9b954141b48d31e264737f4c16843334c02f6c4a0",
+      "afterSha256": "d29aec3b9426481d954479e988d9e98f2e09cae0e2c0420382e97c735a06029d"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/upload.test.ts",
+      "op": "modify",
+      "beforeSha256": "feba19fbf4c410092834e1b75b9ccf57bfcb3d751ec07fa68876a2e55ddb7754",
+      "afterSha256": "90cd64fc8e334f72977f0287788eb05dc604cbee3c4020eae5f1765d8e54ccd6"
+    }
+  ]
+}

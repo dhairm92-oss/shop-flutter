@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvgnix5j5fb890fe",
+  "taskId": "TSK-032",
+  "status": "committed",
+  "startedAt": "2026-10-20T12:20:35.287Z",
+  "finishedAt": "2026-10-20T12:22:16.087Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T12:21:03.430Z",
+      "details": "npm install --no-audit --no-fund ✓ (22783 ms)\nnpm install --no-audit --no-fund ✓ (4982 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T12:21:31.726Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (28294 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-20T12:22:04.773Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (33045 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T12:22:05.295Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-20T12:22:16.030Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/onboarding_view.dart\n+++ b/apps/mobile/lib/design/screens/onboarding_view.dart\n@@ -28,7 +28,7 @@\n                 child: FittedBox(\n                   fit: BoxFit.contain,\n                   alignment: Alignment.topLeft,\n-                  child: SizedBox(width: 390.0, height: 844.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n+                  child: Directionality(textDirection: TextDirection.ltr, child: SizedBox(width: 390.0, height: 844.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n             Positioned(left: 0.0, top: 99.0, width: 390.0, height: 745.0, child: SizedBox(width: 390.0, height: 745.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n                 Positioned(left: -224.0, top: 99.0, width: 934.0, height: 947.0, child: SvgPicture.asset('assets/figma/onboarding-vector-147c6c.svg', fit: BoxFit.contain)),\n                 Positioned(left: -176.0, top: 148.0, width: 838.0, height: 850.0, child: SvgPicture.asset('assets/figma/onboarding-vector-090dcc.svg', fit: BoxFit.contain)),\n@@ -44,7 +44,7 @@\n                     Text('Get Started', style: AppText.b1Medium.copyWith(color: AppColors.primary0), softWrap: false, overflow: TextOverflow.visible),\n                   ])))))),\n               ])))),\n-          ])),\n+          ]))),\n                 ),\n               ),\n             ),\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/onboarding_view.dart",
+      "op": "modify",
+      "beforeSha256": "b1c8a294f1622b78dab18e78873b3437334459d4b93187e9dadc0f0399fb27e4",
+      "afterSha256": "230d6580f9ed4b196a639b8341b9166ec002b7789ae2c95ec1c2e540b47bf5cd"
+    }
+  ]
+}

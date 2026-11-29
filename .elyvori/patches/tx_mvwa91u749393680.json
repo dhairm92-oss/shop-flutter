@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mvwa91u749393680",
+  "taskId": "TSK-094",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T10:53:18.609Z",
+  "finishedAt": "2026-10-31T11:00:38.069Z",
+  "reason": "gates failed: security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T10:57:54.711Z",
+      "details": "npm install --no-audit --no-fund ✓ (46069 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T10:57:54.711Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T11:00:24.805Z",
+      "details": "npm test ✓ (150084 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "ok (5 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-31T11:00:35.354Z",
+      "details": "apps/backend/src/modules/storefront/upload.test.ts:8 hard-coded secret written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T11:00:35.542Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/app.ts\n+++ b/apps/backend/src/app.ts\n@@ -11,6 +11,7 @@\n import { createMailSender } from './modules/mail/mail.factory';\n import { MailSender } from './modules/mail/mail.types';\n import { createStorefrontRouter } from './modules/storefront/storefront.router';\n+import { createUploadRouter } from './modules/storefront/upload.router';\n \n /** Pictures live in apps/backend/public/images both from src (ts-node) and dist (compiled). */\n export const IMAGES_DIRECTORY = path.resolve(__dirname, '..', 'public', 'images');\n@@ -55,6 +56,7 @@\n   app.use('/api', interactionsRouter);\n   app.use('/api', legalRouter);\n   app.use('/api', createStorefrontRouter());\n+  app.use('/api', createUploadRouter());\n \n   app.use((_req: Request, res: Response) => {\n     res.status(404).json({ error: 'Route not found' });\n===================================================================\n--- a/apps/backend/package.json\n+++ b/apps/backend/package.json\n@@ -18,12 +18,14 @@\n     \"cors\": \"^2.8.5\",\n     \"dotenv\": \"^16.4.7\",\n     \"express\": \"^4.21.2\",\n-    \"helmet\": \"^8.0.0\"\n+    \"helmet\": \"^8.0.0\",\n+    \"multer\": \"^2.0.2\"\n   },\n   \"devDependencies\": {\n     \"@types/cors\": \"^2.8.17\",\n     \"@types/express\": \"^5.0.0\",\n     \"@types/jest\": \"^29.5.14\",\n+    \"@types/multer\": \"^1.4.12\",\n     \"@types/node\": \"^22.10.2\",\n     \"@types/supertest\": \"^6.0.2\",\n     \"cross-env\": \"^7.0.3\",\n===================================================================\n--- a/apps/backend/.gitignore\n+++ b/apps/backend/.gitignore\n@@ -6,3 +6,7 @@\n *.db-journal\n coverage\n data\n+\n+# Uploaded product pictures are runtime data, never committed\n+public/images/*\n+!public/images/.gitkeep\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/modules/storefront/upload.router.ts\n@@ -0,0 +1,93 @@\n+import crypto from 'crypto';\n+import fs from 'fs';\n+import path from 'path';\n+import { Router, Request, Response } from 'express';\n+import multer from 'multer';\n+import { authenticateUser, requireAdmin } from '../../core/auth.middleware';\n+\n+export const DEFAULT_IMAGES_DIRECTORY = path.resolve(__dirname, '..', '..', '..', 'public', 'images');\n+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;\n+\n+const IMAGE_EXTENSIONS: Record<string, string> = {\n+  'image/jpeg': '.jpg',\n+  'image/jpg': '.jpg',\n+  'image/png': '.png',\n+  'image/webp': '.webp',\n+  'image/gif': '.gif',\n+  'image/avif': '.avif'\n+};\n+\n+const INVALID_IMAGE_MESSAGE = 'Only JPEG, PNG, WebP, GIF or AVIF images are allowed';\n+\n+export interface UploadRouterOptions {\n+  directory?: string;\n+  maxFileSizeBytes?: number;\n+}\n+\n+function normalizeMimeType(mimetype: string): string {\n+  return mimetype.toLowerCase().split(';')[0].trim();\n+}\n+\n+function buildFilename(mimetype: string): string {\n+  const extension = IMAGE_EXTENSIONS[normalizeMimeType(mimetype)] ?? '.bin';\n+  return `${crypto.randomUUID()}${extension}`;\n+}\n+\n+function uploadErrorMessage(error: unknown, maxFileSizeBytes: number): string {\n+  const code =\n+    typeof error === 'object' && error !== null && 'code' in error\n+      ? String((error as { code?: unknown }).code)\n+      : '';\n+\n+  if (code === 'LIMIT_FILE_SIZE') {\n+    return `Image must be ${Math.round(maxFileSizeBytes / (1024 * 1024))} MB or smaller`;\n+  }\n+  if (code === 'LIMIT_FILE_COUNT' || code === 'LIMIT_UNEXPECTED_FILE') {\n+    return 'Only one image can be uploaded at a time';\n+  }\n+  if (error instanceof Error) return error.message;\n+  return 'Upload failed';\n+}\n+\n+export function createUploadRouter(options: UploadRouterOptions = {}): Router {\n+  const directory = options.directory ?? DEFAULT_IMAGES_DIRECTORY;\n+  const maxFileSizeBytes = options.maxFileSizeBytes ?? MAX_UPLOAD_BYTES;\n+  const router = Router();\n+\n+  const upload = multer({\n+    storage: multer.diskStorage({\n+      destination: (_req, _file, done) => {\n+        fs.mkdir(directory, { recursive: true }, error => done(error, directory));\n+      },\n+      filename: (_req, file, done) => done(null, buildFilename(file.mimetype))\n+    }),\n+    limits: { fileSize: maxFileSizeBytes, files: 1 },\n+    fileFilter: (_req, file, done) => {\n+      if (IMAGE_EXTENSIONS[normalizeMimeType(file.mimetype)]) {\n+        done(null, true);\n+      } else {\n+        done(new Error(INVALID_IMAGE_MESSAGE));\n+      }\n+    }\n+  });\n+\n+  router.post('/admin/uploads', authenticateUser, requireAdmin, (req: Request, res: Response) => {\n+    upload.any()(req, res, (error?: unknown) => {\n+      if (error) {\n+        res.status(400).json({ error: uploadErrorMessage(error, maxFileSizeBytes) });\n+        return;\n+      }\n+\n+      const files = Array.isArray(req.files) ? req.files : [];\n+      const file = files[0];\n+      if (!file) {\n+        res.status(400).json({ error: 'No image file was uploaded' });\n+        return;\n+      }\n+\n+      res.status(201).json({ url: `/images/${file.filename}` });\n+    });\n+  });\n+\n+  return router;\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/modules/storefront/upload.test.ts\n@@ -0,0 +1,124 @@\n+import fs from 'fs';\n+import path from 'path';\n+import request from 'supertest';\n+import { createApp, IMAGES_DIRECTORY } from '../../app';\n+import { db, resetDb } from '../../core/db';\n+import { MAX_UPLOAD_BYTES } from './upload.router';\n+\n+const PASSWORD = 'Password123!';\n+const app = createApp();\n+const uploadedFiles: string[] = [];\n+\n+async function createToken(email: string, role: 'CUSTOMER' | 'ADMIN'): Promise<string> {\n+  const registration = await request(app)\n+    .post('/api/auth/register')\n+    .send({\n+      name: role === 'ADMIN' ? 'Admin User' : 'Customer User',\n+      email,\n+      password: PASSWORD\n+    });\n+  expect(registration.status).toBeLessThan(300);\n+\n+  if (role === 'ADMIN') {\n+    const user = await db.user.findUnique({ where: { email } });\n+    expect(user).not.toBeNull();\n+    await db.user.update({ where: { id: user!.id }, data: { role: 'ADMIN' } });\n+  }\n+\n+  const login = await request(app).post('/api/auth/login').send({ email, password: PASSWORD });\n+  expect(login.status).toBe(200);\n+  const token = login.body.token ?? login.body.accessToken;\n+  expect(typeof token).toBe('string');\n+  return token as string;\n+}\n+\n+function imageBuffer(): Buffer {\n+  return Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);\n+}\n+\n+beforeEach(async () => {\n+  await resetDb();\n+});\n+\n+afterAll(() => {\n+  for (const filename of uploadedFiles) {\n+    try {\n+      fs.rmSync(path.join(IMAGES_DIRECTORY, filename), { force: true });\n+    } catch (error) {\n+      void error;\n+    }\n+  }\n+});\n+\n+describe('POST /api/admin/uploads', () => {\n+  it('saves an image for an admin and returns its public url', async () => {\n+    const token = await createToken('admin-upload@example.com', 'ADMIN');\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${token}`)\n+      .attach('image', imageBuffer(), { filename: 'shirt.png', contentType: 'image/png' });\n+\n+    expect(response.status).toBe(201);\n+    expect(response.body).toEqual({ url: expect.stringMatching(/^\\/images\\/[a-f0-9-]+\\.png$/) });\n+\n+    const filename = path.basename(response.body.url as string);\n+    uploadedFiles.push(filename);\n+    expect(fs.existsSync(path.join(IMAGES_DIRECTORY, filename))).toBe(true);\n+  });\n+\n+  it('rejects requests without a token', async () => {\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .attach('image', imageBuffer(), { filename: 'shirt.png', contentType: 'image/png' });\n+\n+    expect(response.status).toBe(401);\n+  });\n+\n+  it('rejects customers', async () => {\n+    const token = await createToken('customer-upload@example.com', 'CUSTOMER');\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${token}`)\n+      .attach('image', imageBuffer(), { filename: 'shirt.png', contentType: 'image/png' });\n+\n+    expect(response.status).toBe(403);\n+  });\n+\n+  it('rejects a request without a file', async () => {\n+    const token = await createToken('admin-no-file@example.com', 'ADMIN');\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${token}`)\n+      .field('note', 'missing image');\n+\n+    expect(response.status).toBe(400);\n+    expect(typeof response.body.error).toBe('string');\n+  });\n+\n+  it('rejects non-image files', async () => {\n+    const token = await createToken('admin-bad-type@example.com', 'ADMIN');\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${token}`)\n+      .attach('image', Buffer.from('not an image'), { filename: 'notes.txt', contentType: 'text/plain' });\n+\n+    expect(response.status).toBe(400);\n+    expect(response.body.error).toContain('image');\n+  });\n+\n+  it('rejects files over the size limit', async () => {\n+    const token = await createToken('admin-too-large@example.com', 'ADMIN');\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${token}`)\n+      .attach('image', Buffer.alloc(MAX_UPLOAD_BYTES + 1, 1), { filename: 'huge.png', contentType: 'image/png' });\n+\n+    expect(response.status).toBe(400);\n+    expect(response.body.error).toContain('MB');\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "apps/backend/src/app.ts",
+      "op": "modify",
+      "beforeSha256": "6fc25f2f14b2f9bd8f6d687bdcd78b2a0ec41eeb850ea38815daa1cce853b258",
+      "afterSha256": "4578c8b42f8919dd4ce150e1d1d5f0c0e93cb46d02b3e76f93f468eb0d91a4f4"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "0cd151cd75121150209dfc8623ca9ab90a167acc3fde0f1d8f04f737b3f7f211",
+      "afterSha256": "5daa019327e51b54af26ef5aa5bc9618b0c8a92f8fd9d02572249187bf89dc5b"
+    },
+    {
+      "path": "apps/backend/.gitignore",
+      "op": "modify",
+      "beforeSha256": "3cb98a59b440721a76f0abe0f3ee6a7c99fbf012502238420bd94b696d898ab0",
+      "afterSha256": "7c1858b085623c30a7cd8c7f40e28fb56af7e7e5edbc54f1ea24bd3de8f392ed"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/upload.router.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1b4a0334279dfa99ec61cfae48b719a93b460ddb69fecc537172c5af4103f150"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/upload.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "dd32df9377ed56c27b6ed0b9ff4c9f9d63a29034b75b3a5b3c42531b0763ebee"
+    }
+  ]
+}

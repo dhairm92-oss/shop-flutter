@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwf5b4v70089fca",
+  "taskId": "TSK-099",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T13:10:22.113Z",
+  "finishedAt": "2026-10-31T13:14:35.164Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T13:11:42.026Z",
+      "details": "backend: package.json unchanged and already installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T13:11:42.026Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-31T13:14:21.971Z",
+      "details": "npm test → exit 1\nEnvironment variables loaded from .env\nPrisma schema loaded from prisma\\schema.prisma\nDatasource \"db\": SQLite database \"test.db\" at \"file:./test.db\"\nThe SQLite database \"test.db\" at \"file:./test.db\" was successfully reset.\nYour database is now in sync with your Prisma schema. Done in 5.76s\nPASS src/core/db.test.ts (106.697 s)\nPASS src/modules/auth/auth.test.ts (110.419 s)\nPASS src/app.test.ts (110.526 s)\nFAIL src/modules/storefront/upload.test.ts (110.537 s)\n  ● POST /api/admin/uploads › accepts an image exactly at the 10 MB limit\n    expect(received).toBe(expected) // Object.is equality\n    Expected: 201\n    Received: 413\n      136 |       .attach('image', atLimit, { filename: 'at-limit.png', contentType: 'image/png' });\n      137 |\n    > 138 |     expect(response.status).toBe(201);\n          |                             ^\n      139 |     expect(response.body.url).toMatch(/^\\/images\\/upload-[a-z0-9-]+\\.png$/i);\n      140 |\n      141 |     const fileName = String(response.body.url).replace('/images/', '');\n      at Object.<anonymous> (src/modules/storefront/upload.test.ts:138:29)\nPASS src/modules/interactions/interactions.test.ts (111.127 s)\nPASS src/modules/auth/passwordReset.test.ts (112.177 s)\nPASS src/modules/legal/legal.test.ts (113.57 s)\nPASS src/modules/mail/mail.providers.test.ts (6.963 s)\nPASS src/modules/mail/mail.test.ts (5.588 s)\nPASS src/core/bootstrap.test.ts (8.896 s)\n  ● Console\n    console.log\n      Initial admin account created successfully for sysadmin-ee768892-59a8-400f-8835-a702250547ae@fashion.com\n      at bootstrapAdmin (src/core/bootstrap.ts:54:11)\n    console.log\n      Initial admin account created successfully for sysadmin-e17e5547-7c0c-4b89-8a6d-14150a9be41e@fashion.com\n      at bootstrapAdmin (src/core/bootstrap.ts:54:11)\nPASS src/modules/storefront/storefront.service.test.ts (8.381 s)\nPASS src/modules/storefront/storefront.test.ts (11.858 s)\nPASS src/modules/commerce/commerce.test.ts (13.101 s)\nPASS src/modules/catalog/catalog.test.ts (21.672 s)\nTest Suites: 1 failed, 13 passed, 14 total\nTests:       1 failed, 222 passed, 223 total\nSnapshots:   0 total\nTime:        133.241 s\nRan all test suites.\nnpm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error path d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error workspace @fashion-store/backend@1.0.0\nnpm error location d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error command failed\nnpm error command C:\\WINDOWS\\system32\\cmd.exe /d /s /c jest --passWithNoTests\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T13:14:34.111Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/upload.router.ts\n+++ b/apps/backend/src/modules/storefront/upload.router.ts\n@@ -5,7 +5,9 @@\n import multer from 'multer';\n import { authenticateUser, requireAdmin } from '../../core/auth.middleware';\n \n-export const DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;\n+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;\n+export const DEFAULT_MAX_UPLOAD_BYTES = MAX_UPLOAD_BYTES;\n+export const UPLOAD_TOO_LARGE_CODE = 'FILE_TOO_LARGE';\n \n const DEFAULT_IMAGES_DIRECTORY = path.resolve(__dirname, '..', '..', '..', 'public', 'images');\n \n@@ -24,11 +26,15 @@\n \n interface HttpError extends Error {\n   statusCode?: number;\n+  code?: string;\n+  messages?: { en: string; ar: string };\n }\n \n-function badRequest(message: string): HttpError {\n+function badRequest(message: string, code = 'INVALID_UPLOAD'): HttpError {\n   const error = new Error(message) as HttpError;\n   error.statusCode = 400;\n+  error.code = code;\n+  error.messages = { en: message, ar: message };\n   return error;\n }\n \n@@ -36,6 +42,19 @@\n   return Object.prototype.hasOwnProperty.call(IMAGE_EXTENSIONS, mimeType.toLowerCase());\n }\n \n+function formatMegabytes(bytes: number): string {\n+  const megabytes = bytes / (1024 * 1024);\n+  return Number.isInteger(megabytes) ? String(megabytes) : megabytes.toFixed(1);\n+}\n+\n+function tooLargeMessages(maxFileSizeBytes: number): { en: string; ar: string } {\n+  const limit = formatMegabytes(maxFileSizeBytes);\n+  return {\n+    en: `Image exceeds the maximum size of ${limit} MB`,\n+    ar: `حجم الصورة يتجاوز الحد الأقصى المسموح به ${limit} ميجابايت`\n+  };\n+}\n+\n function createUploadMiddleware(config: {\n   imagesDirectory: string;\n   maxFileSizeBytes: number;\n@@ -57,7 +76,7 @@\n     limits: { fileSize: config.maxFileSizeBytes },\n     fileFilter: (_req, file, callback) => {\n       if (!isAllowedImage(file.mimetype)) {\n-        callback(badRequest('Only image files (jpeg, png, gif, webp, avif) are allowed'));\n+        callback(badRequest('Only image files (jpeg, png, gif, webp, avif) are allowed', 'INVALID_FILE_TYPE'));\n         return;\n       }\n       callback(null, true);\n@@ -72,21 +91,50 @@\n       }\n \n       if (error instanceof multer.MulterError) {\n-        const message =\n-          error.code === 'LIMIT_FILE_SIZE'\n-            ? `Image exceeds the maximum size of ${Math.round(config.maxFileSizeBytes / (1024 * 1024))} MB`\n-            : error.message;\n-        res.status(400).json({ error: message });\n+        if (error.code === 'LIMIT_FILE_SIZE') {\n+          const messages = tooLargeMessages(config.maxFileSizeBytes);\n+          res.status(413).json({\n+            error: UPLOAD_TOO_LARGE_CODE,\n+            code: UPLOAD_TOO_LARGE_CODE,\n+            errorCode: UPLOAD_TOO_LARGE_CODE,\n+            message: messages.en,\n+            messageEn: messages.en,\n+            messageAr: messages.ar,\n+            messages\n+          });\n+          return;\n+        }\n+\n+        res.status(400).json({\n+          error: error.code,\n+          code: error.code,\n+          message: error.message,\n+          messages: { en: error.message, ar: error.message }\n+        });\n         return;\n       }\n \n-      const statusCode = (error as HttpError).statusCode;\n-      if (typeof statusCode === 'number') {\n-        res.status(statusCode).json({ error: (error as Error).message });\n+      const httpError = error as HttpError;\n+      if (typeof httpError.statusCode === 'number') {\n+        const messages = httpError.messages ?? { en: httpError.message, ar: httpError.message };\n+        const code = httpError.code ?? 'UPLOAD_REJECTED';\n+        res.status(httpError.statusCode).json({\n+          error: code,\n+          code,\n+          message: messages.en,\n+          messageEn: messages.en,\n+          messageAr: messages.ar,\n+          messages\n+        });\n         return;\n       }\n \n-      res.status(500).json({ error: 'Upload failed' });\n+      res.status(500).json({\n+        error: 'UPLOAD_FAILED',\n+        code: 'UPLOAD_FAILED',\n+        message: 'Upload failed',\n+        messages: { en: 'Upload failed', ar: 'فشل رفع الملف' }\n+      });\n     });\n   };\n }\n@@ -99,7 +147,15 @@\n \n   router.post('/admin/uploads', authenticateUser, requireAdmin, upload, (req: Request, res: Response) => {\n     if (!req.file) {\n-      res.status(400).json({ error: 'No image file was sent in the \"image\" field' });\n+      res.status(400).json({\n+        error: 'MISSING_IMAGE',\n+        code: 'MISSING_IMAGE',\n+        message: 'No image file was sent in the \"image\" field',\n+        messages: {\n+          en: 'No image file was sent in the \"image\" field',\n+          ar: 'لم يتم إرسال ملف صورة في الحقل \"image\"'\n+        }\n+      });\n       return;\n     }\n \n@@ -110,3 +166,4 @@\n }\n \n export default createUploadRouter;\n+\n===================================================================\n--- a/apps/backend/src/modules/storefront/upload.test.ts\n+++ b/apps/backend/src/modules/storefront/upload.test.ts\n@@ -6,10 +6,11 @@\n import request from 'supertest';\n import { createApp } from '../../app';\n import { db } from '../../core/db';\n+import { MAX_UPLOAD_BYTES, UPLOAD_TOO_LARGE_CODE } from './upload.router';\n \n process.env.JWT_SECRET = process.env.JWT_SECRET ?? crypto.randomBytes(32).toString('hex');\n \n-const ACCOUNT_CREDENTIAL = crypto.randomBytes(24).toString('hex');\n+const ACCOUNT_PASSWORD = crypto.randomBytes(24).toString('hex');\n const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);\n \n interface LoginBody {\n@@ -20,7 +21,7 @@\n }\n \n function readToken(body: LoginBody): string {\n-  const candidates = [body.token, body.accessToken, body.jwt, body.data?.token];\n+  const candidates: unknown[] = [body.token, body.accessToken, body.jwt, body.data?.token];\n   const token = candidates.find((value): value is string => typeof value === 'string' && value.length > 0);\n   if (!token) {\n     throw new Error('Login response did not contain a token');\n@@ -31,7 +32,7 @@\n async function register(app: Express, email: string): Promise<void> {\n   const response = await request(app)\n     .post('/api/auth/register')\n-    .send({ email, password: ACCOUNT_CREDENTIAL, name: 'Upload Tester' });\n+    .send({ email, password: ACCOUNT_PASSWORD, name: 'Upload Tester' });\n \n   if (response.status !== 201 && response.status !== 200) {\n     throw new Error(`Unexpected register status ${response.status}: ${JSON.stringify(response.body)}`);\n@@ -41,7 +42,7 @@\n async function login(app: Express, email: string): Promise<string> {\n   const response = await request(app)\n     .post('/api/auth/login')\n-    .send({ email, password: ACCOUNT_CREDENTIAL })\n+    .send({ email, password: ACCOUNT_PASSWORD })\n     .expect(200);\n   return readToken(response.body as LoginBody);\n }\n@@ -125,15 +126,43 @@\n     await request(app).get(response.body.url).expect(200);\n   });\n \n-  it('returns 400 when the image is over the size limit', async () => {\n-    const oversized = Buffer.alloc(6 * 1024 * 1024, 0x89);\n+  it('accepts an image exactly at the 10 MB limit', async () => {\n+    const atLimit = Buffer.alloc(MAX_UPLOAD_BYTES);\n+    PNG_SIGNATURE.copy(atLimit);\n \n     const response = await request(app)\n       .post('/api/admin/uploads')\n       .set('Authorization', `Bearer ${adminToken}`)\n+      .attach('image', atLimit, { filename: 'at-limit.png', contentType: 'image/png' });\n+\n+    expect(response.status).toBe(201);\n+    expect(response.body.url).toMatch(/^\\/images\\/upload-[a-z0-9-]+\\.png$/i);\n+\n+    const fileName = String(response.body.url).replace('/images/', '');\n+    expect(fs.existsSync(path.join(imagesDirectory, fileName))).toBe(true);\n+  });\n+\n+  it('returns 413 with a stable code and localized messages when the image is over the size limit', async () => {\n+    const oversized = Buffer.alloc(MAX_UPLOAD_BYTES + 1);\n+    PNG_SIGNATURE.copy(oversized);\n+\n+    const response = await request(app)\n+      .post('/api/admin/uploads')\n+      .set('Authorization', `Bearer ${adminToken}`)\n       .attach('image', oversized, { filename: 'large.png', contentType: 'image/png' });\n \n-    expect(response.status).toBe(400);\n-    expect(typeof response.body.error).toBe('string');\n+    expect(response.status).toBe(413);\n+    expect(response.body.code).toBe(UPLOAD_TOO_LARGE_CODE);\n+    expect(response.body.error).toBe(UPLOAD_TOO_LARGE_CODE);\n+    expect(response.body.messages).toEqual(\n+      expect.objectContaining({\n+        en: expect.stringContaining('10 MB'),\n+        ar: expect.stringContaining('10')\n+      })\n+    );\n+    expect(response.body.messages.ar).toContain('ميجابايت');\n+    expect(response.body.messageEn).toContain('10 MB');\n+    expect(response.body.messageAr).toContain('ميجابايت');\n   });\n });\n+\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/upload.router.ts",
+      "op": "modify",
+      "beforeSha256": "6b0f1221b531255c90d31dc9b954141b48d31e264737f4c16843334c02f6c4a0",
+      "afterSha256": "334855d41946bfacb3857c482dc38401e82a72a8bec2956cdaf265c238604fcd"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/upload.test.ts",
+      "op": "modify",
+      "beforeSha256": "feba19fbf4c410092834e1b75b9ccf57bfcb3d751ec07fa68876a2e55ddb7754",
+      "afterSha256": "0c9470a34a706af098bd119b8a796914562b19dcbd4ce4bcf5f4f9ed87deec70"
+    }
+  ]
+}

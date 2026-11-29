@@ -1,0 +1,71 @@
+/*
+ * Admin design tokens: one source for colours, surfaces, shadows, radii and the accent gradient.
+ * Light theme on :root, deep navy / indigo dark theme on .dark (themeContext toggles it on <html>).
+ * Colours are stored as "R G B" channels so Tailwind can add opacity: bg-surface/80, border-border/60.
+ */
+:root {
+  --font-sans: 'Cairo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+
+  /* light theme */
+  --color-background: 248 250 252; /* slate-50 */
+  --color-surface: 255 255 255;
+  --color-surface-muted: 241 245 249; /* slate-100 */
+  --color-border: 226 232 240; /* slate-200 */
+  --color-text: 15 23 42; /* slate-900 */
+  --color-text-muted: 100 116 139; /* slate-500 */
+  --color-primary: 79 70 229; /* indigo-600 */
+  --color-primary-foreground: 255 255 255;
+  --color-accent: 124 58 237; /* violet-600 */
+  --color-success: 22 163 74;
+  --color-warning: 217 119 6;
+  --color-danger: 225 29 72;
+
+  /* the one accent gradient: indigo to violet */
+  --gradient-accent: linear-gradient(135deg, rgb(99 102 241) 0%, rgb(139 92 246) 100%);
+
+  /* glass panels */
+  --glass-background: 255 255 255;
+  --glass-opacity: 0.72;
+  --glass-border: 255 255 255;
+  --glass-border-opacity: 0.6;
+  --glass-blur: 16px;
+
+  /* layered soft shadows */
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.06);
+  --shadow-layered: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.08),
+    0 24px 48px -12px rgb(15 23 42 / 0.12);
+  --shadow-glow: 0 8px 30px -6px rgb(99 102 241 / 0.45);
+
+  --radius-card: 1rem; /* rounded-2xl */
+  --radius-control: 0.75rem; /* rounded-xl */
+
+  color-scheme: light;
+}
+
+.dark {
+  /* deep navy / indigo dark theme */
+  --color-background: 11 16 38; /* #0B1026 deep navy */
+  --color-surface: 17 24 56; /* #111838 */
+  --color-surface-muted: 26 34 74; /* #1A224A */
+  --color-border: 49 58 110; /* #313A6E */
+  --color-text: 226 232 240; /* slate-200 */
+  --color-text-muted: 148 163 184; /* slate-400 */
+  --color-primary: 129 140 248; /* indigo-400 */
+  --color-primary-foreground: 11 16 38;
+  --color-accent: 167 139 250; /* violet-400 */
+  --color-success: 74 222 128;
+  --color-warning: 251 191 36;
+  --color-danger: 251 113 133;
+
+  --glass-background: 17 24 56;
+  --glass-opacity: 0.6;
+  --glass-border: 129 140 248;
+  --glass-border-opacity: 0.16;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
+  --shadow-layered: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35),
+    0 24px 48px -12px rgb(2 6 23 / 0.6);
+  --shadow-glow: 0 8px 30px -6px rgb(129 140 248 / 0.5);
+
+  color-scheme: dark;
+}

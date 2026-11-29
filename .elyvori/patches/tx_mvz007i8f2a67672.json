@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz007i8f2a67672",
+  "taskId": "TSK-120",
+  "status": "rolled_back",
+  "startedAt": "2026-11-02T08:29:48.418Z",
+  "finishedAt": "2026-11-02T08:33:25.699Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T08:31:28.993Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T08:31:47.930Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (18932 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T08:33:09.892Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (81957 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-11-02T08:33:10.618Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -125,6 +125,30 @@\n   final String name;\n }\n \n+/// One selectable size of a storefront item, such as S, M or L.\n+class StoreItemSize {\n+  const StoreItemSize({\n+    required this.id,\n+    required this.itemId,\n+    required this.title,\n+    required this.sortOrder,\n+  });\n+\n+  factory StoreItemSize.fromJson(Map<String, dynamic> json) {\n+    return StoreItemSize(\n+      id: (json['id'] ?? '').toString(),\n+      itemId: (json['itemId'] ?? '').toString(),\n+      title: (json['title'] ?? '').toString(),\n+      sortOrder: _toInt(json['sortOrder']),\n+    );\n+  }\n+\n+  final String id;\n+  final String itemId;\n+  final String title;\n+  final int sortOrder;\n+}\n+\n /// A catalog category from `GET /api/categories`, named in Arabic and English.\n class CatalogCategory {\n   const CatalogCategory({\n@@ -444,6 +468,30 @@\n         .toList();\n   }\n \n+  /// The selectable sizes of [itemId], ordered by `sortOrder` (the server\n+  /// order is kept for equal values) and without sizes that have no title.\n+  Future<List<StoreItemSize>> listItemSizes(String itemId) async {\n+    final data = await _send(\n+      'GET',\n+      '/api/store/items/${Uri.encodeComponent(itemId)}/sizes',\n+    );\n+    final list = data['sizes'];\n+    if (list is! List) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    final sizes = list\n+        .whereType<Map<String, dynamic>>()\n+        .map(StoreItemSize.fromJson)\n+        .where((size) => size.title.trim().isNotEmpty)\n+        .toList();\n+    final indexed = sizes.asMap().entries.toList()\n+      ..sort((a, b) {\n+        final byOrder = a.value.sortOrder.compareTo(b.value.sortOrder);\n+        return byOrder != 0 ? byOrder : a.key.compareTo(b.key);\n+      });\n+    return indexed.map((entry) => entry.value).toList();\n+  }\n+\n   /// Favourite entries of the current device.\n   Future<List<Map<String, dynamic>>> listStoreFavorites() async {\n     final data = await _send('GET', '/api/store/favorites');\n@@ -682,18 +730,10 @@\n     Map<String, String> headers,\n     String? body,\n   ) async {\n-    final client = http.Client();\n-    try {\n-      final request = http.Request(method, uri)..headers.addAll(headers);\n-      if (body != null) request.bodyBytes = utf8.encode(body);\n-      final streamed = await client.send(request);\n-      final bytes = await streamed.stream.toBytes();\n-      return ApiResponse(\n-        statusCode: streamed.statusCode,\n-        body: utf8.decode(bytes, allowMalformed: true),\n-      );\n-    } finally {\n-      client.close();\n-    }\n+    final request = http.Request(method, uri)..headers.addAll(headers);\n+    if (body != null) request.body = body;\n+    final streamed = await request.send();\n+    final response = await http.Response.fromStream(streamed);\n+    return ApiResponse(statusCode: response.statusCode, body: response.body);\n   }\n }\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -81,6 +81,13 @@\n   'breakdown': {'5': 2, '4': 2, '3': 0, '2': 0, '1': 0},\n };\n \n+Map<String, dynamic> _size(String id, String title, Object? sortOrder) => {\n+  'id': id,\n+  'itemId': 'a b',\n+  'title': title,\n+  'sortOrder': sortOrder,\n+};\n+\n void main() {\n   final sessionBody = <String, dynamic>{\n     'message': 'ok',\n@@ -519,6 +526,71 @@\n       );\n     });\n \n+    test('listItemSizes returns the titles sorted by sortOrder', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'sizes': [\n+            _size('s3', 'L', 3),\n+            _size('s1', 'S', 1),\n+            _size('s0', '  ', 0),\n+            _size('s2', 'M', '2'),\n+          ],\n+        }),\n+      );\n+      final sizes = await f.client().listItemSizes('a b');\n+\n+      expect(f.calls.single.method, 'GET');\n+      expect(f.calls.single.uri.path, '/api/store/items/a%20b/sizes');\n+      expect(f.calls.single.body, isNull);\n+      expect(sizes.map((s) => s.title), ['S', 'M', 'L']);\n+      expect(sizes.first.id, 's1');\n+      expect(sizes.first.itemId, 'a b');\n+      expect(sizes.first.sortOrder, 1);\n+    });\n+\n+    test('listItemSizes keeps the server order on equal sortOrder', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'sizes': [_size('x', 'XL', 1), _size('y', 'XXL', 1)],\n+        }),\n+      );\n+      final sizes = await f.client().listItemSizes('a');\n+\n+      expect(sizes.map((s) => s.title), ['XL', 'XXL']);\n+    });\n+\n+    test('listItemSizes returns an empty list when there are none', () async {\n+      final f = _Fixture(() async => _json(200, {'sizes': <dynamic>[]}));\n+      final sizes = await f.client().listItemSizes('a');\n+\n+      expect(sizes, isEmpty);\n+    });\n+\n+    test('listItemSizes surfaces a 404 as an ApiException', () async {\n+      final f = _Fixture(\n+        () async =>\n+            _json(404, {'error': 'NOT_FOUND', 'message': 'Item not found'}),\n+      );\n+\n+      await expectLater(\n+        f.client().listItemSizes('zzz'),\n+        throwsA(\n+          isA<ApiException>()\n+              .having((e) => e.statusCode, 'statusCode', 404)\n+              .having((e) => e.message, 'message', 'Item not found'),\n+        ),\n+      );\n+    });\n+\n+    test('listItemSizes rejects an answer without a sizes list', () async {\n+      final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n+\n+      await expectLater(\n+        f.client().listItemSizes('a'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n     test('toggleStoreFavorite posts the item id', () async {\n       final f = _Fixture(\n         () async => _json(200, {\n@@ -632,109 +704,55 @@\n             'reviews': <dynamic>[],\n             'count': 0,\n             'average': 0,\n-            'breakdown': {'5': 0, '4': 0, '3': 0, '2': 0, '1': 0},\n+            'breakdown': <String, dynamic>{},\n           },\n         }),\n       );\n       final summary = await f.client().getStoreReviews('a');\n \n-      expect(summary.count, 0);\n       expect(summary.reviews, isEmpty);\n+      expect(summary.count, 0);\n+      expect(summary.average, 0);\n       for (var star = 1; star <= 5; star++) {\n+        expect(summary.breakdown[star], 0);\n         expect(summary.fractionFor(star), 0);\n       }\n     });\n \n-    test(\n-      'addStoreReview posts the rating and comment then refreshes',\n-      () async {\n-        var step = 0;\n-        final f = _Fixture(() async {\n-          step++;\n-          return step == 1\n-              ? _json(201, {\n-                  'data': {'id': 'r2'},\n-                })\n-              : _json(200, {'data': _reviewSummary()});\n-        });\n-        final summary = await f.client().addStoreReview(\n-          'a',\n-          rating: 4,\n-          comment: '  Nice  ',\n-        );\n+    test('addStoreReview posts the review then reloads the summary', () async {\n+      final f = _Fixture(() async => _json(200, {'data': _reviewSummary()}));\n+      final summary = await f.client().addStoreReview(\n+        'a',\n+        rating: 4,\n+        comment: '  Nice  ',\n+      );\n \n-        expect(f.calls.length, 2);\n-        expect(f.calls[0].method, 'POST');\n-        expect(f.calls[0].uri.path, '/api/store/items/a/reviews');\n-        expect(f.calls[0].json['rating'], 4);\n-        expect(f.calls[0].json['comment'], 'Nice');\n-        expect(f.calls[0].headers[ApiClient.deviceHeader], 'device-1');\n-        expect(f.calls[1].method, 'GET');\n-        expect(summary.count, 4);\n-      },\n-    );\n-\n-    test(\n-      'addStoreReview rejects an empty rating or comment before sending',\n-      () async {\n-        final f = _Fixture(\n-          () async => _json(201, {'data': <String, dynamic>{}}),\n-        );\n-        final client = f.client();\n-\n-        await expectLater(\n-          client.addStoreReview('a', rating: 0, comment: 'ok'),\n-          throwsA(isA<ApiException>()),\n-        );\n-        await expectLater(\n-          client.addStoreReview('a', rating: 3, comment: '   '),\n-          throwsA(isA<ApiException>()),\n-        );\n-        expect(f.calls, isEmpty);\n-      },\n-    );\n-  });\n-\n-  group('resolveImageUrl', () {\n-    test('baseUrl has no trailing slash', () {\n-      final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n-\n-      expect(f.client().baseUrl, 'http://api.test');\n+      expect(f.calls, hasLength(2));\n+      expect(f.calls[0].method, 'POST');\n+      expect(f.calls[0].uri.path, '/api/store/items/a/reviews');\n+      expect(f.calls[0].json['rating'], 4);\n+      expect(f.calls[0].json['comment'], 'Nice');\n+      expect(f.calls[1].method, 'GET');\n+      expect(summary.count, 4);\n     });\n \n-    test(\n-      'prefixes a relative path with the base URL without a double slash',\n-      () {\n-        final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n-\n-        expect(\n-          f.client().resolveImageUrl('/images/tee.png'),\n-          'http://api.test/images/tee.png',\n-        );\n-      },\n-    );\n-\n-    test('leaves an absolute http or https URL unchanged', () {\n-      final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n+    test('addStoreReview rejects bad input before sending', () async {\n+      final f = _Fixture(() async => _json(200, {'data': _reviewSummary()}));\n       final client = f.client();\n \n-      expect(\n-        client.resolveImageUrl('https://cdn.example.com/tee.png'),\n-        'https://cdn.example.com/tee.png',\n+      await expectLater(\n+        client.addStoreReview('a', rating: 0, comment: 'Nice'),\n+        throwsA(isA<ApiException>()),\n       );\n-      expect(\n-        client.resolveImageUrl('http://cdn.example.com/tee.png'),\n-        'http://cdn.example.com/tee.png',\n+      await expectLater(\n+        client.addStoreReview('a', rating: 6, comment: 'Nice'),\n+        throwsA(isA<ApiException>()),\n       );\n+      await expectLater(\n+        client.addStoreReview('a', rating: 3, comment: '   '),\n+        throwsA(isA<ApiException>()),\n+      );\n+      expect(f.calls, isEmpty);\n     });\n-\n-    test('keeps a null or empty value empty', () {\n-      final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n-      final client = f.client();\n-\n-      expect(client.resolveImageUrl(null), '');\n-      expect(client.resolveImageUrl(''), '');\n-      expect(client.resolveImageUrl('   '), '');\n-    });\n   });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "f4f15c8cacce0f1d17b79ccc85128911916a03f0ed2ffff4499c4bb25c50b759",
+      "afterSha256": "7a437fe249d3f8b31cbadff89430f11dd0497df014dbfee1a6291ff4573b1d0e"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "c28bdf61da715bb8a8f780e8d6fe68ab89d1a14782da65a11c26d6c0916b3f56",
+      "afterSha256": "c88a619173ec82fdf7acdc63564a3a67a6d3be3231e52def2c573f15d0461869"
+    }
+  ]
+}

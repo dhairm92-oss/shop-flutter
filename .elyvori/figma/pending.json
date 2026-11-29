@@ -1,0 +1,2014 @@
+{
+  "taskId": "TSK-154",
+  "snapshot": {
+    "fileKey": "plugin-5e0943cec2cc00c4",
+    "fileName": "Ecommerce App UI Kit (Freebie) (Community)",
+    "version": "p9f63fa96a3ca",
+    "target": "mobile",
+    "tokensHash": "f5b80e17e948154ed5c7abbb",
+    "syncedAt": "2026-11-06T15:09:25.981Z",
+    "screens": {
+      "148:4447": {
+        "name": "My Orders - Ongoing",
+        "component": "MyOrdersOngoing",
+        "designHash": "8d2d925f8ff2c95657c27f90",
+        "viewPath": "apps/mobile/lib/design/screens/my_orders_ongoing_view.dart",
+        "viewHash": "ca326c7ca73bb9a283d1fb8c",
+        "genHash": "ca326c7ca73bb9a283d1fb8c",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/my_orders_ongoing_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onToggle",
+              "label": "Toggle"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Regular Fit Slogan",
+            "Size M",
+            "In Transit",
+            "$ 1,190",
+            "Track Order",
+            "Regular Fit Polo",
+            "Size L",
+            "Picked",
+            "$ 1,100",
+            "Regular Fit Black",
+            "$ 1,690",
+            "Regular Fit V-Neck",
+            "Size S",
+            "Packing",
+            "$ 1,290",
+            "Regular Fit Pink",
+            "$ 1,341",
+            "REGULAR FIT COLOR BLOCK",
+            "REGULAR FIT V-NECK",
+            "PKR 1,690",
+            "PKR 1,290",
+            "My Orders",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Ongoing",
+            "Completed"
+          ],
+          "lists": [
+            {
+              "prop": "myOrdersOngoings",
+              "itemClass": "MyOrdersOngoingMyOrdersOngoingItem",
+              "tapProp": "onMyOrdersOngoingsTap",
+              "actionProp": "onMyOrdersOngoingsAction",
+              "count": 5,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "/images/myordersongoing-image-45c92d.png",
+                    "/images/myordersongoing-image-09d062.png",
+                    "/images/myordersongoing-image-2768e7.png",
+                    "/images/myordersongoing-image-76359f.png",
+                    "/images/myordersongoing-image-fa3af0.png"
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck",
+                    "Regular Fit Pink"
+                  ]
+                },
+                {
+                  "key": "sizeL",
+                  "kind": "text",
+                  "samples": [
+                    "Size M",
+                    "Size L",
+                    "Size L",
+                    "Size S",
+                    "Size M"
+                  ]
+                },
+                {
+                  "key": "button",
+                  "kind": "text",
+                  "samples": [
+                    "In Transit",
+                    "Picked",
+                    "In Transit",
+                    "Packing",
+                    "Picked"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,100",
+                    "$ 1,690",
+                    "$ 1,290",
+                    "$ 1,341"
+                  ]
+                },
+                {
+                  "key": "button2",
+                  "kind": "text",
+                  "samples": [
+                    "Track Order",
+                    "Track Order",
+                    "Track Order",
+                    "Track Order",
+                    "Track Order"
+                  ]
+                }
+              ],
+              "actions": [
+                "inTransit",
+                "trackOrder"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "MyOrdersOngoingHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            },
+            {
+              "prop": "toggleButtons",
+              "itemClass": "MyOrdersOngoingToggleButtonItem",
+              "tapProp": "onToggleButtonsTap",
+              "actionProp": "onToggleButtonsAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Ongoing",
+                    "Completed"
+                  ]
+                }
+              ],
+              "actions": []
+            }
+          ],
+          "messages": [
+            "rEGULARFITCOLORText",
+            "rEGULARFITVText",
+            "pKR1690Text",
+            "pKR1290Text",
+            "myOrdersText",
+            "searchText"
+          ]
+        }
+      },
+      "134:1316": {
+        "name": "Address",
+        "component": "Address",
+        "designHash": "49e37046b6690cb8fd0dfa9a",
+        "viewPath": "apps/mobile/lib/design/screens/address_view.dart",
+        "viewHash": "d7a426999f4543972b6483f0",
+        "genHash": "d7a426999f4543972b6483f0",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/address_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onApply",
+              "label": "Apply"
+            },
+            {
+              "prop": "onAddNewAddress",
+              "label": "Add New Address"
+            },
+            {
+              "prop": "onDefaultValue",
+              "label": "Default"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "REGULAR FIT COLOR BLOCK",
+            "REGULAR FIT V-NECK",
+            "PKR 1,690",
+            "PKR 1,290",
+            "Address",
+            "Apply",
+            "Add New Address",
+            "Home",
+            "Default",
+            "925 S Chugach St #APT 10, Alas...",
+            "Office",
+            "2438 6th Ave, Ketchikan, Alaska 99901, USA",
+            "Apartment",
+            "2551 Vista Dr #B301, Juneau, Alaska 99801, USA",
+            "Parent’s House",
+            "4821 Ridge Top Cir, Anchorage, Alaska 99508, USA",
+            "Saved Address"
+          ],
+          "lists": [
+            {
+              "prop": "address",
+              "itemClass": "AddressAddressItem",
+              "tapProp": "onAddressTap",
+              "actionProp": "onAddressAction",
+              "count": 3,
+              "fields": [
+                {
+                  "key": "discount",
+                  "kind": "text",
+                  "samples": [
+                    "Office",
+                    "Apartment",
+                    "Parent’s House"
+                  ]
+                },
+                {
+                  "key": "subtitle",
+                  "kind": "text",
+                  "samples": [
+                    "2438 6th Ave, Ketchikan, Alaska 99901, USA",
+                    "2551 Vista Dr #B301, Juneau, Alaska 99801, USA",
+                    "4821 Ridge Top Cir, Anchorage, Alaska 99508, USA"
+                  ]
+                }
+              ],
+              "actions": [
+                "radio"
+              ]
+            }
+          ],
+          "messages": [
+            "selectedChip",
+            "onChipSelect",
+            "rEGULARFITCOLORText",
+            "rEGULARFITVText",
+            "pKR1690Text",
+            "pKR1290Text",
+            "addressText",
+            "homeText",
+            "v925SChugachText",
+            "savedAddressText"
+          ]
+        }
+      },
+      "146:2409": {
+        "name": "New Address",
+        "component": "NewAddress",
+        "designHash": "9644a2120807da5ec4a81dea",
+        "viewPath": "apps/mobile/lib/design/screens/new_address_view.dart",
+        "viewHash": "4f852be4c5b4aef227aa610c",
+        "genHash": "4f852be4c5b4aef227aa610c",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/new_address_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onAddress",
+              "label": "Address"
+            },
+            {
+              "prop": "onMakeThisAsADefaultAddress",
+              "label": "Make this as a default address"
+            },
+            {
+              "prop": "onAdd",
+              "label": "Add"
+            },
+            {
+              "prop": "onThanks",
+              "label": "Thanks",
+              "state": "success"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange",
+            "fieldController2",
+            "onFieldChange2"
+          ],
+          "texts": [
+            "REGULAR FIT COLOR BLOCK",
+            "REGULAR FIT V-NECK",
+            "PKR 1,690",
+            "PKR 1,290",
+            "New Address",
+            "Address",
+            "Address Nickname",
+            "Choose one",
+            "Full Address",
+            "Enter your full address...",
+            "Make this as a default address",
+            "Add",
+            "Home",
+            "925 S Chugach St #APT 10, Alaska 9964...",
+            "Congratulations!",
+            "Your new address has been added.",
+            "Thanks"
+          ],
+          "states": [
+            "filled",
+            "success"
+          ],
+          "messages": [
+            "rEGULARFITCOLORText",
+            "rEGULARFITVText",
+            "pKR1690Text",
+            "pKR1290Text",
+            "newAddressText",
+            "imageUrl",
+            "imageUrl2",
+            "successMessage",
+            "successMessage2",
+            "successMessage3",
+            "imageUrl3"
+          ]
+        }
+      },
+      "1:183": {
+        "name": "My Cart",
+        "component": "MyCart",
+        "designHash": "75982dcb098ff83ccab57bbf",
+        "viewPath": "apps/mobile/lib/design/screens/my_cart_view.dart",
+        "viewHash": "852c188bed4b88982f8ce986",
+        "genHash": "aaf1d3e4dce13fc638eb4063",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/my_cart_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onGoToCheckout",
+              "label": "Go To Checkout"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "REGULAR FIT COLOR BLOCK",
+            "REGULAR FIT V-NECK",
+            "PKR 1,690",
+            "PKR 1,290",
+            "Regular Fit Slogan",
+            "Size L",
+            "$ 1,190",
+            "2",
+            "Regular Fit Polo",
+            "Size M",
+            "$ 1,100",
+            "1",
+            "Regular Fit Black",
+            "$ 1,290",
+            "Sub-total",
+            "$ 5,870",
+            "VAT (%)",
+            "$ 0.00",
+            "Shipping fee",
+            "$ 80",
+            "Total",
+            "$ 5,950",
+            "My Cart",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Go To Checkout",
+            "Your Cart Is Empty!",
+            "When you add products, they’ll appear here."
+          ],
+          "lists": [
+            {
+              "prop": "myCarts",
+              "itemClass": "MyCartMyCartItem",
+              "tapProp": "onMyCartsTap",
+              "actionProp": "onMyCartsAction",
+              "count": 3,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "/images/mycart-image-803a92.png",
+                    "/images/mycart-image-09c812.png",
+                    "/images/mycart-image-eff55d.png"
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black"
+                  ]
+                },
+                {
+                  "key": "subtitle",
+                  "kind": "text",
+                  "samples": [
+                    "Size L",
+                    "Size M",
+                    "Size L"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,100",
+                    "$ 1,290"
+                  ]
+                },
+                {
+                  "key": "rating",
+                  "kind": "text",
+                  "samples": [
+                    "2",
+                    "1",
+                    "1"
+                  ]
+                }
+              ],
+              "actions": [
+                "trash",
+                "plus"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "MyCartHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "states": [
+            "empty"
+          ],
+          "messages": [
+            "rEGULARFITCOLORText",
+            "rEGULARFITVText",
+            "pKR1690Text",
+            "pKR1290Text",
+            "subTotalText",
+            "priceText",
+            "vATText",
+            "priceText2",
+            "shippingFeeText",
+            "priceText3",
+            "totalText",
+            "priceText4",
+            "myCartText",
+            "searchText",
+            "emptyMessage",
+            "emptyMessage2"
+          ]
+        }
+      },
+      "127:1689": {
+        "name": "Filters",
+        "component": "Filters",
+        "designHash": "6b255a725ac95f7fc9da328f",
+        "viewPath": "apps/mobile/lib/design/screens/filters_view.dart",
+        "viewHash": "8b41a11dc0d29f1824cc7ad3",
+        "genHash": "8b41a11dc0d29f1824cc7ad3",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/filters_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onDiscover",
+              "label": "Discover"
+            },
+            {
+              "prop": "onAll",
+              "label": "All"
+            },
+            {
+              "prop": "onTshirts",
+              "label": "Tshirts"
+            },
+            {
+              "prop": "onJeans",
+              "label": "Jeans"
+            },
+            {
+              "prop": "onShoes",
+              "label": "Shoes"
+            },
+            {
+              "prop": "onHoodie",
+              "label": "Hoodie"
+            },
+            {
+              "prop": "onButton24",
+              "label": "button 24"
+            },
+            {
+              "prop": "onFilters",
+              "label": "Filters"
+            },
+            {
+              "prop": "onRelevance",
+              "label": "Relevance"
+            },
+            {
+              "prop": "onPriceLowHigh",
+              "label": "Price: Low - High"
+            },
+            {
+              "prop": "onPriceHighLow",
+              "label": "Price: High - Low"
+            },
+            {
+              "prop": "onL",
+              "label": "L"
+            },
+            {
+              "prop": "onApplyFilters",
+              "label": "Apply Filters"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange"
+          ],
+          "texts": [
+            "Regular Fit Black",
+            "$ 1,690",
+            "Regular Fit V-Neck",
+            "$ 1,290",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Discover",
+            "Search for clothes...",
+            "All",
+            "Tshirts",
+            "Jeans",
+            "Shoes",
+            "Hoodie",
+            "Regular Fit Slogan",
+            "$ 1,190",
+            "Regular Fit Polo",
+            "$ 1,100 -52%",
+            "Filters",
+            "Sort By",
+            "Relevance",
+            "Price: Low - High",
+            "Price: High - Low",
+            "Price",
+            "$ 0 - $ 19",
+            "Size",
+            "L",
+            "Apply Filters"
+          ],
+          "lists": [
+            {
+              "prop": "filters",
+              "itemClass": "FiltersFilterItem",
+              "tapProp": "onFiltersTap",
+              "actionProp": "onFiltersAction",
+              "count": 6,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "/images/filters-image-5c8925.png",
+                    "/images/filters-image-c82ff0.png",
+                    "/images/filters-image-9762b4.png",
+                    "/images/filters-image-02782e.png",
+                    "/images/filters-image-485fc5.png",
+                    "/images/filters-image-b20b0a.png"
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,100 -52%",
+                    "$ 1,690",
+                    "$ 1,290",
+                    "$ 1,690",
+                    "$ 1,290"
+                  ]
+                }
+              ],
+              "actions": [
+                "heart"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "FiltersHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "messages": [
+            "selectedChip",
+            "onChipSelect",
+            "selectedChip2",
+            "onChipSelect2",
+            "searchText",
+            "sortByText",
+            "priceText",
+            "priceText2",
+            "sizeText",
+            "filtersHearts"
+          ]
+        }
+      },
+      "141:1934": {
+        "name": "Notifications",
+        "component": "Notifications",
+        "designHash": "75943c2fe3c785518ddf9344",
+        "viewPath": "apps/mobile/lib/design/screens/notifications_view.dart",
+        "viewHash": "7f79c9f15c8bfea81d587d22",
+        "genHash": "7f79c9f15c8bfea81d587d22",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/notifications_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onUser",
+              "label": "user"
+            },
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Notifications",
+            "Today",
+            "30% Special Discount!",
+            "Special promotion only valid today.",
+            "Yesterday",
+            "Top Up E-wallet Successfully!",
+            "You have top up your e-wallet.",
+            "New Service Available!",
+            "Now you can track order in real-time.",
+            "June 7, 2023",
+            "Credit Card Connected!",
+            "Credit card has been linked.",
+            "Account Setup Successfully!",
+            "Your account has been created.",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account"
+          ],
+          "lists": [
+            {
+              "prop": "homes",
+              "itemClass": "NotificationsHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "messages": [
+            "notificationsText",
+            "todayText",
+            "v30SpecialDiscountText",
+            "specialPromotionOnlyText",
+            "yesterdayText",
+            "topUpEText",
+            "youHaveTopText",
+            "newServiceAvailableText",
+            "nowYouCanText",
+            "june72023Text",
+            "creditCardConnectedText",
+            "creditCardHasText",
+            "accountSetupSuccessfullyText",
+            "yourAccountHasText",
+            "searchText"
+          ]
+        }
+      },
+      "1:73": {
+        "name": "Notifications",
+        "component": "Notifications2",
+        "designHash": "e305bbc0dc0db1a6a953180e",
+        "viewPath": "apps/mobile/lib/design/screens/notifications2_view.dart",
+        "viewHash": "93181a6d7a80754aec739987",
+        "genHash": "93181a6d7a80754aec739987",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/notifications2_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onAll",
+              "label": "All"
+            },
+            {
+              "prop": "onTshirts",
+              "label": "Tshirts"
+            },
+            {
+              "prop": "onJeans",
+              "label": "Jeans"
+            },
+            {
+              "prop": "onShoes",
+              "label": "Shoes"
+            },
+            {
+              "prop": "onHoodie",
+              "label": "Hoodie"
+            },
+            {
+              "prop": "onButton24",
+              "label": "button 24"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange"
+          ],
+          "texts": [
+            "Regular Fit Black",
+            "$ 1,690",
+            "Regular Fit V-Neck",
+            "$ 1,290",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Discover",
+            "Search for clothes...",
+            "All",
+            "Tshirts",
+            "Jeans",
+            "Shoes",
+            "Hoodie",
+            "Regular Fit Slogan",
+            "$ 1,190",
+            "Regular Fit Polo",
+            "$ 1,100 -52%",
+            "\"App\" Would Like To Send You Notifications",
+            "Notifications may include alerts, sounds, and icon badges. These can be configured in Settings.",
+            "Don’t Allow",
+            "Allow"
+          ],
+          "lists": [
+            {
+              "prop": "notifications",
+              "itemClass": "Notifications2NotificationItem",
+              "tapProp": "onNotificationsTap",
+              "actionProp": "onNotificationsAction",
+              "count": 6,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "/images/notifications2-image-4484a2.png",
+                    "/images/notifications2-image-77eea9.png",
+                    "/images/notifications2-image-503ee6.png",
+                    "/images/notifications2-image-8bb17d.png",
+                    "/images/notifications2-image-eaac0d.png",
+                    "/images/notifications2-image-0e04bb.png"
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,100 -52%",
+                    "$ 1,690",
+                    "$ 1,290",
+                    "$ 1,690",
+                    "$ 1,290"
+                  ]
+                }
+              ],
+              "actions": [
+                "heart"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "Notifications2HomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            },
+            {
+              "prop": "actions",
+              "itemClass": "Notifications2ActionItem",
+              "tapProp": "onActionsTap",
+              "actionProp": "onActionsAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Don’t Allow",
+                    "Allow"
+                  ]
+                }
+              ],
+              "actions": []
+            }
+          ],
+          "messages": [
+            "selectedChip",
+            "onChipSelect",
+            "searchText",
+            "discoverText",
+            "appWouldLikeText",
+            "descriptionText",
+            "notificationsHearts"
+          ]
+        }
+      },
+      "152:3800": {
+        "name": "Notifications",
+        "component": "Notifications3",
+        "designHash": "a79a669dacd4535de84d34b1",
+        "viewPath": "apps/mobile/lib/design/screens/notifications3_view.dart",
+        "viewHash": "b350424c148daf753cebdf57",
+        "genHash": "d1665abe1a1323dffdae07fa",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/notifications3_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Notifications",
+            "General Notifications",
+            "Sound",
+            "Vibrate",
+            "Special Offers",
+            "Promo & Discounts",
+            "Payments",
+            "Cahback",
+            "App Updates",
+            "New Service Available",
+            "New Tips Available",
+            "You haven’t gotten any notifications yet!",
+            "We’ll alert you when something cool happens."
+          ],
+          "lists": [
+            {
+              "prop": "homes",
+              "itemClass": "Notifications3HomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "states": [
+            "empty"
+          ],
+          "messages": [
+            "searchText",
+            "notificationsText",
+            "generalNotificationsText",
+            "soundText",
+            "vibrateText",
+            "specialOffersText",
+            "promoDiscountsText",
+            "paymentsText",
+            "cahbackText",
+            "appUpdatesText",
+            "newServiceAvailableText",
+            "newTipsAvailableText",
+            "emptyMessage",
+            "emptyMessage2"
+          ]
+        }
+      },
+      "141:2273": {
+        "name": "Search",
+        "component": "Search",
+        "designHash": "360aa1e3cd6bf8f77eb8a14e",
+        "viewPath": "apps/mobile/lib/design/screens/search_view.dart",
+        "viewHash": "f0848f990b694c73542959c5",
+        "genHash": "cfc75db07b59ef4ec38aa2e7",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/search_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            },
+            {
+              "prop": "onJeans",
+              "label": "Jeans"
+            },
+            {
+              "prop": "onArrow",
+              "label": "arrow",
+              "state": "active"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange"
+          ],
+          "texts": [
+            "Search for clothes...",
+            "Search",
+            "Recent Searches",
+            "Clear all",
+            "Jeans",
+            "Casual clothes",
+            "Hoodie",
+            "Nike shoes black",
+            "V-neck tshirt",
+            "Winter clothes",
+            "Regul|",
+            "Regular Fit Slogan",
+            "$ 1,190",
+            "Regular Fit Polo",
+            "$ 1,100 -52%",
+            "Regular Fit Black",
+            "$ 1,690",
+            "Regular Fit V-Neck",
+            "$ 1,290",
+            "daasdc|",
+            "No Results Found!",
+            "Try a similar word or something more general."
+          ],
+          "states": [
+            "active",
+            "empty"
+          ],
+          "messages": [
+            "searchText",
+            "recentSearchesText",
+            "clearAllText",
+            "casualClothesText",
+            "hoodieText",
+            "nikeShoesBlackText",
+            "vNeckTshirtText",
+            "winterClothesText",
+            "activeMessage",
+            "activeMessage2",
+            "activeMessage3",
+            "activeMessage4",
+            "activeMessage5",
+            "activeMessage6",
+            "activeMessage7",
+            "activeMessage8",
+            "imageUrl",
+            "imageUrl2",
+            "imageUrl3",
+            "imageUrl4",
+            "emptyMessage",
+            "emptyMessage2"
+          ]
+        }
+      },
+      "125:1424": {
+        "name": "Saved Items",
+        "component": "SavedItems",
+        "designHash": "789a1715553a6bcabf2a5cce",
+        "viewPath": "apps/mobile/lib/design/screens/saved_items_view.dart",
+        "viewHash": "21eff7561be4e979aaa3ef9e",
+        "genHash": "77d1eab84853a37424ad8504",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/saved_items_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Saved Items",
+            "Regular Fit Slogan",
+            "$ 1,190",
+            "Regular Fit Black",
+            "Regular Fit Polo",
+            "Regular Fit V-Neck"
+          ],
+          "lists": [
+            {
+              "prop": "saveds",
+              "itemClass": "SavedItemsSavedItem",
+              "tapProp": "onSavedsTap",
+              "actionProp": "onSavedsAction",
+              "count": 6,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "/images/saveditems-image-fd4cfe.png",
+                    "/images/saveditems-image-c645d0.png",
+                    "/images/saveditems-image-f38fbf.png",
+                    "/images/saveditems-image-2f9edf.png",
+                    "/images/saveditems-image-fe91a8.png",
+                    "/images/saveditems-image-9d9260.png"
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck",
+                    "Regular Fit Slogan",
+                    "Regular Fit Slogan"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,190",
+                    "$ 1,190",
+                    "$ 1,190",
+                    "$ 1,190",
+                    "$ 1,190"
+                  ]
+                }
+              ],
+              "actions": [
+                "heart"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "SavedItemsHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "messages": [
+            "searchText",
+            "savedItemsText",
+            "savedsHearts"
+          ]
+        }
+      },
+      "142:2694": {
+        "name": "Saved Items- Empty",
+        "component": "SavedItemsEmpty",
+        "designHash": "eb8b7a6ff94396fc13dceb5e",
+        "viewPath": "apps/mobile/lib/design/screens/saved_items_empty_view.dart",
+        "viewHash": "20bf4cf1d0c4f9a578235664",
+        "genHash": "194c5e9f0d2401a8a9f7946a",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/saved_items_empty_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Saved Items",
+            "No Saved Items!",
+            "You don’t have any saved items. Go to home and add some."
+          ],
+          "lists": [
+            {
+              "prop": "homes",
+              "itemClass": "SavedItemsEmptyHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "messages": [
+            "searchText",
+            "savedItemsText",
+            "noSavedItemsText",
+            "youDonTText"
+          ]
+        }
+      },
+      "120:684": {
+        "name": "Homepage",
+        "component": "Homepage",
+        "designHash": "19c0efb94cfdcd264b0f1329",
+        "viewPath": "apps/mobile/lib/design/screens/homepage_view.dart",
+        "viewHash": "5a700baf69bad82c763ed15c",
+        "genHash": "d986e98b1b9d31d4d36e7c8a",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/homepage_screen.dart",
+          "actions": [
+            {
+              "prop": "onSearch",
+              "label": "search"
+            },
+            {
+              "prop": "onCart",
+              "label": "Cart"
+            },
+            {
+              "prop": "onAccount",
+              "label": "Account"
+            },
+            {
+              "prop": "onDiscover",
+              "label": "Discover"
+            },
+            {
+              "prop": "onAll",
+              "label": "All"
+            },
+            {
+              "prop": "onTshirts",
+              "label": "Tshirts"
+            },
+            {
+              "prop": "onJeans",
+              "label": "Jeans"
+            },
+            {
+              "prop": "onShoes",
+              "label": "Shoes"
+            },
+            {
+              "prop": "onHoodie",
+              "label": "Hoodie"
+            },
+            {
+              "prop": "onButton24",
+              "label": "button 24"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange"
+          ],
+          "texts": [
+            "Regular Fit Black",
+            "$ 1,690",
+            "Regular Fit V-Neck",
+            "$ 1,290",
+            "Home",
+            "Search",
+            "Saved",
+            "Cart",
+            "Account",
+            "Discover",
+            "Search for clothes...",
+            "All",
+            "Tshirts",
+            "Jeans",
+            "Shoes",
+            "Hoodie",
+            "Regular Fit Slogan",
+            "$ 1,190",
+            "Regular Fit Polo",
+            "$ 1,100 -52%"
+          ],
+          "lists": [
+            {
+              "prop": "homepages",
+              "itemClass": "HomepageHomepageItem",
+              "tapProp": "onHomepagesTap",
+              "actionProp": "onHomepagesAction",
+              "count": 6,
+              "fields": [
+                {
+                  "key": "image",
+                  "kind": "image",
+                  "samples": [
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    ""
+                  ]
+                },
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Regular Fit Slogan",
+                    "Regular Fit Polo",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck",
+                    "Regular Fit Black",
+                    "Regular Fit V-Neck"
+                  ]
+                },
+                {
+                  "key": "price",
+                  "kind": "text",
+                  "samples": [
+                    "$ 1,190",
+                    "$ 1,100 -52%",
+                    "$ 1,690",
+                    "$ 1,290",
+                    "$ 1,690",
+                    "$ 1,290"
+                  ]
+                }
+              ],
+              "actions": [
+                "heart"
+              ]
+            },
+            {
+              "prop": "homes",
+              "itemClass": "HomepageHomeItem",
+              "tapProp": "onHomesTap",
+              "actionProp": "onHomesAction",
+              "count": 2,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "Home",
+                    "Saved"
+                  ]
+                }
+              ],
+              "actions": [
+                "home"
+              ]
+            }
+          ],
+          "messages": [
+            "selectedChip",
+            "onChipSelect",
+            "searchText",
+            "homepagesHearts"
+          ]
+        }
+      },
+      "1:148": {
+        "name": "Product Details",
+        "component": "ProductDetails",
+        "designHash": "0a7c8bb26028533672238c7e",
+        "viewPath": "apps/mobile/lib/design/screens/product_details_view.dart",
+        "viewHash": "dbb82ffb61ef1515b085fcbc",
+        "genHash": "d0db6e3f96e50405623f7b10",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/product_details_screen.dart",
+          "actions": [
+            {
+              "prop": "onHeart",
+              "label": "heart"
+            },
+            {
+              "prop": "onV40545Reviews",
+              "label": "4.0/5 (45 reviews)"
+            },
+            {
+              "prop": "onAddToCart",
+              "label": "Add to Cart"
+            },
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Choose size",
+            "S",
+            "M",
+            "L",
+            "REGULAR FIT COLOR BLOCK",
+            "REGULAR FIT V-NECK",
+            "PKR 1,690",
+            "PKR 1,290",
+            "Regular Fit Slogan",
+            "4.0/5 (45 reviews)",
+            "The name says it all, the right size slightly snugs the body leaving enough room for comfort in the sleeves and waist.",
+            "Price",
+            "$ 1,190",
+            "Add to Cart",
+            "Details"
+          ],
+          "lists": [
+            {
+              "prop": "smalls",
+              "itemClass": "ProductDetailsSmallItem",
+              "tapProp": "onSmallsTap",
+              "actionProp": "onSmallsAction",
+              "count": 3,
+              "fields": [
+                {
+                  "key": "title",
+                  "kind": "text",
+                  "samples": [
+                    "S",
+                    "M",
+                    "L"
+                  ]
+                }
+              ],
+              "actions": []
+            }
+          ],
+          "messages": [
+            "chooseSizeText",
+            "rEGULARFITCOLORText",
+            "rEGULARFITVText",
+            "pKR1690Text",
+            "pKR1290Text",
+            "imageUrl",
+            "regularFitSloganText",
+            "descriptionText",
+            "priceText",
+            "priceText2",
+            "detailsText"
+          ]
+        }
+      },
+      "142:2832": {
+        "name": "Reviews",
+        "component": "Reviews",
+        "designHash": "9f4a46df8bed31730d8e960c",
+        "viewPath": "apps/mobile/lib/design/screens/reviews_view.dart",
+        "viewHash": "2d56e9beb7913bff8563d5f0",
+        "genHash": "7a83a988eb99b4224aeb640b",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/reviews_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onBell",
+              "label": "bell"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Reviews",
+            "4.0",
+            "1034 Ratings",
+            "45 Reviews",
+            "Most Relevant",
+            "The item is very good, my son likes it very much and plays every day.",
+            "Wade Warren • 6 days ago",
+            "The seller is very fast in sending packet, I just bought it and the item arrived in just 1 day!",
+            "Guy Hawkins • 1 week ago",
+            "I just bought it and the stuff is really good! I highly recommend it!",
+            "Robert Fox • 2 weeks ago"
+          ],
+          "messages": [
+            "reviewsText",
+            "ratingText",
+            "countText",
+            "countText2",
+            "mostRelevantText",
+            "descriptionText",
+            "descriptionText2",
+            "descriptionText3"
+          ]
+        }
+      },
+      "136:1828": {
+        "name": "Login",
+        "component": "Login",
+        "designHash": "37881e9ce001e258a9b21efb",
+        "viewPath": "apps/mobile/lib/design/screens/login_view.dart",
+        "viewHash": "72e38cd70e824bc44430ee3b",
+        "genHash": "6222eba812af7ac77326e769",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/login_screen.dart",
+          "actions": [
+            {
+              "prop": "onResetYourPassword",
+              "label": "Reset your password",
+              "nav": "ForgotPassword"
+            },
+            {
+              "prop": "onLogin",
+              "label": "Login"
+            },
+            {
+              "prop": "onLoginWithGoogle",
+              "label": "Login with Google"
+            },
+            {
+              "prop": "onLoginWithFacebook",
+              "label": "Login with Facebook"
+            },
+            {
+              "prop": "onJoin",
+              "label": "Join",
+              "nav": "SignUp"
+            }
+          ],
+          "inputs": [
+            "emailController",
+            "onEmailChange",
+            "passwordController",
+            "onPasswordChange"
+          ],
+          "texts": [
+            "Login to your account",
+            "It’s great to see you again.",
+            "Email",
+            "Enter your email address",
+            "Password",
+            "Enter your password",
+            "Forgot your password? Reset your password",
+            "Login",
+            "Or",
+            "Login with Google",
+            "Login with Facebook",
+            "Don’t have an account? Join",
+            "cody.fisher45@example",
+            "Please enter valid email address",
+            "56772809hjs",
+            "cody.fisher45@example.com"
+          ],
+          "states": [
+            "error",
+            "success"
+          ],
+          "messages": [
+            "emailError"
+          ]
+        }
+      },
+      "1:27": {
+        "name": "Onboarding",
+        "component": "Onboarding",
+        "designHash": "d9e104a18f8b7ccdb23a35a6",
+        "viewPath": "apps/mobile/lib/design/screens/onboarding_view.dart",
+        "viewHash": "7d5b05670c82d6707a3bb647",
+        "genHash": "6566cce96b8f7ad72ff8291b",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/onboarding_screen.dart",
+          "actions": [
+            {
+              "prop": "onGetStarted",
+              "label": "Get Started",
+              "nav": "SignUp"
+            }
+          ],
+          "inputs": [],
+          "texts": [
+            "Define yourself in your unique way.",
+            "Get Started"
+          ]
+        }
+      },
+      "1:39": {
+        "name": "Sign Up",
+        "component": "SignUp",
+        "designHash": "b43e0c606ec3256300f2905d",
+        "viewPath": "apps/mobile/lib/design/screens/sign_up_view.dart",
+        "viewHash": "bada48629437b94b471669fc",
+        "genHash": "199804726eecdee88ef34085",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/sign_up_screen.dart",
+          "actions": [
+            {
+              "prop": "onTerms",
+              "label": "Terms"
+            },
+            {
+              "prop": "onPrivacyPolicy",
+              "label": "Privacy Policy"
+            },
+            {
+              "prop": "onCookieUse",
+              "label": "Cookie Use"
+            },
+            {
+              "prop": "onCreateAnAccount",
+              "label": "Create an Account"
+            },
+            {
+              "prop": "onSignUpWithGoogle",
+              "label": "Sign Up with Google"
+            },
+            {
+              "prop": "onSignUpWithFacebook",
+              "label": "Sign Up with Facebook"
+            },
+            {
+              "prop": "onLogIn",
+              "label": "Log In",
+              "nav": "Login"
+            }
+          ],
+          "inputs": [
+            "fieldController",
+            "onFieldChange",
+            "emailController",
+            "onEmailChange",
+            "passwordController",
+            "onPasswordChange"
+          ],
+          "texts": [
+            "Create an account",
+            "Let’s create your account.",
+            "Full Name",
+            "Enter your full name",
+            "Email",
+            "Enter your email address",
+            "Password",
+            "Enter your password",
+            "By signing up you agree to our Terms, Privacy Policy, and Cookie Use",
+            "Create an Account",
+            "Or",
+            "Sign Up with Google",
+            "Sign Up with Facebook",
+            "Already have an account? Log In",
+            "Cody Fisher",
+            "cody.fisher45@example",
+            "Please enter valid email address",
+            "56772809hjs",
+            "cody.fisher45@example.com"
+          ],
+          "states": [
+            "error",
+            "success"
+          ],
+          "messages": [
+            "emailError"
+          ]
+        }
+      },
+      "136:1469": {
+        "name": "Splash",
+        "component": "Splash",
+        "designHash": "9f5cc59eeee628628c86258c",
+        "viewPath": "apps/mobile/lib/design/screens/splash_view.dart",
+        "viewHash": "c1bfb47d94387f3cd203fd0c",
+        "genHash": "39b7b1cd4417cd98d36b1a8b",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/splash_screen.dart",
+          "actions": [],
+          "inputs": [],
+          "texts": []
+        }
+      },
+      "136:2565": {
+        "name": "Forgot Password",
+        "component": "ForgotPassword",
+        "designHash": "a25b3c60a71b4c3e8cf500fc",
+        "viewPath": "apps/mobile/lib/design/screens/forgot_password_view.dart",
+        "viewHash": "03eda90c663d17497766f3c3",
+        "genHash": "b5be6c8640add26ed01c0965",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/forgot_password_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onSendCode",
+              "label": "Send Code",
+              "nav": "VerificationCode"
+            }
+          ],
+          "inputs": [
+            "emailController",
+            "onEmailChange"
+          ],
+          "texts": [
+            "Forgot password",
+            "Enter your email for the verification process. We will send 4 digits code to your email.",
+            "Email",
+            "cody.fisher45@example.com",
+            "Send Code"
+          ]
+        }
+      },
+      "136:2754": {
+        "name": "Verification Code",
+        "component": "VerificationCode",
+        "designHash": "07c50b40682b42409d4572bf",
+        "viewPath": "apps/mobile/lib/design/screens/verification_code_view.dart",
+        "viewHash": "cd2ccf56a9dc22d9b4233443",
+        "genHash": "4ee04284dfe932da68689f04",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/verification_code_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onContinueValue",
+              "label": "Continue",
+              "nav": "ResetPassword"
+            },
+            {
+              "prop": "onResendCode",
+              "label": "Resend code"
+            }
+          ],
+          "inputs": [
+            "digitController",
+            "onDigitChange",
+            "digitController2",
+            "onDigitChange2",
+            "digitController3",
+            "onDigitChange3",
+            "digitController4",
+            "onDigitChange4"
+          ],
+          "texts": [
+            "Enter 4 Digit Code",
+            "Enter 4 digit code that your receive on your email (cody.fisher45@example.com).",
+            "Continue",
+            "Email not received? Resend code"
+          ]
+        }
+      },
+      "136:2923": {
+        "name": "Reset Password",
+        "component": "ResetPassword",
+        "designHash": "f0267ffbfae8d9db5d3e89f3",
+        "viewPath": "apps/mobile/lib/design/screens/reset_password_view.dart",
+        "viewHash": "fdbb8828f3efcb3abe244945",
+        "genHash": "ba8b7a7613c31f22f19d4280",
+        "brief": {
+          "logicPath": "apps/mobile/lib/screens/reset_password_screen.dart",
+          "actions": [
+            {
+              "prop": "onBack",
+              "label": "back",
+              "nav": "back"
+            },
+            {
+              "prop": "onContinueValue",
+              "label": "Continue"
+            },
+            {
+              "prop": "onLogin",
+              "label": "Login",
+              "nav": "Login",
+              "state": "success"
+            }
+          ],
+          "inputs": [
+            "passwordController",
+            "onPasswordChange",
+            "passwordController2",
+            "onPasswordChange2"
+          ],
+          "texts": [
+            "Reset Password",
+            "Set the new password for your account so you can login and access all the features.",
+            "Password",
+            "**********",
+            "Continue",
+            "Password Changed!",
+            "Your can now use your new password to login to your account.",
+            "Login"
+          ],
+          "states": [
+            "success"
+          ],
+          "messages": [
+            "successMessage",
+            "successMessage2",
+            "successMessage3"
+          ]
+        }
+      }
+    },
+    "firstScreen": "136:1469"
+  },
+  "at": "2026-11-06T15:22:25.009Z"
+}

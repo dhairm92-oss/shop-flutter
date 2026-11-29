@@ -1,0 +1,42 @@
+{
+  "txId": "tx_mveahtm9c042d5cd",
+  "taskId": "TSK-008",
+  "status": "rolled_back",
+  "startedAt": "2026-10-18T20:40:16.690Z",
+  "finishedAt": "2026-10-18T20:45:57.184Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/admin/src/core/themeContext.jsx",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a0924cd3d6ff8b9f081470b24da85f8e839d3b606b3045cafc14fdca41a96916"
+    },
+    {
+      "path": "apps/admin/src/core/api.js",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "48d4678c68e9c71245eca40a411921157fa7b18bb6ddc592e1fc94c082d8c4b2"
+    },
+    {
+      "path": "apps/admin/src/App.jsx",
+      "op": "modify",
+      "beforeSha256": "30634247f3ea91dcf43d0c335db55f5e8303ce76e36104fe3a4a057d3a99af94",
+      "afterSha256": "df533a6bd81ae3b7e13a74ebdd4aae01ca1b0187feb11e85d19cb98655dc7110"
+    },
+    {
+      "path": "apps/admin/src/components/AdminLayout.jsx",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "e52083ebff4a90ad17f9477e5f9a430559f967a9ad623fe408dd7845946ca64e"
+    },
+    {
+      "path": "apps/admin/src/pages/LoginPage.jsx",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "bbede633e72189e659d3b3d9a7ee28c143a75fe0764f4c8d08a7467899030936"
+    }
+  ]
+}

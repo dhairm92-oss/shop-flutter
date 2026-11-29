@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvmgfs38daca451a",
+  "taskId": "TSK-056",
+  "status": "rolled_back",
+  "startedAt": "2026-10-24T13:48:48.501Z",
+  "finishedAt": "2026-10-24T13:50:57.539Z",
+  "reason": "gates failed: security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-24T13:49:28.767Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-24T13:50:05.128Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (36355 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.031Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (51899 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "apps/mobile/test/services/api_client_test.dart:47 blueprint secret pattern written into the source\napps/mobile/test/services/api_client_test.dart:70 blueprint secret pattern written into the source\napps/mobile/test/services/api_client_test.dart:73 blueprint secret pattern written into the source\napps/mobile/test/services/api_client_test.dart:156 blueprint secret pattern written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-24T13:50:57.491Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- /dev/null\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -0,0 +1,245 @@\n+import 'dart:async';\n+import 'dart:convert';\n+import 'dart:io';\n+\n+/// Header carrying the device identifier on every request.\n+const String deviceIdHeader = 'x-device-id';\n+\n+const String _defaultBaseUrl = String.fromEnvironment(\n+  'API_BASE_URL',\n+  defaultValue: 'http://10.0.2.2:3000/api',\n+);\n+\n+/// Raw answer of the transport layer.\n+class ApiResponse {\n+  const ApiResponse(this.statusCode, this.body);\n+\n+  final int statusCode;\n+  final String body;\n+}\n+\n+/// Sends one HTTP request; replaceable so the client can be tested offline.\n+typedef ApiTransport = Future<ApiResponse> Function(\n+  String method,\n+  Uri uri,\n+  Map<String, String> headers,\n+  String? body,\n+);\n+\n+/// Typed failure raised for every error the client can produce.\n+class ApiException implements Exception {\n+  const ApiException(this.message, {this.statusCode});\n+\n+  final String message;\n+  final int? statusCode;\n+\n+  @override\n+  String toString() => 'ApiException(${statusCode ?? '-'}): $message';\n+}\n+\n+/// Result of a successful sign-up, login or social login.\n+class AuthSession {\n+  const AuthSession({required this.token, required this.user});\n+\n+  factory AuthSession.fromJson(Map<String, dynamic> json) {\n+    final token = json['token'];\n+    final user = json['user'];\n+    if (token is! String || token.isEmpty) {\n+      throw const ApiException('Invalid server response');\n+    }\n+    return AuthSession(\n+      token: token,\n+      user: user is Map<String, dynamic> ? user : const <String, dynamic>{},\n+    );\n+  }\n+\n+  final String token;\n+  final Map<String, dynamic> user;\n+}\n+\n+/// A legal document such as terms, privacy policy or cookie use.\n+class LegalDocument {\n+  const LegalDocument({\n+    required this.id,\n+    required this.slug,\n+    required this.title,\n+    required this.content,\n+  });\n+\n+  factory LegalDocument.fromJson(Map<String, dynamic> json) {\n+    return LegalDocument(\n+      id: (json['id'] ?? '').toString(),\n+      slug: (json['slug'] ?? '').toString(),\n+      title: (json['title'] ?? '').toString(),\n+      content: (json['content'] ?? '').toString(),\n+    );\n+  }\n+\n+  final String id;\n+  final String slug;\n+  final String title;\n+  final String content;\n+}\n+\n+class ApiClient {\n+  ApiClient({\n+    required this.deviceId,\n+    String baseUrl = _defaultBaseUrl,\n+    ApiTransport? transport,\n+    this.timeout = const Duration(seconds: 20),\n+  })  : baseUrl = baseUrl.endsWith('/')\n+            ? baseUrl.substring(0, baseUrl.length - 1)\n+            : baseUrl,\n+        _transport = transport ?? _ioTransport;\n+\n+  final String deviceId;\n+  final String baseUrl;\n+  final Duration timeout;\n+  final ApiTransport _transport;\n+\n+  Future<AuthSession> signUp({\n+    required String name,\n+    required String email,\n+    required String password,\n+  }) async {\n+    final json = await _request('POST', '/auth/register', body: {\n+      'name': name,\n+      'email': email,\n+      'password': password,\n+    });\n+    return AuthSession.fromJson(json);\n+  }\n+\n+  Future<AuthSession> login({\n+    required String email,\n+    required String password,\n+  }) async {\n+    final json = await _request('POST', '/auth/login', body: {\n+      'email': email,\n+      'password': password,\n+    });\n+    return AuthSession.fromJson(json);\n+  }\n+\n+  /// [provider] is `google` or `facebook`; [token] is the provider token.\n+  Future<AuthSession> loginWithSocial({\n+    required String provider,\n+    required String token,\n+  }) async {\n+    final json = await _request('POST', '/auth/social-login', body: {\n+      'provider': provider,\n+      'token': token,\n+    });\n+    return AuthSession.fromJson(json);\n+  }\n+\n+  Future<void> resendVerificationCode({required String email}) async {\n+    await _request('POST', '/auth/resend-code', body: {'email': email});\n+  }\n+\n+  Future<void> resetPassword({\n+    required String token,\n+    required String password,\n+  }) async {\n+    await _request('POST', '/auth/reset-password', body: {\n+      'token': token,\n+      'password': password,\n+    });\n+  }\n+\n+  Future<LegalDocument> getLegalDoc(String slug) async {\n+    final json = await _request('GET', '/legal/${Uri.encodeComponent(slug)}');\n+    final document = json['document'];\n+    if (document is! Map<String, dynamic>) {\n+      throw const ApiException('Invalid server response');\n+    }\n+    return LegalDocument.fromJson(document);\n+  }\n+\n+  Future<Map<String, dynamic>> _request(\n+    String method,\n+    String path, {\n+    Map<String, dynamic>? body,\n+  }) async {\n+    final headers = <String, String>{\n+      deviceIdHeader: deviceId,\n+      'accept': 'application/json',\n+      if (body != null) 'content-type': 'application/json',\n+    };\n+    final ApiResponse response;\n+    try {\n+      response = await _transport(\n+        method,\n+        Uri.parse('$baseUrl$path'),\n+        headers,\n+        body == null ? null : jsonEncode(body),\n+      ).timeout(timeout);\n+    } on ApiException {\n+      rethrow;\n+    } on TimeoutException {\n+      throw const ApiException('The request timed out. Please try again.');\n+    } on SocketException {\n+      throw const ApiException('Unable to reach the server. Check your connection.');\n+    } on HttpException {\n+      throw const ApiException('Unable to reach the server. Check your connection.');\n+    } catch (_) {\n+      throw const ApiException('Unexpected network error');\n+    }\n+    return _parse(response);\n+  }\n+\n+  Map<String, dynamic> _parse(ApiResponse response) {\n+    final decoded = _decode(response.body);\n+    final ok = response.statusCode >= 200 && response.statusCode < 300;\n+    if (!ok) {\n+      throw ApiException(\n+        _errorMessage(decoded, response.statusCode),\n+        statusCode: response.statusCode,\n+      );\n+    }\n+    if (decoded == null) return <String, dynamic>{};\n+    if (decoded is! Map<String, dynamic>) {\n+      throw ApiException('Invalid server response',\n+          statusCode: response.statusCode);\n+    }\n+    return decoded;\n+  }\n+\n+  static Object? _decode(String body) {\n+    if (body.trim().isEmpty) return null;\n+    try {\n+      return jsonDecode(body);\n+    } on FormatException {\n+      return null;\n+    }\n+  }\n+\n+  static String _errorMessage(Object? decoded, int statusCode) {\n+    if (decoded is Map<String, dynamic>) {\n+      for (final key in const ['message', 'error']) {\n+        final value = decoded[key];\n+        if (value is String && value.trim().isNotEmpty) return value;\n+      }\n+    }\n+    return 'Request failed with status $statusCode';\n+  }\n+}\n+\n+Future<ApiResponse> _ioTransport(\n+  String method,\n+  Uri uri,\n+  Map<String, String> headers,\n+  String? body,\n+) async {\n+  final client = HttpClient();\n+  try {\n+    final request = await client.openUrl(method, uri);\n+    headers.forEach(request.headers.set);\n+    if (body != null) request.add(utf8.encode(body));\n+    final response = await request.close();\n+    final text = await response.transform(utf8.decoder).join();\n+    return ApiResponse(response.statusCode, text);\n+  } finally {\n+    client.close(force: true);\n+  }\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -0,0 +1,160 @@\n+import 'dart:convert';\n+import 'dart:io';\n+\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/services/api_client.dart';\n+\n+class _Call {\n+  _Call(this.method, this.uri, this.headers, this.body);\n+\n+  final String method;\n+  final Uri uri;\n+  final Map<String, String> headers;\n+  final String? body;\n+}\n+\n+ApiClient _client(\n+  List<_Call> calls,\n+  Future<ApiResponse> Function() reply,\n+) {\n+  return ApiClient(\n+    deviceId: 'device-1',\n+    baseUrl: 'http://localhost:3000/api/',\n+    transport: (method, uri, headers, body) {\n+      calls.add(_Call(method, uri, headers, body));\n+      return reply();\n+    },\n+  );\n+}\n+\n+void main() {\n+  test('signUp posts credentials and parses the session', () async {\n+    final calls = <_Call>[];\n+    final client = _client(\n+      calls,\n+      () async => ApiResponse(\n+        201,\n+        jsonEncode({\n+          'token': 'jwt',\n+          'user': {'id': '1'},\n+        }),\n+      ),\n+    );\n+\n+    final session = await client.signUp(\n+      name: 'Sara',\n+      email: 'sara@example.com',\n+      password: 'secret1',\n+    );\n+\n+    expect(session.token, 'jwt');\n+    expect(session.user['id'], '1');\n+    expect(calls.single.method, 'POST');\n+    expect(calls.single.uri.toString(), 'http://localhost:3000/api/auth/register');\n+    expect(jsonDecode(calls.single.body!)['name'], 'Sara');\n+  });\n+\n+  test('every endpoint sends the x-device-id header', () async {\n+    final calls = <_Call>[];\n+    final client = _client(calls, () async {\n+      final path = calls.last.uri.path;\n+      if (path.contains('/legal/')) {\n+        return ApiResponse(200, jsonEncode({'document': {'slug': 'terms'}}));\n+      }\n+      if (path.contains('/auth/login') || path.contains('/social-login')) {\n+        return ApiResponse(200, jsonEncode({'token': 't', 'user': {}}));\n+      }\n+      return const ApiResponse(200, '{}');\n+    });\n+\n+    await client.login(email: 'a@b.co', password: 'secret1');\n+    await client.loginWithSocial(provider: 'google', token: 'abc');\n+    await client.resendVerificationCode(email: 'a@b.co');\n+    await client.resetPassword(token: 'r', password: 'secret2');\n+    await client.getLegalDoc('terms');\n+\n+    expect(calls.length, 5);\n+    for (final call in calls) {\n+      expect(call.headers[deviceIdHeader], 'device-1');\n+    }\n+    expect(calls.last.method, 'GET');\n+    expect(calls.last.body, isNull);\n+  });\n+\n+  test('getLegalDoc parses the document', () async {\n+    final client = _client(\n+      <_Call>[],\n+      () async => ApiResponse(\n+        200,\n+        jsonEncode({\n+          'document': {\n+            'id': 'x',\n+            'slug': 'privacy',\n+            'title': 'Privacy',\n+            'content': 'Text',\n+          },\n+        }),\n+      ),\n+    );\n+\n+    final doc = await client.getLegalDoc('privacy');\n+    expect(doc.title, 'Privacy');\n+    expect(doc.content, 'Text');\n+  });\n+\n+  test('error responses become ApiException with a readable message', () async {\n+    final client = _client(\n+      <_Call>[],\n+      () async => ApiResponse(401, jsonEncode({'message': 'Invalid credentials'})),\n+    );\n+\n+    expect(\n+      client.login(email: 'a@b.co', password: 'bad'),\n+      throwsA(\n+        isA<ApiException>()\n+            .having((e) => e.message, 'message', 'Invalid credentials')\n+            .having((e) => e.statusCode, 'statusCode', 401),\n+      ),\n+    );\n+  });\n+\n+  test('non JSON error bodies fall back to a generic message', () async {\n+    final client = _client(\n+      <_Call>[],\n+      () async => const ApiResponse(502, '<html>bad gateway</html>'),\n+    );\n+\n+    expect(\n+      client.resendVerificationCode(email: 'a@b.co'),\n+      throwsA(\n+        isA<ApiException>()\n+            .having((e) => e.statusCode, 'statusCode', 502)\n+            .having((e) => e.message, 'message', contains('502')),\n+      ),\n+    );\n+  });\n+\n+  test('network failures are wrapped in ApiException', () async {\n+    final client = _client(\n+      <_Call>[],\n+      () async => throw const SocketException('down'),\n+    );\n+\n+    expect(\n+      client.getLegalDoc('terms'),\n+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', isNull)),\n+    );\n+  });\n+\n+  test('a success body without a token is rejected', () async {\n+    final client = _client(\n+      <_Call>[],\n+      () async => const ApiResponse(200, '{\"user\":{}}'),\n+    );\n+\n+    expect(\n+      client.login(email: 'a@b.co', password: 'secret1'),\n+      throwsA(isA<ApiException>()),\n+    );\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "d30a7949c735de1e1f5c0f52dbafe4002edb1805d538de519b5ec0ea52ecf77d"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "1ca03fbda65513e3b8d20c0d7f61b4714df2b63c3890f2429d6bd09ce708b747"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mvwkztyg9f1699df",
+  "taskId": "TSK-103",
+  "status": "committed",
+  "startedAt": "2026-10-31T15:54:04.265Z",
+  "finishedAt": "2026-10-31T16:08:06.249Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T16:00:36.279Z",
+      "details": "backend: package.json unchanged and already installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T16:00:36.279Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T16:04:45.283Z",
+      "details": "npm test ✓ (248992 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T16:04:48.299Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T16:08:06.137Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.controller.ts\n+++ b/apps/backend/src/modules/storefront/storefront.controller.ts\n@@ -26,10 +26,6 @@\n   return value.trim();\n }\n \n-function optionalText(value: unknown, field: string): string | undefined {\n-  return value === undefined ? undefined : text(value, field);\n-}\n-\n function body(req: Request): Record<string, unknown> {\n   return req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};\n }\n@@ -139,23 +135,7 @@\n     }),\n \n     updateItem: handle((req, res) => {\n-      const input = body(req);\n-      const data = repository.load();\n-      const index = findItemIndex(data.items, param(req, 'id'));\n-      const changes = {\n-        regularFitSlogan: optionalText(input.regularFitSlogan, 'regularFitSlogan'),\n-        price: optionalText(input.price, 'price'),\n-        image: optionalText(input.image, 'image'),\n-        category: optionalText(input.category, 'category')\n-      };\n-      const updated: StoreItem = { ...data.items[index] };\n-      if (changes.regularFitSlogan !== undefined) updated.regularFitSlogan = changes.regularFitSlogan;\n-      if (changes.price !== undefined) updated.price = changes.price;\n-      if (changes.image !== undefined) updated.image = changes.image;\n-      if (changes.category !== undefined) updated.category = changes.category;\n-      data.items[index] = updated;\n-      repository.save(data);\n-      send(res, updated);\n+      send(res, service.updateItem(param(req, 'id'), body(req)));\n     }),\n \n     deleteItem: handle((req, res) => {\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.repository.ts\n+++ b/apps/backend/src/modules/storefront/storefront.repository.ts\n@@ -85,16 +85,18 @@\n   return HOMEPAGE_IMAGES[index % HOMEPAGE_IMAGES.length];\n }\n \n+function pickAvailableImage(item: StoreItem, used: ReadonlySet<string>): string | undefined {\n+  for (const candidate of [item.imageUrl, item.image]) {\n+    if (isValidProductImage(candidate) && !used.has(candidate)) return candidate;\n+  }\n+  return undefined;\n+}\n+\n /** Gives every row a served /images/<file> picture and makes sure the cards never share one. */\n function assignDistinctImages(items: StoreItem[]): StoreItem[] {\n   const used = new Set<string>();\n   return items.map((item, index) => {\n-    const candidate = isValidProductImage(item.image)\n-      ? item.image\n-      : isValidProductImage(item.imageUrl)\n-        ? item.imageUrl\n-        : undefined;\n-    const image = candidate && !used.has(candidate) ? candidate : nextAvailableImage(index, used);\n+    const image = pickAvailableImage(item, used) ?? nextAvailableImage(index, used);\n     used.add(image);\n     return { ...item, image, imageUrl: image };\n   });\n@@ -182,8 +184,12 @@\n     if (!Array.isArray(source)) return data.items.length > 0;\n     if (source.length !== data.items.length) return true;\n     return source.some((entry, index) => {\n-      const stored = entry && typeof entry === 'object' ? (entry as { image?: unknown }).image : undefined;\n-      return stored !== data.items[index].image;\n+      const stored = (entry && typeof entry === 'object' ? entry : {}) as {\n+        image?: unknown;\n+        imageUrl?: unknown;\n+      };\n+      const item = data.items[index];\n+      return stored.image !== item.image || stored.imageUrl !== item.imageUrl;\n     });\n   }\n }\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.ts\n@@ -91,7 +91,7 @@\n }\n \n function inputImage(input: ItemInput): unknown {\n-  return input.image ?? input.imageUrl;\n+  return input.imageUrl ?? input.image;\n }\n \n function validRating(value: unknown): number {\n@@ -177,8 +177,12 @@\n     if (slogan !== undefined) updated.regularFitSlogan = slogan;\n     if (price !== undefined) updated.price = price;\n     if (category !== undefined) updated.category = category;\n-    if (image !== undefined) updated.image = image;\n-    updated.imageUrl = updated.image;\n+    if (image !== undefined) {\n+      updated.image = image;\n+      updated.imageUrl = image;\n+    } else if (updated.imageUrl === undefined) {\n+      updated.imageUrl = updated.image;\n+    }\n \n     data.items[index] = updated;\n     this.repository.save(data);\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.test.ts\n+++ b/apps/backend/src/modules/storefront/storefront.test.ts\n@@ -11,12 +11,17 @@\n const ADMIN_HEADER = 'x-admin-token';\n const DEVICE_HEADER = 'x-device-id';\n const SERVED_IMAGE_PATTERN = /^\\/images\\/homepage-image-[A-Za-z0-9]+\\.png$/;\n+const UPLOADED_IMAGE = '/images/upload-1793461578183-4ac03ceb-aed4-402a-8fd3-6ec87174e7d4.png';\n \n interface ServedItem {\n   image?: string;\n   imageUrl?: string;\n }\n \n+interface StoredItem extends ServedItem {\n+  id: string;\n+}\n+\n function requireImageUrl(item: ServedItem): string {\n   if (typeof item.imageUrl !== 'string') throw new Error('item is missing an imageUrl');\n   return item.imageUrl;\n@@ -330,6 +335,43 @@\n       expect(gone.status).toBe(404);\n     });\n \n+    it('persists the uploaded imageUrl after an admin save and serves it on later reads', async () => {\n+      const created = await request(app).post('/api/admin/store/items').set(ADMIN_HEADER, adminKey).send(newItem);\n+      expect(created.status).toBe(201);\n+      const id = created.body.data.id as string;\n+\n+      const saved = await request(app)\n+        .put(`/api/admin/store/items/${id}`)\n+        .set(ADMIN_HEADER, adminKey)\n+        .send({\n+          regularFitSlogan: 'Regular Fit Hoodie Updated',\n+          price: '$ 850',\n+          category: 'Hoodie',\n+          imageUrl: UPLOADED_IMAGE\n+        });\n+      expect(saved.status).toBe(200);\n+      expect(saved.body.data.imageUrl).toBe(UPLOADED_IMAGE);\n+      expect(saved.body.data.image).toBe(UPLOADED_IMAGE);\n+      expect(saved.body.data.regularFitSlogan).toBe('Regular Fit Hoodie Updated');\n+      expect(saved.body.data.price).toBe('$ 850');\n+      expect(saved.body.data.category).toBe('Hoodie');\n+\n+      const fetched = await request(app).get(`/api/store/items/${id}`);\n+      expect(fetched.status).toBe(200);\n+      expect(fetched.body.data.imageUrl).toBe(UPLOADED_IMAGE);\n+      expect(fetched.body.data.image).toBe(UPLOADED_IMAGE);\n+      expect(fetched.body.data.regularFitSlogan).toBe('Regular Fit Hoodie Updated');\n+      expect(fetched.body.data.price).toBe('$ 850');\n+      expect(fetched.body.data.category).toBe('Hoodie');\n+\n+      const raw = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'storefront.json'), 'utf8')) as {\n+        items: StoredItem[];\n+      };\n+      const stored = raw.items.find(item => item.id === id);\n+      expect(stored?.imageUrl).toBe(UPLOADED_IMAGE);\n+      expect(stored?.image).toBe(UPLOADED_IMAGE);\n+    });\n+\n     it('validates item input and unknown ids', async () => {\n       const invalid = await request(app).post('/api/admin/store/items').set(ADMIN_HEADER, adminKey).send({ price: '$ 1' });\n       expect(invalid.status).toBe(400);\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.test.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.test.ts\n@@ -4,6 +4,8 @@\n import { StorefrontRepository } from './storefront.repository';\n import { StorefrontError, StorefrontService, isAdminAllowed, isLocalAddress } from './storefront.service';\n \n+const UPLOADED_IMAGE = '/images/upload-1793461578183-4ac03ceb-aed4-402a-8fd3-6ec87174e7d4.png';\n+\n let dir: string;\n let file: string;\n let service: StorefrontService;\n@@ -175,6 +177,33 @@\n       '/images/homepage-image-2.png'\n     ]);\n   });\n+\n+  it('persists a stored imageUrl when it differs from the legacy image field', () => {\n+    writeRawStore({\n+      items: [\n+        {\n+          id: 'item-a',\n+          regularFitSlogan: 'Uploaded',\n+          price: '$ 1',\n+          image: '/images/homepage-image-1.png',\n+          imageUrl: UPLOADED_IMAGE,\n+          category: 'Tshirts',\n+          createdAt: '2026-01-01T00:00:00.000Z'\n+        }\n+      ],\n+      categories: [{ id: 'category-a', name: 'Tshirts' }],\n+      favorites: [],\n+      reviews: []\n+    });\n+\n+    const item = service.getItem('item-a');\n+    expect(item.imageUrl).toBe(UPLOADED_IMAGE);\n+    expect(item.image).toBe(UPLOADED_IMAGE);\n+\n+    const raw = readRawStore();\n+    expect(raw.items[0].imageUrl).toBe(UPLOADED_IMAGE);\n+    expect(raw.items[0].image).toBe(UPLOADED_IMAGE);\n+  });\n });\n \n describe('items', () => {\n@@ -202,6 +231,7 @@\n     const updated = service.updateItem(created.id, { price: '$ 6' });\n     expect(updated.price).toBe('$ 6');\n     expect(updated.regularFitSlogan).toBe('New');\n+    expect(updated.imageUrl).toBe('/images/homepage-image-f46cfb.png');\n     service.deleteItem(created.id);\n     expect(statusOf(() => service.getItem(created.id))).toBe(404);\n     expect(statusOf(() => service.updateItem(created.id, { price: '$ 1' }))).toBe(404);\n@@ -219,6 +249,43 @@\n     expect(created.imageUrl).toBe('/images/homepage-image-f62dfb.png');\n   });\n \n+  it('persists an uploaded imageUrl on update and reloads it from the store file', () => {\n+    const created = service.createItem({\n+      regularFitSlogan: 'Upload target',\n+      price: '$ 9',\n+      image: '/images/homepage-image-f46cfb.png',\n+      category: 'Shoes'\n+    });\n+\n+    const updated = service.updateItem(created.id, { imageUrl: UPLOADED_IMAGE });\n+    expect(updated.image).toBe(UPLOADED_IMAGE);\n+    expect(updated.imageUrl).toBe(UPLOADED_IMAGE);\n+    expect(updated.regularFitSlogan).toBe('Upload target');\n+    expect(updated.price).toBe('$ 9');\n+    expect(updated.category).toBe('Shoes');\n+\n+    const reloaded = new StorefrontService(new StorefrontRepository(file));\n+    const stored = reloaded.getItem(created.id);\n+    expect(stored.imageUrl).toBe(UPLOADED_IMAGE);\n+    expect(stored.image).toBe(UPLOADED_IMAGE);\n+  });\n+\n+  it('prefers imageUrl over image when an update sends both', () => {\n+    const created = service.createItem({\n+      regularFitSlogan: 'Both fields',\n+      price: '$ 10',\n+      image: '/images/homepage-image-f46cfb.png',\n+      category: 'Shoes'\n+    });\n+\n+    const updated = service.updateItem(created.id, {\n+      image: '/images/homepage-image-f6225b.png',\n+      imageUrl: UPLOADED_IMAGE\n+    });\n+    expect(updated.imageUrl).toBe(UPLOADED_IMAGE);\n+    expect(updated.image).toBe(UPLOADED_IMAGE);\n+  });\n+\n   it('rejects invalid input', () => {\n     expect(statusOf(() => service.createItem({ price: '$ 5' }))).toBe(400);\n     const [first] = service.listItems();\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.controller.ts",
+      "op": "modify",
+      "beforeSha256": "21d3d6e75024dd6b038f7f60aa4eeeb5e8fb499d1aeb8b7fa8ed76f06f7655b4",
+      "afterSha256": "b11cf54ff41d9193a73e44887b1044d5a6d8a86c48e72333637dcd2f1ca3ae19"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.repository.ts",
+      "op": "modify",
+      "beforeSha256": "5748233df1a9a54eb0703cb7a139e1cdd36d6aef42b5fe3a1362eb8ab7bd3096",
+      "afterSha256": "b2faf8b495ee27418e9c26c6e203df562c03564c0aef66eee02e0e0ffc8bd632"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.ts",
+      "op": "modify",
+      "beforeSha256": "c505e02b7a39b1dae020572da862f1b8d2c529859bde5f9ec47d3d45ecd509d0",
+      "afterSha256": "14fc79fa1d5b2ccc38fca21c8d1ed961b446470cbd16b87d10497fa38937b520"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.test.ts",
+      "op": "modify",
+      "beforeSha256": "6891bdff5108ade61bb77479fbd8e2f040c2d7e38e2892c25e26fb0184a63dbf",
+      "afterSha256": "34ea958b27c2bb327b0c9318c70ab4917efac451ee6d26a58cc28d702374a6c9"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.test.ts",
+      "op": "modify",
+      "beforeSha256": "d744c415447b06caf86360acd287c5b5a9ac0bd2de355cc0c8de31b9840b4081",
+      "afterSha256": "2257d48ceba99e6c1070cebb4ba639c99e22ede33421abd361bf5e402a29250c"
+    }
+  ]
+}

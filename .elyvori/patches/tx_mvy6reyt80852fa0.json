@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvy6reyt80852fa0",
+  "taskId": "TSK-119",
+  "status": "committed",
+  "startedAt": "2026-11-01T18:51:09.319Z",
+  "finishedAt": "2026-11-01T18:53:39.658Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T18:52:23.294Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T18:52:23.294Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.341Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (61039 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T18:53:24.419Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T18:53:39.546Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -191,11 +191,12 @@\n   );\n }\n \n+/** Creates a size for an item: the backend route is POST /api/admin/store/sizes with the itemId in the body. */\n export function createStoreSize(itemId, payload, options = {}) {\n-  return storeRequest(`/api/admin/store/items/${encodeURIComponent(itemId)}/sizes`, {\n+  return storeRequest('/api/admin/store/sizes', {\n     ...options,\n     method: 'POST',\n-    body: payload\n+    body: { ...payload, itemId }\n   });\n }\n \n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -229,11 +229,11 @@\n       await deleteStoreSize('s1', { token: sizeAuth });\n       const calls = globalThis.fetch.mock.calls;\n       expect(calls.map(([url, init]) => [url, init.method])).toEqual([\n-        ['http://localhost:4000/api/admin/store/items/i1/sizes', 'POST'],\n+        ['http://localhost:4000/api/admin/store/sizes', 'POST'],\n         ['http://localhost:4000/api/admin/store/sizes/s1', 'PUT'],\n         ['http://localhost:4000/api/admin/store/sizes/s1', 'DELETE']\n       ]);\n-      expect(JSON.parse(calls[0][1].body)).toEqual({ title: 'XL' });\n+      expect(JSON.parse(calls[0][1].body)).toEqual({ title: 'XL', itemId: 'i1' });\n       expect(JSON.parse(calls[1][1].body)).toEqual({ title: 'XS', sortOrder: 0 });\n       expect(calls.every(([, init]) => init.headers['x-admin-token'] === sizeAuth)).toBe(true);\n     });\n===================================================================\n--- a/apps/admin/src/pages/StoreSizesPage.test.jsx\n+++ b/apps/admin/src/pages/StoreSizesPage.test.jsx\n@@ -83,8 +83,8 @@\n \n     await waitFor(() => expect(callsWith('POST')).toHaveLength(1));\n     const [url, options] = callsWith('POST')[0];\n-    expect(String(url)).toMatch(/\\/api\\/admin\\/store\\/items\\/i2\\/sizes$/);\n-    expect(JSON.parse(options.body)).toEqual({ title: 'XL' });\n+    expect(String(url)).toMatch(/\\/api\\/admin\\/store\\/sizes$/);\n+    expect(JSON.parse(options.body)).toEqual({ title: 'XL', itemId: 'i2' });\n     expect(options.headers['x-admin-token']).toBe('tok');\n     expect(await screen.findByText('تمت إضافة الحجم')).toBeTruthy();\n     expect(screen.queryByRole('dialog')).toBeNull();\n",
+  "files": [
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "8e5362029312334f4a9241ab3ae34c22a20cfc398e705d9b34794885011e0ecc",
+      "afterSha256": "61fae156c2e040fcae9fbccc3f8d6ebc803535eb5b7092b6726b5064da7ec121"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "7c7124c79b359dcd18d40bbb6ed1330ff2f433c140985965d591840372ac861d",
+      "afterSha256": "af696c817283cd71e4e198ca7338a86920c4cafcf8c3bed6a55c8b746dc02aa7"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreSizesPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "dc618c73c92f0db26f2a3946f765aab1656e05c985b58061f3490f025b2a8090",
+      "afterSha256": "5bdb5916c2ff9413f86d378e006968a5e5a882af957b48167658c9375048cab9"
+    }
+  ]
+}

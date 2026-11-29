@@ -1,0 +1,257 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("CUSTOMER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  nameAr    String
+  nameEn    String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  categoryId    String
+  titleAr       String
+  titleEn       String
+  descriptionAr String
+  descriptionEn String
+  price         Float
+  stock         Int      @default(0)
+  images        String   @default("[]")
+  createdAt     DateTime @default(now())
+
+  @@index([categoryId])
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  size      String
+  color     String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Favorite {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id            String   @id @default(uuid())
+  userId        String
+  totalAmount   Float
+  status        String   @default("PENDING")
+  addressId     String
+  paymentStatus String   @default("PENDING")
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OrderItem {
+  id        String @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  unitPrice Float
+  size      String
+  color     String
+
+  @@index([orderId])
+}
+
+model Address {
+  id        String  @id @default(uuid())
+  userId    String
+  title     String
+  city      String
+  street    String
+  phone     String
+  isDefault Boolean @default(false)
+
+  @@index([userId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  titleAr   String
+  titleEn   String
+  bodyAr    String
+  bodyEn    String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetCode {
+  id         String   @id @default(uuid())
+  email      String
+  codeHash   String
+  attempts   Int      @default(0)
+  expiresAt  DateTime
+  lastSentAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([email])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
+}
+
+model StoreReview {
+  id         String   @id @default(uuid())
+  itemId     String
+  deviceId   String
+  authorName String
+  rating     Int
+  comment    String
+  createdAt  DateTime @default(now())
+
+  @@index([itemId])
+}
+
+model StoreFavorite {
+  id        String   @id @default(uuid())
+  deviceId  String
+  itemId    String
+  createdAt DateTime @default(now())
+
+  @@unique([deviceId, itemId])
+}
+
+model StoreItemSize {
+  id        String   @id @default(uuid())
+  itemId    String
+  title     String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([itemId, title])
+  @@index([itemId])
+}
+
+model StoreCartItem {
+  id        String   @id @default(uuid())
+  deviceId  String
+  itemId    String
+  size      String   @default("")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+
+  @@unique([deviceId, itemId, size])
+  @@index([deviceId])
+}
+
+model StoreOrder {
+  id            String   @id @default(uuid())
+  deviceId      String
+  paymentMethod String
+  subtotal      Float
+  vat           Float
+  shippingFee   Float
+  total         Float
+  address       String   @default("")
+  status        String   @default("PLACED")
+  items         String   @default("[]")
+  courierName   String   @default("")
+  courierPhone  String   @default("")
+  courierId     String   @default("")
+  destLat       Float?
+  destLng       Float?
+  createdAt     DateTime @default(now())
+
+  @@index([deviceId])
+}
+
+model StoreAddress {
+  id          String   @id @default(uuid())
+  deviceId    String
+  title       String
+  fullAddress String
+  latitude    Float?
+  longitude   Float?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([deviceId])
+}
+
+model LegalPolicy {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  title     String
+  content   String
+  updatedAt DateTime @updatedAt
+}
+
+/// What the customer sees under the bell: one row per thing that happened to an order of the device.
+model StoreNotification {
+  id        String   @id @default(uuid())
+  deviceId  String
+  kind      String
+  orderId   String   @default("")
+  detail    String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([deviceId, createdAt])
+}
+
+/// A delivery person. The secret token is the courier's personal link (no password to remember).
+model StoreCourier {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String   @default("")
+  token     String   @unique
+  active    Boolean  @default(true)
+  lat       Float?
+  lng       Float?
+  locatedAt DateTime?
+  createdAt DateTime @default(now())
+}

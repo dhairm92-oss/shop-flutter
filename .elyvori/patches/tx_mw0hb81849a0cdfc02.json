@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mw0hb81849a0cdfc02",
+  "taskId": "TSK-139",
+  "status": "committed",
+  "startedAt": "2026-11-03T09:20:28.000Z",
+  "finishedAt": "2026-11-03T09:20:28.000Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; lint by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "recorded manually at the developer's request: code written outside the factory; flutter test passed on the developer machine (311 tests)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-03T09:20:28.000Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -147,6 +147,88 @@\n   final String itemId;\n   final String title;\n   final int sortOrder;\n+}\n+\n+/// One line of the device cart from `GET /api/store/cart`.\n+class StoreCartLine {\n+  const StoreCartLine({\n+    required this.id,\n+    required this.itemId,\n+    required this.title,\n+    required this.image,\n+    required this.size,\n+    required this.quantity,\n+    required this.unitPrice,\n+    required this.price,\n+    required this.lineTotal,\n+  });\n+\n+  factory StoreCartLine.fromJson(Map<String, dynamic> json) {\n+    return StoreCartLine(\n+      id: (json['id'] ?? '').toString(),\n+      itemId: (json['itemId'] ?? '').toString(),\n+      title: (json['title'] ?? '').toString(),\n+      image: (json['image'] ?? '').toString(),\n+      size: (json['size'] ?? '').toString(),\n+      quantity: _toInt(json['quantity']),\n+      unitPrice: _toDouble(json['unitPrice']),\n+      price: (json['price'] ?? '').toString(),\n+      lineTotal: _toDouble(json['lineTotal']),\n+    );\n+  }\n+\n+  final String id;\n+  final String itemId;\n+  final String title;\n+  final String image;\n+  final String size;\n+  final int quantity;\n+  final double unitPrice;\n+\n+  /// The unit price as display text, e.g. `$ 1,190`.\n+  final String price;\n+  final double lineTotal;\n+}\n+\n+/// The device cart with its totals (the server computes them).\n+class StoreCart {\n+  const StoreCart({\n+    this.items = const <StoreCartLine>[],\n+    this.count = 0,\n+    this.subtotal = 0,\n+    this.vatPercent = 0,\n+    this.vat = 0,\n+    this.shippingFee = 0,\n+    this.total = 0,\n+  });\n+\n+  factory StoreCart.fromJson(Map<String, dynamic> json) {\n+    final raw = json['items'];\n+    return StoreCart(\n+      items: raw is List\n+          ? raw\n+                .whereType<Map<String, dynamic>>()\n+                .map(StoreCartLine.fromJson)\n+                .toList()\n+          : const <StoreCartLine>[],\n+      count: _toInt(json['count']),\n+      subtotal: _toDouble(json['subtotal']),\n+      vatPercent: _toDouble(json['vatPercent']),\n+      vat: _toDouble(json['vat']),\n+      shippingFee: _toDouble(json['shippingFee']),\n+      total: _toDouble(json['total']),\n+    );\n+  }\n+\n+  final List<StoreCartLine> items;\n+\n+  /// Pieces in the cart (the sum of the quantities).\n+  final int count;\n+  final double subtotal;\n+  final double vatPercent;\n+  final double vat;\n+  final double shippingFee;\n+  final double total;\n }\n \n /// A catalog category from `GET /api/categories`, named in Arabic and English.\n@@ -264,6 +346,11 @@\n     if (count <= 0) return 0;\n     return ((breakdown[stars] ?? 0) / count).clamp(0.0, 1.0).toDouble();\n   }\n+}\n+\n+double _toDouble(Object? value) {\n+  if (value is num) return value.toDouble();\n+  return double.tryParse((value ?? '').toString()) ?? 0;\n }\n \n int _toInt(Object? value) {\n@@ -509,6 +596,58 @@\n     );\n     final payload = data['data'];\n     return payload is Map<String, dynamic> ? payload : <String, dynamic>{};\n+  }\n+\n+  // ---- Store cart ----\n+\n+  /// The cart of this device with its totals.\n+  Future<StoreCart> getStoreCart() async {\n+    return _cartOf(await _send('GET', '/api/store/cart'));\n+  }\n+\n+  /// Adds [itemId] to the cart (the same item and size again raises its quantity) and returns the cart.\n+  Future<StoreCart> addToStoreCart(\n+    String itemId, {\n+    String? size,\n+    int quantity = 1,\n+  }) async {\n+    return _cartOf(\n+      await _send(\n+        'POST',\n+        '/api/store/cart',\n+        body: {\n+          'itemId': itemId,\n+          if (size != null && size.isNotEmpty) 'size': size,\n+          'quantity': quantity,\n+        },\n+      ),\n+    );\n+  }\n+\n+  /// Sets the quantity (1 to 99) of one cart line and returns the cart.\n+  Future<StoreCart> setStoreCartQuantity(String lineId, int quantity) async {\n+    return _cartOf(\n+      await _send(\n+        'PUT',\n+        '/api/store/cart/${Uri.encodeComponent(lineId)}',\n+        body: {'quantity': quantity},\n+      ),\n+    );\n+  }\n+\n+  /// Removes one cart line and returns the cart.\n+  Future<StoreCart> removeFromStoreCart(String lineId) async {\n+    return _cartOf(\n+      await _send('DELETE', '/api/store/cart/${Uri.encodeComponent(lineId)}'),\n+    );\n+  }\n+\n+  StoreCart _cartOf(Map<String, dynamic> data) {\n+    final payload = data['data'];\n+    if (payload is! Map<String, dynamic>) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return StoreCart.fromJson(payload);\n   }\n \n   // ---- Storefront reviews ----\n\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -592,6 +592,111 @@\n       expect(favorites.single['id'], 'a');\n     });\n \n+    group('store cart', () {\n+      Map<String, dynamic> cartJson() => {\n+        'data': {\n+          'items': [\n+            {\n+              'id': 'c1',\n+              'itemId': 'a',\n+              'title': 'Regular Fit Black',\n+              'image': '/images/x.png',\n+              'size': 'M',\n+              'quantity': 2,\n+              'unitPrice': 1290,\n+              'price': '\\$ 1,290',\n+              'lineTotal': 2580,\n+            },\n+          ],\n+          'count': 2,\n+          'subtotal': 2580,\n+          'vatPercent': 0,\n+          'vat': 0,\n+          'shippingFee': 80,\n+          'total': 2660,\n+        },\n+      };\n+\n+      test('getStoreCart reads the lines and the totals', () async {\n+        final f = _Fixture(() async => _json(200, cartJson()));\n+        final cart = await f.client().getStoreCart();\n+\n+        expect(f.calls.single.method, 'GET');\n+        expect(f.calls.single.uri.path, '/api/store/cart');\n+        expect(f.calls.single.headers['x-device-id'], 'device-1');\n+        expect(cart.items.single.title, 'Regular Fit Black');\n+        expect(cart.items.single.size, 'M');\n+        expect(cart.items.single.quantity, 2);\n+        expect(cart.items.single.unitPrice, 1290);\n+        expect(cart.items.single.lineTotal, 2580);\n+        expect(cart.count, 2);\n+        expect(cart.subtotal, 2580);\n+        expect(cart.shippingFee, 80);\n+        expect(cart.total, 2660);\n+      });\n+\n+      test('addToStoreCart posts the item, size and quantity', () async {\n+        final f = _Fixture(() async => _json(201, cartJson()));\n+        final cart = await f.client().addToStoreCart('a', size: 'M', quantity: 2);\n+\n+        expect(f.calls.single.method, 'POST');\n+        expect(f.calls.single.uri.path, '/api/store/cart');\n+        expect(f.calls.single.json, {'itemId': 'a', 'size': 'M', 'quantity': 2});\n+        expect(cart.count, 2);\n+      });\n+\n+      test('addToStoreCart leaves the size out when there is none', () async {\n+        final f = _Fixture(() async => _json(201, cartJson()));\n+        await f.client().addToStoreCart('a');\n+\n+        expect(f.calls.single.json, {'itemId': 'a', 'quantity': 1});\n+      });\n+\n+      test('setStoreCartQuantity puts the new quantity', () async {\n+        final f = _Fixture(() async => _json(200, cartJson()));\n+        await f.client().setStoreCartQuantity('c 1', 3);\n+\n+        expect(f.calls.single.method, 'PUT');\n+        expect(f.calls.single.uri.path, '/api/store/cart/c%201');\n+        expect(f.calls.single.json, {'quantity': 3});\n+      });\n+\n+      test('removeFromStoreCart deletes the line', () async {\n+        final f = _Fixture(\n+          () async => _json(200, {\n+            'data': {'items': [], 'count': 0, 'total': 0},\n+          }),\n+        );\n+        final cart = await f.client().removeFromStoreCart('c1');\n+\n+        expect(f.calls.single.method, 'DELETE');\n+        expect(f.calls.single.uri.path, '/api/store/cart/c1');\n+        expect(cart.items, isEmpty);\n+        expect(cart.total, 0);\n+      });\n+\n+      test('cart calls report a server error and a bad answer', () async {\n+        final missing = _Fixture(\n+          () async => _json(404, {'error': 'Cart item not found'}),\n+        );\n+        await expectLater(\n+          missing.client().removeFromStoreCart('nope'),\n+          throwsA(\n+            isA<ApiException>()\n+                .having((e) => e.statusCode, 'statusCode', 404)\n+                .having((e) => e.message, 'message', 'Cart item not found'),\n+          ),\n+        );\n+\n+        final broken = _Fixture(() async => _json(200, {'data': []}));\n+        await expectLater(\n+          broken.client().getStoreCart(),\n+          throwsA(isA<ApiException>()),\n+        );\n+      });\n+    });\n+\n+\n     test('admin calls send the admin header and the right routes', () async {\n       final f = _Fixture(() async => _json(200, {'data': _item('a')}));\n       final client = f.client();\n\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "819fc8fa3b65295d960bf98e1333b4be204706c32d1221823493a5847cc1f65c",
+      "afterSha256": "1667e684d4e505450672699aba4b8218cfd3d7458a0157a7c42be2d2a8c9e030"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "ba7a135eff4bf0296e2b7edbe1d78772e575cc0678289b7dc3b8813f14c527eb",
+      "afterSha256": "1b564eef22b0208d61c115c151f4966b1e966f19604ded9469e04f6103198298"
+    }
+  ]
+}

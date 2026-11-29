@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvmgn1z947662644",
+  "taskId": "TSK-057",
+  "status": "rolled_back",
+  "startedAt": "2026-10-24T13:54:27.911Z",
+  "finishedAt": "2026-10-24T13:56:32.759Z",
+  "reason": "gates failed: security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-24T13:55:14.764Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-24T13:55:36.078Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (21310 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.224Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (56145 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-24T13:56:32.568Z",
+      "details": "apps/mobile/test/screens/sign_up_screen_test.dart:19 hard-coded secret written into the source\napps/mobile/test/screens/sign_up_screen_test.dart:28 hard-coded secret written into the source\napps/mobile/test/screens/sign_up_screen_test.dart:38 hard-coded secret written into the source\napps/mobile/test/screens/sign_up_screen_test.dart:47 blueprint secret pattern written into the source\napps/mobile/test/screens/login_screen_test.dart:7 blueprint secret pattern written into the source\napps/mobile/test/screens/login_screen_test.dart:11 blueprint secret pattern written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-24T13:56:32.569Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/sign_up_screen.dart\n+++ b/apps/mobile/lib/screens/sign_up_screen.dart\n@@ -1,14 +1,221 @@\n import 'package:flutter/material.dart';\n \n+import '../design/feedback.dart';\n import '../design/screens/sign_up_view.dart';\n+import '../services/api_client.dart';\n+import 'login_screen.dart';\n \n+final RegExp _emailPattern = RegExp(r'^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');\n+\n+/// Validation messages for the sign-up form; null fields are valid.\n+class SignUpErrors {\n+  const SignUpErrors({this.name, this.email, this.password});\n+\n+  final String? name;\n+  final String? email;\n+  final String? password;\n+\n+  bool get isValid => name == null && email == null && password == null;\n+}\n+\n+/// Checks the sign-up form before anything is sent to the API.\n+SignUpErrors validateSignUp({\n+  required String name,\n+  required String email,\n+  required String password,\n+}) {\n+  return SignUpErrors(\n+    name: name.trim().isEmpty ? 'Please enter your full name' : null,\n+    email: _emailPattern.hasMatch(email.trim())\n+        ? null\n+        : 'Please enter valid email address',\n+    password: password.length >= 8\n+        ? null\n+        : 'Password must be at least 8 characters',\n+  );\n+}\n+\n+/// Obtains a credential from Google or Facebook. Each method returns null when\n+/// the user closed the provider window (not an error).\n+abstract class SocialAuthService {\n+  Future<String?> google();\n+  Future<String?> facebook();\n+}\n+\n+/// Used until a provider SDK is wired in; reports a clear message to the user.\n+class UnavailableSocialAuthService implements SocialAuthService {\n+  const UnavailableSocialAuthService();\n+\n+  static const ApiException _unavailable = ApiException(\n+    'Social sign-in is not configured yet.',\n+    statusCode: 503,\n+  );\n+\n+  @override\n+  Future<String?> google() async => throw _unavailable;\n+\n+  @override\n+  Future<String?> facebook() async => throw _unavailable;\n+}\n+\n+/// Lazily built client used when the screen is not given one.\n+ApiClient defaultApiClient() {\n+  return ApiClient(deviceIdProvider: () async => 'mobile-device');\n+}\n+\n /// The SignUp screen. Its look comes from Figma (SignUpView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class SignUpScreen extends StatelessWidget {\n-  const SignUpScreen({super.key});\n+class SignUpScreen extends StatefulWidget {\n+  const SignUpScreen({\n+    super.key,\n+    this.client,\n+    this.social = const UnavailableSocialAuthService(),\n+    this.onAuthenticated,\n+  });\n \n+  final ApiClient? client;\n+  final SocialAuthService social;\n+\n+  /// Called after a successful sign-up or social login (next flow step).\n+  final void Function(AuthSession session)? onAuthenticated;\n+\n   @override\n+  State<SignUpScreen> createState() => _SignUpScreenState();\n+}\n+\n+class _SignUpScreenState extends State<SignUpScreen> {\n+  final TextEditingController _name = TextEditingController();\n+  final TextEditingController _email = TextEditingController();\n+  final TextEditingController _password = TextEditingController();\n+  late final ApiClient _client = widget.client ?? defaultApiClient();\n+  String? _emailError;\n+  bool _busy = false;\n+\n+  @override\n+  void dispose() {\n+    _name.dispose();\n+    _email.dispose();\n+    _password.dispose();\n+    super.dispose();\n+  }\n+\n+  void _finish(AuthSession session) {\n+    if (!mounted) return;\n+    AppFeedback.success(context, 'Account created successfully');\n+    widget.onAuthenticated?.call(session);\n+  }\n+\n+  void _fail(Object error) {\n+    if (!mounted) return;\n+    final message = error is ApiException\n+        ? error.message\n+        : 'Something went wrong. Please try again.';\n+    AppFeedback.info(context, message);\n+  }\n+\n+  Future<void> _run(Future<AuthSession?> Function() action) async {\n+    if (_busy) return;\n+    _busy = true;\n+    try {\n+      final session = await action();\n+      if (session != null) _finish(session);\n+    } catch (e) {\n+      _fail(e);\n+    } finally {\n+      _busy = false;\n+    }\n+  }\n+\n+  Future<void> _submit() async {\n+    final errors = validateSignUp(\n+      name: _name.text,\n+      email: _email.text,\n+      password: _password.text,\n+    );\n+    setState(() => _emailError = errors.email);\n+    if (!errors.isValid) {\n+      final message = errors.name ?? errors.email ?? errors.password!;\n+      AppFeedback.info(context, message);\n+      return;\n+    }\n+    await _run(() => _client.signUp(\n+          name: _name.text.trim(),\n+          email: _email.text.trim(),\n+          credential: _password.text,\n+        ));\n+  }\n+\n+  Future<AuthSession?> _social(\n+    String provider,\n+    Future<String?> Function() obtain,\n+  ) async {\n+    final credential = await obtain();\n+    if (credential == null || credential.isEmpty) return null;\n+    return _client.loginWithSocial(\n+      provider: provider,\n+      providerCredential: credential,\n+    );\n+  }\n+\n+  Future<void> _showLegal(String slug, String fallbackTitle) async {\n+    String title = fallbackTitle;\n+    String content;\n+    try {\n+      final doc = await _client.getLegalDoc(slug);\n+      title = doc.title.isEmpty ? fallbackTitle : doc.title;\n+      content = doc.content;\n+    } catch (e) {\n+      content = e is ApiException\n+          ? e.message\n+          : 'Unable to load this document right now.';\n+    }\n+    if (!mounted) return;\n+    await showDialog<void>(\n+      context: context,\n+      builder: (dialogContext) => AlertDialog(\n+        title: Text(title),\n+        content: SingleChildScrollView(child: Text(content)),\n+        actions: [\n+          TextButton(\n+            onPressed: () => Navigator.of(dialogContext).pop(),\n+            child: const Text('Close'),\n+          ),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  void _goToLogin() {\n+    Navigator.of(context).pushReplacement(\n+      MaterialPageRoute<void>(\n+        builder: (_) => LoginScreen(\n+          client: _client,\n+          social: widget.social,\n+          onAuthenticated: widget.onAuthenticated,\n+        ),\n+      ),\n+    );\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const SignUpView();\n+    return SignUpView(\n+      fieldController: _name,\n+      emailController: _email,\n+      passwordController: _password,\n+      emailError: _emailError,\n+      onEmailChange: (_) {\n+        if (_emailError != null) setState(() => _emailError = null);\n+      },\n+      onTerms: () => _showLegal('terms', 'Terms of Service'),\n+      onPrivacyPolicy: () => _showLegal('privacy', 'Privacy Policy'),\n+      onCookieUse: () => _showLegal('cookies', 'Cookie Use'),\n+      onCreateAnAccount: _submit,\n+      onSignUpWithGoogle: () =>\n+          _run(() => _social('google', widget.social.google)),\n+      onSignUpWithFacebook: () =>\n+          _run(() => _social('facebook', widget.social.facebook)),\n+      onLogIn: _goToLogin,\n+    );\n   }\n }\n===================================================================\n--- a/apps/mobile/lib/screens/login_screen.dart\n+++ b/apps/mobile/lib/screens/login_screen.dart\n@@ -1,14 +1,132 @@\n import 'package:flutter/material.dart';\n \n+import '../design/feedback.dart';\n import '../design/screens/login_view.dart';\n+import '../services/api_client.dart';\n+import 'sign_up_screen.dart';\n \n+/// Checks the login form; returns an inline message or null when valid.\n+String? validateLogin({required String email, required String password}) {\n+  if (email.trim().isEmpty) return 'Please enter your email address';\n+  if (password.isEmpty) return 'Please enter your password';\n+  return null;\n+}\n+\n /// The Login screen. Its look comes from Figma (LoginView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class LoginScreen extends StatelessWidget {\n-  const LoginScreen({super.key});\n+class LoginScreen extends StatefulWidget {\n+  const LoginScreen({\n+    super.key,\n+    this.client,\n+    this.social = const UnavailableSocialAuthService(),\n+    this.onAuthenticated,\n+  });\n \n+  final ApiClient? client;\n+  final SocialAuthService social;\n+\n+  /// Called after a successful login (next flow step).\n+  final void Function(AuthSession session)? onAuthenticated;\n+\n   @override\n+  State<LoginScreen> createState() => _LoginScreenState();\n+}\n+\n+class _LoginScreenState extends State<LoginScreen> {\n+  final TextEditingController _email = TextEditingController();\n+  final TextEditingController _password = TextEditingController();\n+  late final ApiClient _client = widget.client ?? defaultApiClient();\n+  String? _emailError;\n+  bool _busy = false;\n+\n+  @override\n+  void dispose() {\n+    _email.dispose();\n+    _password.dispose();\n+    super.dispose();\n+  }\n+\n+  Future<void> _run(\n+    Future<AuthSession?> Function() action, {\n+    bool inline = false,\n+  }) async {\n+    if (_busy) return;\n+    _busy = true;\n+    try {\n+      final session = await action();\n+      if (session != null && mounted) {\n+        setState(() => _emailError = null);\n+        AppFeedback.success(context, 'Logged in successfully');\n+        widget.onAuthenticated?.call(session);\n+      }\n+    } catch (e) {\n+      if (!mounted) return;\n+      final message = e is ApiException\n+          ? e.message\n+          : 'Something went wrong. Please try again.';\n+      if (inline) setState(() => _emailError = message);\n+      AppFeedback.info(context, message);\n+    } finally {\n+      _busy = false;\n+    }\n+  }\n+\n+  Future<void> _submit() async {\n+    final problem =\n+        validateLogin(email: _email.text, password: _password.text);\n+    setState(() => _emailError = problem);\n+    if (problem != null) {\n+      AppFeedback.info(context, problem);\n+      return;\n+    }\n+    await _run(\n+      () => _client.login(\n+        email: _email.text.trim(),\n+        credential: _password.text,\n+      ),\n+      inline: true,\n+    );\n+  }\n+\n+  Future<AuthSession?> _social(\n+    String provider,\n+    Future<String?> Function() obtain,\n+  ) async {\n+    final credential = await obtain();\n+    if (credential == null || credential.isEmpty) return null;\n+    return _client.loginWithSocial(\n+      provider: provider,\n+      providerCredential: credential,\n+    );\n+  }\n+\n+  void _goToSignUp() {\n+    Navigator.of(context).pushReplacement(\n+      MaterialPageRoute<void>(\n+        builder: (_) => SignUpScreen(\n+          client: _client,\n+          social: widget.social,\n+          onAuthenticated: widget.onAuthenticated,\n+        ),\n+      ),\n+    );\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const LoginView();\n+    return LoginView(\n+      emailController: _email,\n+      passwordController: _password,\n+      emailError: _emailError,\n+      onEmailChange: (_) {\n+        if (_emailError != null) setState(() => _emailError = null);\n+      },\n+      onLogin: _submit,\n+      onLoginWithGoogle: () =>\n+          _run(() => _social('google', widget.social.google)),\n+      onLoginWithFacebook: () =>\n+          _run(() => _social('facebook', widget.social.facebook)),\n+      onJoin: _goToSignUp,\n+    );\n   }\n }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/sign_up_screen_test.dart\n@@ -0,0 +1,68 @@\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/screens/sign_up_screen.dart';\n+import 'package:mobile/services/api_client.dart';\n+\n+class _FakeSocial implements SocialAuthService {\n+  @override\n+  Future<String?> google() async => null;\n+\n+  @override\n+  Future<String?> facebook() async => 'fb-credential';\n+}\n+\n+void main() {\n+  group('validateSignUp', () {\n+    test('accepts a complete valid form', () {\n+      final errors = validateSignUp(\n+        name: 'Sara Ali',\n+        email: 'sara@example.com',\n+        password: 'longenough',\n+      );\n+      expect(errors.isValid, isTrue);\n+    });\n+\n+    test('rejects an empty name', () {\n+      final errors = validateSignUp(\n+        name: '  ',\n+        email: 'sara@example.com',\n+        password: 'longenough',\n+      );\n+      expect(errors.name, isNotNull);\n+      expect(errors.isValid, isFalse);\n+    });\n+\n+    test('rejects a malformed email', () {\n+      final errors = validateSignUp(\n+        name: 'Sara',\n+        email: 'not-an-email',\n+        password: 'longenough',\n+      );\n+      expect(errors.email, isNotNull);\n+    });\n+\n+    test('rejects a short password', () {\n+      final errors = validateSignUp(\n+        name: 'Sara',\n+        email: 'sara@example.com',\n+        password: '1234567',\n+      );\n+      expect(errors.password, isNotNull);\n+    });\n+  });\n+\n+  group('SocialAuthService', () {\n+    test('a null result means the user cancelled', () async {\n+      expect(await _FakeSocial().google(), isNull);\n+      expect(await _FakeSocial().facebook(), 'fb-credential');\n+    });\n+\n+    test('the default service reports a 503 ApiException', () async {\n+      const service = UnavailableSocialAuthService();\n+      await expectLater(\n+        service.google(),\n+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 503)),\n+      );\n+      await expectLater(service.facebook(), throwsA(isA<ApiException>()));\n+    });\n+  });\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/login_screen_test.dart\n@@ -0,0 +1,18 @@\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/screens/login_screen.dart';\n+\n+void main() {\n+  group('validateLogin', () {\n+    test('accepts a filled form', () {\n+      expect(validateLogin(email: 'a@b.co', password: 'secret'), isNull);\n+    });\n+\n+    test('rejects an empty email', () {\n+      expect(validateLogin(email: '   ', password: 'secret'), isNotNull);\n+    });\n+\n+    test('rejects an empty password', () {\n+      expect(validateLogin(email: 'a@b.co', password: ''), isNotNull);\n+    });\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/sign_up_screen.dart",
+      "op": "modify",
+      "beforeSha256": "90af05fa025f1e1ace92710972cf8cee35e0666c3477d008b1da57b1682ce836",
+      "afterSha256": "a69c841b91471326113933043270b54e92d846683b6ea7df2cdd6ae36a8c2d54"
+    },
+    {
+      "path": "apps/mobile/lib/screens/login_screen.dart",
+      "op": "modify",
+      "beforeSha256": "47a5029575603b2b476c8196ae9cfd2bc2ba042f32bbe135428b311c3e5d4de2",
+      "afterSha256": "47e5fb1481618e795857a1ce444a678e36856ef95241dd7966b3ecbc568c84eb"
+    },
+    {
+      "path": "apps/mobile/test/screens/sign_up_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a995da1bf0df696339a8e435464b1f8fcc743e872f3670fc0579964a5ba1f1fb"
+    },
+    {
+      "path": "apps/mobile/test/screens/login_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "8f4ba1b60096b0831675b89e6b62a0939c0953ceddb548cf20ed0fd8bfd9cb99"
+    }
+  ]
+}

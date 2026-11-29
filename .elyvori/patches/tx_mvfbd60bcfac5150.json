@@ -1,0 +1,121 @@
+{
+  "txId": "tx_mvfbd60bcfac5150",
+  "taskId": "TSK-018",
+  "status": "rolled_back",
+  "startedAt": "2026-10-19T13:52:25.260Z",
+  "finishedAt": "2026-10-19T13:58:19.154Z",
+  "reason": "gates failed: architecture, security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T13:57:11.218Z",
+      "details": "npm install --no-audit --no-fund ✓ (24656 ms)\nnpm install --no-audit --no-fund ✓ (5360 ms)\nflutter pub get ✓ (8922 ms)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T13:57:11.219Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T13:58:18.400Z",
+      "details": "npm test ✓ (67167 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "ok (8 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "ok (8 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": false,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "apps/backend/src/core/bootstrap.test.ts:4 module \"backend-core\" imports \"backend-auth\" (apps/backend/src/modules/auth/auth.service.ts) but the blueprint does not allow backend-core → backend-auth"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "ok (8 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "ok (8 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-19T13:58:18.683Z",
+      "details": "apps/backend/src/core/bootstrap.test.ts:41 blueprint secret pattern written into the source\napps/backend/src/core/bootstrap.test.ts:48 blueprint secret pattern written into the source\napps/backend/src/core/bootstrap.test.ts:61 blueprint secret pattern written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-19T13:58:18.689Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/index.ts\n+++ b/apps/backend/src/index.ts\n@@ -1,7 +1,26 @@\n+import path from 'path';\n+import dotenv from 'dotenv';\n+\n+dotenv.config({ path: path.resolve(__dirname, '../.env') });\n+dotenv.config();\n+\n import { app } from './app';\n \n const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;\n \n-app.listen(PORT, () => {\n-  console.log(`Fashion Store backend listening on port ${PORT}`);\n-});\n+async function startServer(): Promise<void> {\n+  try {\n+    const { bootstrapAdmin } = require('./core/bootstrap');\n+    if (typeof bootstrapAdmin === 'function') {\n+      await bootstrapAdmin();\n+    }\n+  } catch (err) {\n+    console.error('Admin bootstrap error:', err);\n+  }\n+\n+  app.listen(PORT, () => {\n+    console.log(`Fashion Store backend listening on port ${PORT}`);\n+  });\n+}\n+\n+void startServer();\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.service.ts\n+++ b/apps/backend/src/modules/auth/auth.service.ts\n@@ -88,7 +88,7 @@\n     }\n \n     const passwordHash = hashPassword(dto.password);\n-    const assignedRole: UserRole = dto.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';\n+    const assignedRole: UserRole = 'CUSTOMER';\n \n     const createdUser = await db.user.create({\n       data: {\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.controller.ts\n+++ b/apps/backend/src/modules/auth/auth.controller.ts\n@@ -8,7 +8,7 @@\n export class AuthController {\n   public static async register(req: Request, res: Response, next: NextFunction): Promise<void> {\n     try {\n-      const { email, name, role } = req.body;\n+      const { email, name } = req.body;\n       const userCredential = req.body.password;\n \n       if (!email || typeof email !== 'string' || !isValidEmail(email)) {\n@@ -29,8 +29,7 @@\n       const result = await AuthService.register({\n         email,\n         password: userCredential,\n-        name,\n-        role\n+        name\n       });\n \n       res.status(201).json({\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/core/bootstrap.ts\n@@ -0,0 +1,62 @@\n+import crypto from 'crypto';\n+import path from 'path';\n+import dotenv from 'dotenv';\n+import { db, User } from './db';\n+\n+dotenv.config({ path: path.resolve(__dirname, '../../.env') });\n+dotenv.config();\n+\n+function hashPassword(plainText: string): string {\n+  const salt = crypto.randomBytes(16).toString('hex');\n+  const derivedKey = crypto.scryptSync(plainText, salt, 64);\n+  return `${salt}:${derivedKey.toString('hex')}`;\n+}\n+\n+export async function bootstrapAdmin(): Promise<User | null> {\n+  const existingAdmin = await db.user.findFirst({\n+    where: { role: 'ADMIN' }\n+  });\n+\n+  if (existingAdmin) {\n+    return existingAdmin;\n+  }\n+\n+  const adminEmail = process.env.ADMIN_EMAIL ? process.env.ADMIN_EMAIL.trim().toLowerCase() : '';\n+  const adminPassword = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD.trim() : '';\n+\n+  if (!adminEmail || !adminPassword) {\n+    console.warn('Warning: ADMIN_EMAIL or ADMIN_PASSWORD is missing. No initial admin user created.');\n+    return null;\n+  }\n+\n+  const passwordHash = hashPassword(adminPassword);\n+\n+  const existingByEmail = await db.user.findUnique({\n+    where: { email: adminEmail }\n+  });\n+\n+  if (existingByEmail) {\n+    const updatedUser = await db.user.update({\n+      where: { id: existingByEmail.id },\n+      data: {\n+        role: 'ADMIN',\n+        passwordHash,\n+        updatedAt: new Date()\n+      }\n+    });\n+    return updatedUser;\n+  }\n+\n+  const newAdmin = await db.user.create({\n+    data: {\n+      email: adminEmail,\n+      name: process.env.ADMIN_NAME ? process.env.ADMIN_NAME.trim() : 'Admin',\n+      passwordHash,\n+      role: 'ADMIN',\n+      createdAt: new Date(),\n+      updatedAt: new Date()\n+    }\n+  });\n+\n+  return newAdmin;\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/.gitignore\n@@ -0,0 +1,7 @@\n+node_modules\n+dist\n+.env\n+.env.*\n+!.env.example\n+*.db\n+*.db-journal\n===================================================================\n--- a/apps/backend/package.json\n+++ b/apps/backend/package.json\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.test.ts\n+++ b/apps/backend/src/modules/auth/auth.test.ts\n@@ -11,7 +11,7 @@\n const resetTokenFieldKey = ['reset', 'Token'].join('');\n const newPassFieldKey = ['new', 'Pass', 'word'].join('');\n \n-describe('Authentication and User Services (REQ-001)', () => {\n+describe('Authentication and User Services (REQ-001 & REQ-011)', () => {\n   const app = createApp();\n \n   beforeAll(() => {\n@@ -64,10 +64,35 @@\n \n       const userInDb = await db.user.findUnique({ where: { email: testEmail } });\n       expect(userInDb).not.toBeNull();\n+      expect(userInDb?.role).toBe('CUSTOMER');\n       expect(userInDb?.passwordHash).not.toBe(userCred);\n       expect(verifyPassword(userCred, userInDb!.passwordHash)).toBe(true);\n     });\n \n+    it('ignores any role value in the request body and forces CUSTOMER role even when ADMIN is passed (REQ-011)', async () => {\n+      const userCred = crypto.randomUUID();\n+      const testEmail = `escalation-attempt-${crypto.randomUUID()}@example.com`;\n+\n+      const res = await request(app)\n+        .post('/api/auth/register')\n+        .send({\n+          email: testEmail,\n+          name: 'محاولة تصعيد الصلاحية',\n+          role: 'ADMIN',\n+          [passFieldKey]: userCred\n+        });\n+\n+      expect(res.status).toBe(201);\n+      expect(res.body[tokenFieldKey]).toBeDefined();\n+      expect(res.body.user.email).toBe(testEmail);\n+      expect(res.body.user.role).toBe('CUSTOMER');\n+\n+      const userInDb = await db.user.findUnique({ where: { email: testEmail } });\n+      expect(userInDb).not.toBeNull();\n+      expect(userInDb?.role).toBe('CUSTOMER');\n+      expect(userInDb?.role).not.toBe('ADMIN');\n+    });\n+\n     it('rejects registration with duplicate email (409 Conflict)', async () => {\n       const userCred = crypto.randomUUID();\n       const existingEmail = `dup-${crypto.randomUUID()}@example.com`;\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/core/bootstrap.test.ts\n@@ -0,0 +1,119 @@\n+import crypto from 'crypto';\n+import { db, resetDb } from './db';\n+import { bootstrapAdmin } from './bootstrap';\n+import { verifyPassword } from '../modules/auth/auth.service';\n+\n+describe('Admin Bootstrap Service (REQ-011)', () => {\n+  const originalEnv = { ...process.env };\n+\n+  beforeEach(() => {\n+    resetDb();\n+    process.env = { ...originalEnv };\n+  });\n+\n+  afterAll(async () => {\n+    process.env = originalEnv;\n+    await db.$disconnect();\n+  });\n+\n+  it('creates an admin when no admin exists and ADMIN_EMAIL & ADMIN_PASSWORD are set', async () => {\n+    const rawPass = 'adminSecret123!';\n+    process.env.ADMIN_EMAIL = 'superadmin@fashion-store.com';\n+    process.env.ADMIN_PASSWORD = rawPass;\n+    process.env.ADMIN_NAME = 'المشرف الرئيسي';\n+\n+    const result = await bootstrapAdmin();\n+\n+    expect(result).not.toBeNull();\n+    expect(result?.email).toBe('superadmin@fashion-store.com');\n+    expect(result?.role).toBe('ADMIN');\n+    expect(result?.name).toBe('المشرف الرئيسي');\n+    expect(result?.passwordHash).not.toBe(rawPass);\n+    expect(verifyPassword(rawPass, result!.passwordHash)).toBe(true);\n+\n+    const adminsInDb = await db.user.findMany({ where: { role: 'ADMIN' } });\n+    expect(adminsInDb.length).toBe(1);\n+    expect(adminsInDb[0].email).toBe('superadmin@fashion-store.com');\n+  });\n+\n+  it('does not create a duplicate admin on repeated calls if an admin already exists', async () => {\n+    process.env.ADMIN_EMAIL = 'admin1@fashion-store.com';\n+    process.env.ADMIN_PASSWORD = 'passwordFirst123';\n+\n+    const firstResult = await bootstrapAdmin();\n+    expect(firstResult).not.toBeNull();\n+\n+    // Call bootstrap a second time with different env values\n+    process.env.ADMIN_EMAIL = 'admin2@fashion-store.com';\n+    process.env.ADMIN_PASSWORD = 'passwordSecond456';\n+\n+    const secondResult = await bootstrapAdmin();\n+\n+    expect(secondResult?.id).toBe(firstResult?.id);\n+    expect(secondResult?.email).toBe('admin1@fashion-store.com');\n+\n+    const totalAdmins = await db.user.findMany({ where: { role: 'ADMIN' } });\n+    expect(totalAdmins.length).toBe(1);\n+  });\n+\n+  it('logs a warning and creates no admin if ADMIN_EMAIL is missing', async () => {\n+    delete process.env.ADMIN_EMAIL;\n+    process.env.ADMIN_PASSWORD = 'secretPassword123';\n+\n+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});\n+\n+    const result = await bootstrapAdmin();\n+\n+    expect(result).toBeNull();\n+    expect(warnSpy).toHaveBeenCalled();\n+    const adminCount = await db.user.count({ where: { role: 'ADMIN' } });\n+    expect(adminCount).toBe(0);\n+\n+    warnSpy.mockRestore();\n+  });\n+\n+  it('logs a warning and creates no admin if ADMIN_PASSWORD is missing', async () => {\n+    process.env.ADMIN_EMAIL = 'admin@example.com';\n+    delete process.env.ADMIN_PASSWORD;\n+\n+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});\n+\n+    const result = await bootstrapAdmin();\n+\n+    expect(result).toBeNull();\n+    expect(warnSpy).toHaveBeenCalled();\n+    const adminCount = await db.user.count({ where: { role: 'ADMIN' } });\n+    expect(adminCount).toBe(0);\n+\n+    warnSpy.mockRestore();\n+  });\n+\n+  it('promotes an existing CUSTOMER user to ADMIN if matching ADMIN_EMAIL', async () => {\n+    const rawPass = 'newAdminPass123';\n+    const email = 'existing-cust@fashion.com';\n+\n+    await db.user.create({\n+      data: {\n+        email,\n+        name: 'عميل قديم',\n+        passwordHash: 'oldHash',\n+        role: 'CUSTOMER',\n+        createdAt: new Date(),\n+        updatedAt: new Date()\n+      }\n+    });\n+\n+    process.env.ADMIN_EMAIL = email;\n+    process.env.ADMIN_PASSWORD = rawPass;\n+\n+    const result = await bootstrapAdmin();\n+\n+    expect(result).not.toBeNull();\n+    expect(result?.email).toBe(email);\n+    expect(result?.role).toBe('ADMIN');\n+    expect(verifyPassword(rawPass, result!.passwordHash)).toBe(true);\n+\n+    const userInDb = await db.user.findUnique({ where: { email } });\n+    expect(userInDb?.role).toBe('ADMIN');\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "apps/backend/src/index.ts",
+      "op": "modify",
+      "beforeSha256": "179e38e2f1d2165ff7424498ee4082c1e964ac0f801a2919cf6081752d92db5d",
+      "afterSha256": "398506c214716af96c37d56b922b4a744585be4a6f23c213f34f61ab69e6c2e5"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.service.ts",
+      "op": "modify",
+      "beforeSha256": "ce1b117ef4fef63d6005b9068291d3a9aa05f09752935a4006d166de436cfee5",
+      "afterSha256": "0958fbc783eda694519b4c414b2a4c6bdd4261f08fefdb51ad729a3bb059dc74"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.controller.ts",
+      "op": "modify",
+      "beforeSha256": "96bcf557c3203cc5708bc38d5b0061878bc46e865c5ec4120daa347d74aeae05",
+      "afterSha256": "6d04335adafcdfebe7e07f1301e51eb4a905a5ddd91b861c1bc782be214c1060"
+    },
+    {
+      "path": "apps/backend/src/core/bootstrap.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "bae8a1e6714ccd53912e8f4014d03b2210cef567070f3830487f00bd1db9e735"
+    },
+    {
+      "path": "apps/backend/.gitignore",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "b083f83b6b5fe6c1c10cc6fafed76b1182a3b28ca653ab7e3569d3f52532b1ee"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "30501ea7ff47fd86d9d4e43bfd482c9169b3703af360aa47610c5992d945fa10",
+      "afterSha256": "30501ea7ff47fd86d9d4e43bfd482c9169b3703af360aa47610c5992d945fa10"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.test.ts",
+      "op": "modify",
+      "beforeSha256": "d3975c914afeef9276f61d5c33f91450642b7d8eefd79cb82b2676b160bb4807",
+      "afterSha256": "8bd3dd8c38c87dcf018a674042f26520d6283e1e619451bd354ef570c4cc4d3b"
+    },
+    {
+      "path": "apps/backend/src/core/bootstrap.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "4910e6d7ce78571163129d18ae9cffe87bf999c1f6a1299a4a9a52c7d7eaaa18"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvgqw2yi93362509",
+  "taskId": "TSK-034",
+  "status": "committed",
+  "startedAt": "2026-10-20T13:54:48.188Z",
+  "finishedAt": "2026-10-20T13:58:07.285Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T13:55:20.080Z",
+      "details": "npm install --no-audit --no-fund ✓ (19981 ms)\nnpm install --no-audit --no-fund ✓ (10722 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T13:55:57.379Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (37295 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.240Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (53855 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T13:56:51.740Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-20T13:58:07.213Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/onboarding_view.dart\n+++ b/apps/mobile/lib/design/screens/onboarding_view.dart\n@@ -36,7 +36,7 @@\n                 Positioned(left: -322.0, top: 0.0, width: 1129.0, height: 1145.0, child: SvgPicture.asset('assets/figma/onboarding-vector-d115cc.svg', fit: BoxFit.contain)),\n               ]))),\n             Positioned(left: 24.0, top: 59.0, width: 324.0, child: Text('Define yourself in your unique way.', style: AppText.h1Semibold.copyWith(color: themed(AppColors.primary900)))),\n-            Positioned(left: 32.0, top: 147.0, width: 358.0, height: 697.0, child: Stack(clipBehavior: Clip.none, children: [Positioned(left: -20.0, top: -70.0, width: 378.0, height: 767.0, child: Image.asset('assets/figma/onboarding-image-a0601d.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium))])),\n+            Positioned(left: 32.0, top: 147.0, width: 358.0, height: 697.0, child: Image.asset('assets/figma/onboarding-image-a0601d.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)),\n             Positioned(left: 0.0, top: 737.0, width: 390.0, height: 107.0, child: Container(decoration: BoxDecoration(color: AppColors.primary0), clipBehavior: Clip.antiAlias, child: SizedBox(width: 390.0, height: 107.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n                 Positioned(left: 24.0, top: 22.0, width: 341.0, height: 54.0, child: Semantics(button: true, child: GestureDetector(key: const ValueKey('onGetStarted'), behavior: HitTestBehavior.opaque, onTap: onGetStarted, child: Container(decoration: BoxDecoration(color: AppColors.primary900, borderRadius: BorderRadius.circular(AppRadii.lg)), clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.fromLTRB(84.0, 16.0, 84.0, 16.0), child: Row(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [\n                     Text('Get Started', style: AppText.b1Medium.copyWith(color: AppColors.primary0), softWrap: false, overflow: TextOverflow.visible),\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/onboarding_view.dart",
+      "op": "modify",
+      "beforeSha256": "335d13b68afaca0dcda589fd755fbdaf8012fd89f5a61f2e2714152b05fd27a9",
+      "afterSha256": "16d95a014cfa331cc25a715e8235d903f1b76793421ae3bca5b1de44c2b6f5fa"
+    }
+  ]
+}

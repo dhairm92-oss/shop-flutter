@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvwlhz23db3030ac",
+  "taskId": "TSK-104",
+  "status": "committed",
+  "startedAt": "2026-10-31T16:08:10.684Z",
+  "finishedAt": "2026-10-31T16:14:11.242Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T16:09:40.940Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nnpm install --no-audit --no-fund ✓ (12152 ms)\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T16:09:40.940Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.152Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (32196 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T16:10:13.202Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T16:14:11.177Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -134,6 +134,14 @@\n   return arrays.length === 1 ? arrays[0] : [];\n }\n \n+export function extractItem(data) {\n+  const candidate = data?.data ?? data;\n+  if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {\n+    return candidate;\n+  }\n+  return null;\n+}\n+\n export async function listStoreItems(options) {\n   return extractList(await storeRequest('/api/store/items', options), 'items');\n }\n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -3,12 +3,14 @@\n   STORE_TOKEN_KEY,\n   StoreApiError,\n   createStoreItem,\n+  extractItem,\n   extractList,\n   listStoreItems,\n   loadAdminToken,\n   resolveImageUrl,\n   saveAdminToken,\n   storeRequest,\n+  updateStoreItem,\n   uploadImage,\n   uploadStoreImage\n } from './storeApi';\n@@ -62,6 +64,25 @@\n     expect(JSON.parse(init.body)).toEqual({ regularFitSlogan: 'A' });\n   });\n \n+  it('sends the uploaded imageUrl when updating a store item', async () => {\n+    await updateStoreItem('item-1', {\n+      regularFitSlogan: 'Loose Fit',\n+      price: '$30',\n+      category: 'Men',\n+      imageUrl: '/images/new.png'\n+    });\n+    const [url, init] = globalThis.fetch.mock.calls[0];\n+    expect(url).toBe('http://localhost:4000/api/admin/store/items/item-1');\n+    expect(init.method).toBe('PUT');\n+    expect(JSON.parse(init.body)).toEqual({\n+      regularFitSlogan: 'Loose Fit',\n+      price: '$30',\n+      category: 'Men',\n+      imageUrl: '/images/new.png'\n+    });\n+    expect(JSON.parse(init.body).image).toBeUndefined();\n+  });\n+\n   it('throws StoreApiError with the status on failure', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(401, { message: 'Unauthorized' }));\n     await expect(storeRequest('/x')).rejects.toMatchObject({ status: 401, message: 'Unauthorized' });\n@@ -82,6 +103,16 @@\n     expect(extractList(null, 'items')).toEqual([]);\n   });\n \n+  it('extracts a single item from a data envelope', () => {\n+    expect(extractItem({ data: { id: '1', imageUrl: '/images/a.png' } })).toEqual({\n+      id: '1',\n+      imageUrl: '/images/a.png'\n+    });\n+    expect(extractItem({ id: '2' })).toEqual({ id: '2' });\n+    expect(extractItem([{ id: '3' }])).toBeNull();\n+    expect(extractItem(null)).toBeNull();\n+  });\n+\n   it('uploads an image as multipart form data with the admin token', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/picture.png' }));\n     const file = new File([new Uint8Array([1, 2, 3])], 'picture.png', { type: 'image/png' });\n===================================================================\n--- a/apps/admin/src/pages/StoreItemsPage.jsx\n+++ b/apps/admin/src/pages/StoreItemsPage.jsx\n@@ -3,6 +3,7 @@\n   FILE_TOO_LARGE_CODE,\n   createStoreItem,\n   deleteStoreItem,\n+  extractItem,\n   listStoreCategories,\n   listStoreItems,\n   loadAdminToken,\n@@ -28,6 +29,15 @@\n };\n \n const EMPTY_FORM = { regularFitSlogan: '', price: '', category: '', imageUrl: '' };\n+const ITEM_KEYS = [\n+  'id',\n+  'regularFitSlogan',\n+  'price',\n+  'category',\n+  'image',\n+  'imageUrl',\n+  'createdAt'\n+];\n \n const FIELD_CLASS =\n   'w-full px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-sm focus:ring-2 focus:ring-blue-600 outline-none';\n@@ -241,6 +251,31 @@\n   return item?.imageUrl || item?.image || '';\n }\n \n+function pickItemFields(record) {\n+  if (!record || typeof record !== 'object' || Array.isArray(record)) return {};\n+  const picked = {};\n+  for (const key of ITEM_KEYS) {\n+    const value = record[key];\n+    if (value !== undefined && value !== null) picked[key] = value;\n+  }\n+  return picked;\n+}\n+\n+function savedItem(payload, response, fallbackId) {\n+  const record = pickItemFields(extractItem(response));\n+  const id = record.id ?? fallbackId;\n+  if (!id) return null;\n+  const merged = { ...payload, ...record, id };\n+  if (merged.imageUrl && !merged.image) merged.image = merged.imageUrl;\n+  return merged;\n+}\n+\n+function upsertItem(items, saved) {\n+  const exists = items.some((item) => item.id === saved.id);\n+  if (!exists) return [saved, ...items];\n+  return items.map((item) => (item.id === saved.id ? { ...item, ...saved } : item));\n+}\n+\n function messageOf(error, fallback) {\n   return error?.status ? `${fallback} (${error.message})` : fallback;\n }\n@@ -381,13 +416,20 @@\n     setError('');\n     const options = { token };\n     try {\n-      if (editingId) {\n-        await updateStoreItem(editingId, payload, options);\n-      } else {\n-        await createStoreItem(payload, options);\n+      const response = editingId\n+        ? await updateStoreItem(editingId, payload, options)\n+        : await createStoreItem(payload, options);\n+      const saved = savedItem(payload, response, editingId);\n+      if (saved) {\n+        setItems((prev) => upsertItem(prev, saved));\n       }\n-      setItems(await listStoreItems());\n       resetForm();\n+      try {\n+        const refreshed = await listStoreItems();\n+        setItems(saved ? upsertItem(refreshed, saved) : refreshed);\n+      } catch (refreshError) {\n+        if (!saved) throw refreshError;\n+      }\n     } catch (err) {\n       setError(messageOf(err, ACTION_ERROR));\n     } finally {\n===================================================================\n--- a/apps/admin/src/pages/StoreItemsPage.test.jsx\n+++ b/apps/admin/src/pages/StoreItemsPage.test.jsx\n@@ -27,6 +27,19 @@\n     if (method === 'GET' && url.endsWith('/api/store/categories')) {\n       return jsonResponse(200, { categories: [{ id: 'c1', name: 'Men' }] });\n     }\n+    if (method === 'POST' && url.endsWith('/api/admin/store/items')) {\n+      const payload = JSON.parse(init.body);\n+      const created = { id: `i${items.length + 1}`, ...payload };\n+      items = [...items, created];\n+      return jsonResponse(201, { data: created });\n+    }\n+    if (method === 'PUT' && url.includes('/api/admin/store/items/')) {\n+      const id = decodeURIComponent(url.split('/').pop());\n+      const payload = JSON.parse(init.body);\n+      items = items.map((item) => (item.id === id ? { ...item, ...payload, id } : item));\n+      const saved = items.find((item) => item.id === id);\n+      return jsonResponse(200, { data: saved });\n+    }\n     return jsonResponse(200, { ok: true });\n   });\n }\n@@ -223,6 +236,49 @@\n     expect(payload.image).toBeUndefined();\n   });\n \n+  it('saves the uploaded picture as imageUrl and shows it in the table without a reload', async () => {\n+    items = [\n+      {\n+        id: 'i1',\n+        regularFitSlogan: 'Slim Fit',\n+        price: '$20',\n+        category: 'Men',\n+        image: '/images/old.png'\n+      }\n+    ];\n+    uploadResult = { status: 200, data: { url: '/images/new.png' } };\n+\n+    render(<StoreItemsPage />);\n+    await screen.findByText('Slim Fit');\n+    fireEvent.click(screen.getByRole('button', { name: 'تعديل Slim Fit' }));\n+\n+    choosePicture('new.png');\n+    await waitFor(() => expect(uploadCalls()).toHaveLength(1));\n+    await waitFor(() =>\n+      expect(screen.getByAltText('معاينة الصورة').getAttribute('src')).toBe(\n+        `${API_BASE}/images/new.png`\n+      )\n+    );\n+\n+    const saveButton = screen.getByRole('button', { name: 'حفظ التعديل' });\n+    await waitFor(() => expect(saveButton.disabled).toBe(false));\n+    fireEvent.click(saveButton);\n+\n+    await waitFor(() => expect(storeItemWrites('PUT')).toHaveLength(1));\n+    const payload = JSON.parse(storeItemWrites('PUT')[0][1].body);\n+    expect(payload.imageUrl).toBe('/images/new.png');\n+    expect(payload.regularFitSlogan).toBe('Slim Fit');\n+    expect(payload.price).toBe('$20');\n+    expect(payload.category).toBe('Men');\n+\n+    await waitFor(() =>\n+      expect(screen.getByAltText('Slim Fit').getAttribute('src')).toBe(\n+        `${API_BASE}/images/new.png`\n+      )\n+    );\n+    expect(items[0].imageUrl).toBe('/images/new.png');\n+  });\n+\n   it('disables the save button while the upload is in flight and re-enables it in finally', async () => {\n     let resolveUpload;\n     uploadHandler = () =>\n",
+  "files": [
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "5a0733f7f3fc0013230040fe19e094a344e83e220de178077824d16d118bafa1",
+      "afterSha256": "a1e2e597e85480628e4181b17839eb7497f50c2395e62fd9b4005de21aac9cd5"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "a2e84f47f11105dc59df2541b3fb5a72543122ef57a35f98f9399f0a068ccdd0",
+      "afterSha256": "1438acfa08e6e5798d39ef1cf3abacbfb29a324a7ca069af12542759613041b5"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreItemsPage.jsx",
+      "op": "modify",
+      "beforeSha256": "b516aa4d5b4b522215170468fb5d7f6656477ee9e8b2411c09e85b2086066fc8",
+      "afterSha256": "0cbb5a6c816b52e38c4647334f87ca14cc826787ef03c7adebd24434ff5e5528"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreItemsPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "3cc0fae907fcb5d2b128815fc571606f12b537a2eb4f0a5326395c20b2350b59",
+      "afterSha256": "b6e96b568b511b32ecaa6bc5d92b4b8c499b7e4ba21178a71bcdf8b7e33a3304"
+    }
+  ]
+}

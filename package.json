@@ -1,0 +1,12 @@
+{
+  "name": "fashion-store-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/backend",
+    "apps/admin"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

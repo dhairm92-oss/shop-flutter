@@ -1,0 +1,198 @@
+[
+  {
+    "taskId": "TSK-019",
+    "line": "[medium] apps/admin/src/pages/ReviewsPage.jsx: A partial-load warning is shown through loadError, and a total load failure uses the same state. When loading fails, the empty message 'لا توجد تقييمات مطابقة' is also shown, because showEmpty only checks loading and the list length. The admin then sees both 'failed to load' and 'no matching reviews', which is misleading. → Compute showEmpty as !loading && !loadError && visibleReviews.length === 0. Alternatively, keep a separate flag for a total failure and suppress the empty message when it is set."
+  },
+  {
+    "taskId": "TSK-019",
+    "line": "[medium] apps/admin/src/pages/ReviewsPage.jsx: The review count on the page comes from a per-product fetch inside Promise.allSettled over every product (N+1 requests). This change does not add it, but the loading state now makes the cost visible. The 'تعذر تحميل مراجعات بعض المنتجات' partial failure is also not retryable without a full page reload. → Add a server endpoint that lists all reviews, such as GET /api/admin/reviews, and use it here. Otherwise, add a retry button that calls load again."
+  },
+  {
+    "taskId": "TSK-020",
+    "line": "[medium] apps/backend/src/modules/catalog/catalog.service.ts: deleteCategory checks the product count and then deletes in two separate calls. A product created in the same category between them leaves the delete to fail with a foreign-key error or orphan products, and that surfaces as a 500 instead of a 409. updateCategory has the same race: the slug uniqueness check is separate from the update, so a concurrent request can hit a unique-constraint error and r → Wrap the check and the write in db.$transaction, or catch Prisma errors P2002 (unique constraint) and P2003 (foreign key) and map them "
+  },
+  {
+    "taskId": "TSK-054",
+    "line": "[medium] apps/backend/src/modules/legal/legal.service.ts: The service creates its own PrismaClient and runs raw CREATE TABLE and SQL because the Prisma schema has no LegalPolicy model. This opens a second connection to the SQLite file, and in tests it hard-codes a path to prisma/test.db. It also bypasses the shared db and schema, so there is no migration for the table. → If the schema file can be changed, add a LegalPolicy model and use the shared db client. Otherwise reuse the shared db client's $executeRaw and $queryRaw instead of a new PrismaClient."
+  },
+  {
+    "taskId": "TSK-054",
+    "line": "[medium] apps/backend/src/modules/auth/auth.service.ts: Social login trusts the email returned by Google or Facebook and signs in any existing account with that email. Facebook emails are not guaranteed to be verified, so an attacker could take over an existing account. Provider tokens are also put in URL query strings, which can be logged. → For Facebook, accept only emails the provider reports as verified or refuse to link to existing password accounts. Send tokens in POST bodies or headers where the provider supports it, and URL-encode all values."
+  },
+  {
+    "taskId": "TSK-055",
+    "line": "[medium] apps/admin/src/pages/LegalAdminPage.jsx: In handleSubmit, `await reload()` sits inside the same try block as the save call. If the save succeeds but the follow-up list request fails, the admin sees the generic 'operation failed' error. The form has already been reset, so they may re-submit and create a duplicate or hit a slug conflict. → Call reload() in its own try/catch after the save succeeds. On failure, keep the success notice and show a separate 'saved, but refreshing the list failed' message."
+  },
+  {
+    "taskId": "TSK-055",
+    "line": "[medium] apps/admin/src/pages/LegalAdminPage.jsx: The delete modal has no Escape-key handling and no focus management. The Cancel button can still be clicked while a delete is in flight. After the request, the modal is dismissed regardless of the result. → Add an Escape key handler that calls onCancel when not busy. Disable the Cancel button while busy. Move initial focus to the Cancel button when the modal opens."
+  },
+  {
+    "taskId": "TSK-056",
+    "line": "[medium] apps/mobile/lib/services/api_client.dart: _send only maps TimeoutException, SocketException, HandshakeException and HttpException to ApiException. A failure in deviceIdProvider, a FormatException from Uri.parse, or any other transport error (for example TlsException or a platform exception) escapes as a raw exception. That breaks the criterion that every failure is a typed ApiException. → Add a final `on Exception catch (_)` clause after the specific ones that throws a generic ApiException, such as 'Something went wrong. Please try again.'. Rethrow ApiException unchanged if it can be "
+  },
+  {
+    "taskId": "TSK-058",
+    "line": "[medium] apps/mobile/lib/screens/reset_password_screen.dart: The `_submitting` and `_resending` flags are plain fields, not state. The user sees no loading indicator, and the button is not disabled while the request is running. Repeated taps are silently ignored. → Wrap the flag changes in setState and pass it to the view if it supports a loading or disabled state. Otherwise show a short 'sending…' snackbar."
+  },
+  {
+    "taskId": "TSK-065",
+    "line": "[medium] apps/backend/src/modules/storefront/storefront.repository.ts: readFile() returns empty data when JSON.parse or the read fails. load() then treats that as an empty store, re-seeds, and saves over the file. A corrupt or half-edited storefront.json is therefore replaced by seed data, and its items and categories are lost. → Only fall back to empty data when the file is missing. On a parse error, throw a clear error, or copy the bad file to storefront.json.bak before re-seeding."
+  },
+  {
+    "taskId": "TSK-065",
+    "line": "[medium] apps/backend/src/modules/storefront/storefront.repository.ts: load() re-seeds whenever items and categories are both empty. If an admin deletes every item and every category, the next read brings the seed data back. → Seed only when the file does not exist. Alternatively, record a `seeded: true` flag in the stored data and re-seed only when it is absent."
+  },
+  {
+    "taskId": "TSK-067",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: In handleSubmit, the refresh `setItems(await listStoreItems())` runs inside the same try block as the create/update call. If the save succeeds but the refresh fails, the user sees 'could not complete the operation' and the form is not reset. They may then submit again and create a duplicate item. → Reset the form right after the save succeeds. Then refresh the list in its own try/catch, and show a load error that says the save worked but the list could not be refreshed."
+  },
+  {
+    "taskId": "TSK-067",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: handleTokenChange stores the trimmed token in localStorage, but the component state keeps the untrimmed value. Whitespace pasted around the token can reach the x-admin-token header, so the request fails with 401 while the stored value looks correct. → Trim the value once and use it for both setToken and saveAdminToken, or trim when building the request options."
+  },
+  {
+    "taskId": "TSK-067",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: handleDelete has no in-progress guard, so a double click on 'Yes' can send two DELETE requests. The second one can return 404 and show a false error. The initial load also has no loading or empty state, so the table is blank while loading or when there are no items. → Add a deleting flag that disables the Yes/Cancel buttons while the request runs. Show a loading row and an empty-state row in the table."
+  },
+  {
+    "taskId": "TSK-068",
+    "line": "[medium] apps/admin/src/pages/StoreCategoriesPage.jsx: In handleSubmit, a failed reload() after a successful POST or PUT is caught by the same try/catch. The user sees 'تعذر إتمام العملية' even though the save succeeded, and the form is not reset, so a retry can create a duplicate category. → Reset the form right after the save call succeeds. Run reload() in its own try/catch that sets LOAD_ERROR, or update the list locally from the response."
+  },
+  {
+    "taskId": "TSK-068",
+    "line": "[medium] apps/admin/src/pages/StoreCategoriesPage.jsx: The load effect never clears `error` on success. After a 401 caused by a wrong token, correcting the token loads the list but the old 'رمز الأدمن غير صحيح' alert stays visible. StoreFavoritesPage already calls setError('') on success. → Call setError('') in the success branch of the load effect, as StoreFavoritesPage does."
+  },
+  {
+    "taskId": "TSK-068",
+    "line": "[medium] apps/admin/src/pages/StoreCategoriesPage.jsx: Every keystroke in the token field changes `token`, which triggers a new GET and a localStorage write. Typing a token fires one request per character, and most of them return 401. The same happens in StoreFavoritesPage. → Debounce the fetch, or keep a draft token and commit it on blur or on a 'save' action."
+  },
+  {
+    "taskId": "TSK-068",
+    "line": "[medium] apps/admin/src/pages/StoreCategoriesPage.jsx: handleDelete has no in-flight guard, so double-clicking 'نعم' can send two DELETE requests. The second one may return 404 and show a false error. → Ignore clicks while a delete is pending, for example with a `deleting` state that disables the confirm button."
+  },
+  {
+    "taskId": "TSK-070",
+    "line": "[medium] apps/mobile/lib/screens/homepage_screen.dart: _showSaved filters only the currently loaded _items (the current search or category), but the title shows the total favourite count. Saved can show 'Saved (3)' with no items listed, and an empty list has no empty state. → Fetch the favourited items, for example with getStoreItem per id, or load the unfiltered list. At least show a 'No saved items yet' text when the list is empty."
+  },
+  {
+    "taskId": "TSK-070",
+    "line": "[medium] apps/mobile/lib/screens/homepage_screen.dart: _toggleFavorite can't be tapped twice quickly without issue, but it has no in-flight guard. Two quick taps send two toggles, and the local state is flipped based on _favoriteIds at response time, so it can drift from the server. It also assumes the favourites response has an 'itemId' key. → Track the ids with a toggle in flight and ignore taps on them. Better, reload favourites from the server after the toggle, or read the new state from the toggle response."
+  },
+  {
+    "taskId": "TSK-074",
+    "line": "[medium] apps/backend/src/modules/mail/mail.factory.ts: SmtpMailSender sends AUTH PLAIN credentials in cleartext when the server does not advertise STARTTLS and the port is not 465. The STARTTLS upgrade is opportunistic, so a downgrade, or a misconfigured server, exposes SMTP_USER and SMTP_PASS. → In authenticate(), throw an error if the connection is not a TLS socket (for example `!(connection.socket instanceof tls.TLSSocket)`) and credentials are configured. An explicit opt-out for local test servers is acceptable."
+  },
+  {
+    "taskId": "TSK-074",
+    "line": "[medium] apps/backend/src/modules/mail/mail.factory.ts: After upgradeToTls the new TLS socket has no idle timeout, and the handshake promise has no timeout either. If the server stalls after STARTTLS, send() hangs forever and the calling request hangs with it. ResendMailSender's fetch also has no timeout. → Call `secure.setTimeout(SMTP_TIMEOUT_MS, () => secure.destroy(new Error('SMTP connection timed out')))` on the upgraded socket. Pass `signal: AbortSignal.timeout(SMTP_TIMEOUT_MS)` to the Resend fetch call."
+  },
+  {
+    "taskId": "TSK-075",
+    "line": "[medium] apps/backend/src/modules/mail/smtp.sender.ts: If the server does not advertise STARTTLS and the port is not 465, handshake() continues on the plain connection and authenticate() sends AUTH PLAIN with the password in clear text. A STARTTLS-stripping network position, or a misconfigured host, would expose SMTP_PASS silently. → When SMTP_USER is set and the connection is not TLS, throw instead of authenticating. For example, have handshake() return a flag saying whether the channel is encrypted, and skip or reject AUTH when it is false. Allow plaintext only when no credentials are config"
+  },
+  {
+    "taskId": "TSK-076",
+    "line": "[medium] apps/backend/src/modules/auth/passwordReset.service.ts: resetPassword reads the token, then separately marks it used, then updates the user. Two concurrent requests with the same resetToken can both pass the usedAt check, so the single-use guarantee is not atomic. The token is also consumed before the password update, so a failed update burns the token. → Consume the token atomically with `updateMany({ where: { id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt } })` and require count === 1. Run the token consume and the user update in one `db.$transaction`."
+  },
+  {
+    "taskId": "TSK-076",
+    "line": "[medium] apps/backend/src/modules/auth/passwordReset.service.ts: verifyCode reads `record.attempts` and then writes `record.attempts + 1`. Parallel wrong guesses all read the same value, so the 5-attempt limit can be exceeded for a 4-digit code. → Increment atomically with `data: { attempts: { increment: 1 } }`. Better, claim an attempt with an `updateMany` conditioned on `attempts < MAX_ATTEMPTS` before comparing the hash."
+  },
+  {
+    "taskId": "TSK-076",
+    "line": "[medium] apps/backend/src/modules/auth/passwordReset.service.ts: forgotPassword has no cooldown, and each call deletes the old code and resets attempts to 0. An attacker can request a new code repeatedly and get 5 fresh guesses per code against a 9000-value space. The same endpoint can also be used to mail-bomb a user. → Apply the same RESEND_WINDOW_MS check in forgotPassword. Within the window, return the generic 200 without issuing or sending a new code, or keep the attempt counter."
+  },
+  {
+    "taskId": "TSK-076",
+    "line": "[medium] apps/backend/src/modules/auth/passwordReset.service.ts: resendCode answers 429 only when a reset-code row exists, and rows exist only for registered emails. A repeated resend therefore reveals which emails are registered, which breaks the non-revealing behaviour. → Return the same generic 200 inside the window without sending (or throttle per email/IP regardless of account existence). Alternatively, record the cooldown for unknown emails too, so both cases behave the same."
+  },
+  {
+    "taskId": "TSK-078",
+    "line": "[medium] apps/mobile/lib/screens/verification_code_screen.dart: _verify does not check that the email is non-empty. If the screen is opened without a route argument, it still posts verify-reset-code with an empty email, which gives a misleading 'incorrect code' message. → Before calling the API, show the 'There is no email address' error and return when _email.isEmpty, as _resendCode does."
+  },
+  {
+    "taskId": "TSK-078",
+    "line": "[medium] apps/mobile/lib/screens/verification_code_screen.dart: _verifyFailure maps every ApiException that is not a network error, 429 or 410 to 'The code is incorrect'. A 500 or 404 is reported as a wrong code. Only ApiException is caught, so other errors such as a FormatException from a malformed response escape unhandled. → Show the 'incorrect code' text only for 400 and 401. Fall back to a generic bilingual 'Something went wrong' message for other statuses, and add a catch (_) branch that shows it."
+  },
+  {
+    "taskId": "TSK-078",
+    "line": "[medium] apps/mobile/lib/screens/verification_code_screen.dart: The old catch (_) fallback in _resendCode was removed. Non-ApiException failures now escape as unhandled errors with no feedback. For other ApiExceptions, e.message is shown in English only, which breaks the bilingual requirement. → Restore a generic catch with a say(context, en:, ar:) message, and use a bilingual fallback instead of e.message."
+  },
+  {
+    "taskId": "TSK-078",
+    "line": "[medium] apps/mobile/lib/screens/forgot_password_screen.dart: _sendCode catches only ApiException, so other exceptions leave the user with no feedback. Non-network, non-429 errors show the raw server message, which may be English only. → Add a catch (_) branch with a bilingual generic error message, and use a bilingual fallback for server messages."
+  },
+  {
+    "taskId": "TSK-079",
+    "line": "[medium] apps/mobile/lib/screens/reset_password_screen.dart: _failureMessage maps every 400 to 'invalid or expired code'. A 400 can also mean a server-side password validation failure, such as a weak password, so the user would get a misleading message and be told to request a new code. The fallback `error.message` is also not bilingual. → Treat only 401, 403 and 410 as the expired-code case, or check an error code field from the server for 400. Wrap the fallback in say(context, en:, ar:) with a generic bilingual message."
+  },
+  {
+    "taskId": "TSK-081",
+    "line": "[medium] apps/mobile/lib/screens/sign_up_screen.dart: The notice only appears when the server answers 503. If socialCredential returns null or empty, which is likely while no provider SDK is wired, the tap does nothing and shows no message. The same applies in login_screen.dart. Tapping Google or Facebook then does not always show the AppFeedback.info message the acceptance criteria describe. → If the default socialCredential returns null because the provider is unavailable, call AppFeedback.info(context, socialComingSoonMessage(context, provider)) in that branch too. Keep the 503 branch for s"
+  },
+  {
+    "taskId": "TSK-083",
+    "line": "[medium] apps/backend/src/modules/storefront/storefront.service.ts: Each review stores the raw X-Device-Id in both deviceId and authorName. The public GET /api/store/items/:id/reviews returns every review in full, so any visitor can read the device IDs of all reviewers. A device ID works as a client identifier and is also what favorites use, so exposing it could let someone impersonate another device. → Keep deviceId in storage but leave it out of the public GET response, for example by mapping reviews to { id, itemId, authorName, rating, comment, createdAt } in listReviews. Also give authorNa"
+  },
+  {
+    "taskId": "TSK-085",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: _toggleFavorite flips the local state with `!_favorite` and ignores the `favorited` value the server returns. If the local state is stale, for example because listStoreFavorites failed and was swallowed as false, the heart can show the opposite of what the server stored. → Read the result of `toggleStoreFavorite`, e.g. `final res = await _api.toggleStoreFavorite(_id); final added = res['favorited'] == true;`, and set `_favorite` and the snackbar text from that value."
+  },
+  {
+    "taskId": "TSK-085",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: _messageOf shows the raw `ApiException.message` for non-network errors. That text comes from the server or the client and is not localized, which breaks the criterion that error states show messages through say(context, en:, ar:). → Show a localized say() message for every error, such as the generic 'Something went wrong' or a 'not found' text chosen by `statusCode`. Use `error.message` only if it is known to be localized."
+  },
+  {
+    "taskId": "TSK-085",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: If getStoreReviews fails, the rating row quietly shows 0.0/5 and (0 reviews), which looks like real data. Failures in _loadFavorite are also swallowed with no message, so the heart can look unfavourited when the request actually failed. → Keep `_reviews` null on failure and hide the rating row, or show a dash with a retry. Do the same for the favourite state, or show a message when it cannot be loaded."
+  },
+  {
+    "taskId": "TSK-089",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: _addToCart only shows an 'Added to cart' toast and never stores anything, so the user is told the item was added when it wasn't. The old screen had no cart button, so this is new behaviour rather than something preserved. → If ApiClient or a cart provider already has an add method, call it and show the toast only on success. If not, keep the handler minimal and make the toast and test reflect that."
+  },
+  {
+    "taskId": "TSK-089",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: _favorite is still tracked, but ProductDetailsView has no prop for it, so the heart looks the same whether or not the item is a favourite. The old screen showed a filled heart, and the test that checked this was deleted. → Add an isFavorite flag to ProductDetailsView, which is a file this task may change. Pass it from the screen and test it. Otherwise remove the dead _favorite state."
+  },
+  {
+    "taskId": "TSK-089",
+    "line": "[medium] apps/mobile/lib/screens/product_details_screen.dart: Loading and failure states were removed. The view renders with empty strings while loading, and a failed load shows one toast and then a blank screen with no retry. The empty-id case in _load also leaves the screen blank. → Keep the view as the only layout, but pass null instead of '' for the text props and imageUrl until data arrives, so the view's defaults or placeholders apply. Check that the view handles a null or empty imageUrl without calling Image.network('')."
+  },
+  {
+    "taskId": "TSK-090",
+    "line": "[medium] apps/mobile/lib/screens/reviews_screen.dart: The earlier screen showed every review with its author and date, and the average as stars. Now any review after the third is dropped, and the author, date and per-review stars are not shown. The old per-star breakdown bars are gone. → Render the full review list through the new view props described above, including the author, date and rating of each review."
+  },
+  {
+    "taskId": "TSK-094",
+    "line": "[medium] apps/backend/src/modules/storefront/upload.router.ts: Acceptance of the file relies only on the client-supplied multipart Content-Type (file.mimetype), so a non-image payload declared as image/png is stored and the \"non-image files\" rejection can be bypassed. → Verify the file signature/magic bytes (e.g. with file-type or by sniffing the first bytes) before accepting it, and delete/reject the file when the content does not match an allowed image type."
+  },
+  {
+    "taskId": "TSK-095",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: An in-flight upload is not tied to the form or product being edited. `handleImageChange` disables the file input and save button, but edit/cancel/reset actions remain available; if the user switches products while the upload is pending, the resolved request still calls `setForm((prev) => ({ ...prev, imageUrl: url }))` and applies the uploaded image to the newly selected form. → Disable edit/cancel/reset and row actions while `uploading`, or track an upload identity and ignore stale results once the form changes; aborting the request on switch i"
+  },
+  {
+    "taskId": "TSK-100",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: compressImageFile gives up after IMAGE_LOAD_TIMEOUT_MS (4s) and returns the original file, so a large photo that decodes slowly is uploaded uncompressed and can still trigger the 10 MB 413, defeating the compression requirement on slow devices. → Remove the 4s cap (or raise it and show a retry/compression-failed state) so oversized images are not uploaded untouched when decoding is merely slow."
+  },
+  {
+    "taskId": "TSK-100",
+    "line": "[medium] apps/admin/src/pages/StoreItemsPage.jsx: Transparent PNG/WebP images are drawn onto an empty canvas and encoded as JPEG, so fully transparent areas become black in the uploaded image. → Fill the canvas with white (context.fillRect) before drawImage, or keep alpha by using a format that supports it."
+  },
+  {
+    "taskId": "TSK-103",
+    "line": "[medium] apps/backend/src/modules/storefront/storefront.test.ts: The new persistence test fabricates UPLOADED_IMAGE as a literal instead of calling the picture upload endpoint, so the required upload-then-save sequence is not actually exercised; the test would still pass if the upload flow stopped producing that URL. → Obtain the URL from a real upload request (or the upload route's helper) before sending the PUT, then assert it on the saved item, the GET response and the persisted JSON."
+  },
+  {
+    "taskId": "TSK-105",
+    "line": "[medium] apps/backend/scripts/migrate-storefront-catalog.ts: The migration is not atomic and review ratings are not validated: Number(review.rating) yields NaN for a missing or non-numeric rating, and any failure after earlier writes leaves the catalog partially migrated. → Validate that each review rating is a finite integer before writing anything and wrap the whole migrateStorefrontCatalog body in prisma.$transaction so a failure rolls back."
+  },
+  {
+    "taskId": "TSK-105",
+    "line": "[medium] apps/backend/scripts/migrate-storefront-catalog.ts: Rerunning the migration unconditionally updates existing products' titleAr/titleEn, price, images and categoryId from the legacy JSON, so admin edits made after the first run are reverted. → For records that already exist, only fill empty fields or skip fields that already differ, so a rerun cannot clobber later admin changes."
+  },
+  {
+    "taskId": "TSK-110",
+    "line": "[medium] apps/admin/package.json: The recharts, framer-motion and lucide-react ranges were lowered to ^2.13.0, ^11.11.0 and ^0.451.0. Later tasks (TSK-111 to TSK-117) must use APIs from those majors, not from the earlier ones. Without a lockfile update, an install could resolve a different set of versions than the tests ran against. → Commit the regenerated lockfile with these versions. Make sure the later primitives use only the recharts 2.x, framer-motion 11 and lucide-react 0.x APIs."
+  }
+]

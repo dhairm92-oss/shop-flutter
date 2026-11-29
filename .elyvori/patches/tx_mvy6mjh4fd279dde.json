@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvy6mjh4fd279dde",
+  "taskId": "TSK-118",
+  "status": "committed",
+  "startedAt": "2026-11-01T18:47:21.881Z",
+  "finishedAt": "2026-11-01T18:51:05.522Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T18:49:05.889Z",
+      "details": "backend: package.json unchanged and already installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T18:49:05.889Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T18:50:42.254Z",
+      "details": "npm test ✓ (96351 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T18:50:43.603Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T18:51:05.405Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.ts\n@@ -379,9 +379,11 @@\n       .map(size => ({ ...toStoreSize(size), itemTitle: titles.get(size.itemId) ?? '' }));\n   }\n \n-  public async createSize(itemId: string, input: SizeInput): Promise<StoreSize> {\n+  /** The item id may come from the URL or from the request body, so it is validated as text first. */\n+  public async createSize(rawItemId: unknown, input: SizeInput): Promise<StoreSize> {\n     const title = validSizeTitle(input.title);\n     const requestedOrder = optionalSortOrder(input.sortOrder);\n+    const itemId = requiredText(rawItemId, 'itemId');\n     await this.requireProduct(itemId);\n     await this.ensureSizesSeeded();\n     if (await this.repository.findSizeByTitle(itemId, title)) {\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.controller.ts\n+++ b/apps/backend/src/modules/storefront/storefront.controller.ts\n@@ -21,6 +21,16 @@\n   return single(req.headers['x-device-id']);\n }\n \n+/** The item a new size belongs to: the :id path segment, or itemId in the JSON body. */\n+function sizeItemId(req: Request): string {\n+  const fromPath = param(req, 'id');\n+  if (fromPath) return fromPath;\n+  const fromBody = body(req).itemId;\n+  const itemId = typeof fromBody === 'string' ? fromBody.trim() : '';\n+  if (!itemId) throw new StorefrontError(400, 'itemId is required');\n+  return itemId;\n+}\n+\n function send(res: Response, data: unknown, status = 200): void {\n   res.status(status).json({ data });\n }\n@@ -143,7 +153,7 @@\n     }),\n \n     createSize: handleSizes(async (req, res) => {\n-      res.status(201).json({ size: await service.createSize(param(req, 'id'), body(req)) });\n+      res.status(201).json({ size: await service.createSize(sizeItemId(req), body(req)) });\n     }),\n \n     updateSize: handleSizes(async (req, res) => {\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.router.ts\n+++ b/apps/backend/src/modules/storefront/storefront.router.ts\n@@ -24,6 +24,7 @@\n   router.delete('/admin/store/categories/:id', requireStorefrontAdmin, controller.deleteCategory);\n   router.get('/admin/store/favorites', requireStorefrontAdmin, controller.listAllFavorites);\n   router.get('/admin/store/sizes', requireStorefrontAdmin, controller.listAllSizes);\n+  router.post('/admin/store/sizes', requireStorefrontAdmin, controller.createSize);\n   router.post('/admin/store/items/:id/sizes', requireStorefrontAdmin, controller.createSize);\n   router.put('/admin/store/sizes/:sizeId', requireStorefrontAdmin, controller.updateSize);\n   router.delete('/admin/store/sizes/:sizeId', requireStorefrontAdmin, controller.deleteSize);\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.ts",
+      "op": "modify",
+      "beforeSha256": "81235845ffc7eb31c4961dff435f153322684e22e01c902f5b3a201a8ded4ea9",
+      "afterSha256": "1e1a05ae45221a5858894be35ed4a8b7e35664c4ca0e0329f8d23cbb99bbc6ca"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.controller.ts",
+      "op": "modify",
+      "beforeSha256": "5630ee51f8d062c78a343a1eba6c65feb98f1bb05f9f0aa9b0d18a035aa73c5b",
+      "afterSha256": "627e93196558889e0cdd52833f91ccfc36ef5c519e9854228dbf286f9021f4d5"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.router.ts",
+      "op": "modify",
+      "beforeSha256": "3b80fdeff0813d236ae690074152d8a3949e9d8c2c08c4270451789c028dfa0b",
+      "afterSha256": "f87ae667e65b5c14db06c7225bc57a1018487ae4c757fed8c441156a1c18c8e2"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Render Blueprint: the shop server online. Render > New > Blueprint > pick this repository.
+# The three secrets marked "sync: false" are typed by you in Render's page, never in this file.
+services:
+  - type: web
+    name: elyvori-shop-api
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile.render
+    dockerContext: .
+    plan: starter            # a free plan has no disk: the database would be erased on every restart
+    healthCheckPath: /health
+    disk:
+      name: shop-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

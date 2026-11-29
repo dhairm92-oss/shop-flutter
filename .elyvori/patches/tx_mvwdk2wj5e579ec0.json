@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwdk2wj5e579ec0",
+  "taskId": "TSK-097",
+  "status": "committed",
+  "startedAt": "2026-10-31T12:25:52.051Z",
+  "finishedAt": "2026-10-31T12:31:44.124Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T12:29:08.286Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T12:29:25.730Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (17443 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T12:30:51.862Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (86128 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T12:30:52.358Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T12:31:44.070Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -237,43 +237,72 @@\n   @override\n   Widget build(BuildContext context) {\n     final items = _visibleItems();\n+    final showEmptyCategoryMessage = items != null && items.isEmpty;\n     // the cards are the Figma cards (HomepageView draws one per item, in a grid that scrolls above the tab bar)\n-    return HomepageView(\n-      homepages: _cards(items),\n-      homepagesHearts: _heartIndexes(items),\n-      selectedChip: _selectedChip,\n-      onChipSelect: _selectChip,\n-      onHomepagesTap: (index) {\n-        if (items != null && index < items.length) _openDetails(items[index]);\n-      },\n-      onHomepagesAction: (index, action) {\n-        if (items != null && index < items.length && action == 'heart')\n-          _toggleFavorite(items[index]);\n-      },\n-      fieldController: _search,\n-      onFieldChange: (_) => _load(),\n-      onSearch: _load,\n-      onHome: _reset,\n-      onSaved: _showSaved,\n-      onCart: () => _showInfo(\n-        say(context, en: 'Cart', ar: 'السلة'),\n-        say(context, en: 'Your cart is empty.', ar: 'سلتك فارغة.'),\n-      ),\n-      onAccount: () => _showInfo(\n-        say(context, en: 'Account', ar: 'الحساب'),\n-        say(\n-          context,\n-          en: 'Signed in on this device.',\n-          ar: 'أنت مسجّل الدخول على هذا الجهاز.',\n+    return Stack(\n+      fit: StackFit.expand,\n+      children: [\n+        HomepageView(\n+          homepages: _cards(items),\n+          homepagesHearts: _heartIndexes(items),\n+          selectedChip: _selectedChip,\n+          onChipSelect: _selectChip,\n+          onHomepagesTap: (index) {\n+            if (items != null && index < items.length) {\n+              _openDetails(items[index]);\n+            }\n+          },\n+          onHomepagesAction: (index, action) {\n+            if (items != null && index < items.length && action == 'heart') {\n+              _toggleFavorite(items[index]);\n+            }\n+          },\n+          fieldController: _search,\n+          onFieldChange: (_) => _load(),\n+          onSearch: _load,\n+          onHome: _reset,\n+          onSaved: _showSaved,\n+          onCart: () => _showInfo(\n+            say(context, en: 'Cart', ar: 'السلة'),\n+            say(context, en: 'Your cart is empty.', ar: 'سلتك فارغة.'),\n+          ),\n+          onAccount: () => _showInfo(\n+            say(context, en: 'Account', ar: 'الحساب'),\n+            say(\n+              context,\n+              en: 'Signed in on this device.',\n+              ar: 'أنت مسجّل الدخول على هذا الجهاز.',\n+            ),\n+          ),\n+          onDiscover: _reset,\n+          onButton24: _load,\n+          onAll: () => _selectChip(0),\n+          onTshirts: () => _selectChip(1),\n+          onJeans: () => _selectChip(2),\n+          onShoes: () => _selectChip(3),\n+          onHoodie: () => _selectChip(4),\n         ),\n-      ),\n-      onDiscover: _reset,\n-      onButton24: _load,\n-      onAll: () => _selectChip(0),\n-      onTshirts: () => _selectChip(1),\n-      onJeans: () => _selectChip(2),\n-      onShoes: () => _selectChip(3),\n-      onHoodie: () => _selectChip(4),\n+        if (showEmptyCategoryMessage)\n+          Positioned.fill(\n+            child: IgnorePointer(\n+              child: Center(\n+                child: Padding(\n+                  padding: const EdgeInsets.symmetric(horizontal: 24),\n+                  child: Text(\n+                    say(\n+                      context,\n+                      en: 'No products in this category yet',\n+                      ar: 'لا توجد منتجات في هذا القسم بعد',\n+                    ),\n+                    key: const ValueKey('empty-category-message'),\n+                    textAlign: TextAlign.center,\n+                    style: Theme.of(context).textTheme.titleMedium,\n+                  ),\n+                ),\n+              ),\n+            ),\n+          ),\n+      ],\n     );\n   }\n }\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -1,4 +1,5 @@\n import 'package:flutter/material.dart';\n+import 'package:flutter_localizations/flutter_localizations.dart';\n import 'package:flutter_test/flutter_test.dart';\n import 'package:mobile/design/routes.dart';\n import 'package:mobile/design/screens/homepage_view.dart';\n@@ -67,6 +68,29 @@\n   await tester.pumpAndSettle();\n }\n \n+Future<void> _pumpScreenLocalized(\n+  WidgetTester tester,\n+  _FakeApiClient api,\n+  Locale locale,\n+) async {\n+  tester.view.physicalSize = const Size(390, 844);\n+  tester.view.devicePixelRatio = 1.0;\n+  addTearDown(tester.view.reset);\n+  await tester.pumpWidget(\n+    MaterialApp(\n+      locale: locale,\n+      supportedLocales: const [Locale('ar'), Locale('en')],\n+      localizationsDelegates: const [\n+        GlobalMaterialLocalizations.delegate,\n+        GlobalWidgetsLocalizations.delegate,\n+        GlobalCupertinoLocalizations.delegate,\n+      ],\n+      home: HomepageScreen(apiClient: api),\n+    ),\n+  );\n+  await tester.pumpAndSettle();\n+}\n+\n void main() {\n   testWidgets('starts on All and shows both cards', (tester) async {\n     await _pumpScreen(tester, _FakeApiClient());\n@@ -75,6 +99,7 @@\n     expect(_view(tester).homepages?.length, 2);\n     expect(find.text('Alpha Tee'), findsOneWidget);\n     expect(find.text('Beta Jeans'), findsOneWidget);\n+    expect(find.text('No products in this category yet'), findsNothing);\n   });\n \n   testWidgets('selecting a category chip filters the products', (tester) async {\n@@ -225,4 +250,44 @@\n     expect(find.text('details page'), findsOneWidget);\n     expect(find.byType(BottomSheet), findsNothing);\n   });\n+\n+  testWidgets('an empty category shows the centered empty message', (\n+    tester,\n+  ) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n+\n+    expect(find.text('No products in this category yet'), findsNothing);\n+\n+    _view(tester).onChipSelect!(3);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('No products in this category yet'), findsOneWidget);\n+    expect(find.text('لا توجد منتجات في هذا القسم بعد'), findsNothing);\n+  });\n+\n+  testWidgets('the empty message disappears when products are shown again', (\n+    tester,\n+  ) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n+\n+    _view(tester).onChipSelect!(3);\n+    await tester.pumpAndSettle();\n+    expect(find.text('No products in this category yet'), findsOneWidget);\n+\n+    _view(tester).onChipSelect!(1);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('No products in this category yet'), findsNothing);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+  });\n+\n+  testWidgets('the empty-category message is Arabic in Arabic', (tester) async {\n+    await _pumpScreenLocalized(tester, _FakeApiClient(), const Locale('ar'));\n+\n+    _view(tester).onChipSelect!(3);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('لا توجد منتجات في هذا القسم بعد'), findsOneWidget);\n+    expect(find.text('No products in this category yet'), findsNothing);\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "0daf12680c9e4da2567eec6e3de270c923ba02b0cb73c88ca219d62ffc104114",
+      "afterSha256": "06773d545e5fd57d1dcdbc42b870af35bff17cbe67e72c8f08867d07288c7768"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "1852773c1f68ef9950abf371213301e3d135ef7920f87c8d50e38b336385c4d4",
+      "afterSha256": "a39addc8a83bb8e0fbeb173d5eed5d388079cb1a4559df1198c316fdb8d02dba"
+    }
+  ]
+}

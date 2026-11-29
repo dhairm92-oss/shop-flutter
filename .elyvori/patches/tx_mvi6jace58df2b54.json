@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvi6jace58df2b54",
+  "taskId": "TSK-041",
+  "status": "rolled_back",
+  "startedAt": "2026-10-21T14:00:31.263Z",
+  "finishedAt": "2026-10-21T14:03:39.715Z",
+  "reason": "gates failed: dependencies",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": false,
+      "at": "2026-10-21T14:01:26.649Z",
+      "details": "npm install --no-audit --no-fund → exit 1\nnpm error code 1\nnpm error path d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error command failed\nnpm error command C:\\WINDOWS\\system32\\cmd.exe /d /s /c prisma generate\nnpm error Environment variables loaded from .env\nnpm error Prisma schema loaded from prisma\\schema.prisma\nnpm error Error: \nnpm error EPERM: operation not permitted, rename 'd:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\\node_modules\\.prisma\\client\\query_engine-windows.dll.node.tmp17924' -> 'd:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\\node_modules\\.prisma\\client\\query_engine-windows.dll.node'\nnpm error A complete log of this run can be found in: C:\\Users\\HP\\AppData\\Local\\npm-cache\\_logs\\2026-10-21T14_00_33_969Z-debug-0.log\nnpm install --no-audit --no-fund ✓ (12968 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-21T14:02:19.398Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (52746 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.189Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (79787 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-21T14:03:39.605Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-21T14:03:39.606Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/reset_password_view.dart\n+++ b/apps/mobile/lib/design/screens/reset_password_view.dart\n@@ -46,7 +46,7 @@\n                   fit: BoxFit.contain,\n                   alignment: Alignment.topLeft,\n                   child: Directionality(textDirection: TextDirection.ltr, child: SizedBox(width: 390.0, height: 844.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n-            Positioned(left: 24.0, top: 61.0, width: 24.0, height: 24.0, child: SvgPicture.asset('assets/figma/resetpassword-arrow-c6de9c.svg', fit: BoxFit.contain)),\n+            Positioned(left: 25.0, top: 61.0, width: 24.0, height: 24.0, child: SvgPicture.asset('assets/figma/resetpassword-arrow-c6de9c.svg', fit: BoxFit.contain)),\n             Positioned(left: 24.0, top: 99.0, width: 341.0, height: 84.0, child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n                 ConstrainedBox(constraints: BoxConstraints(maxWidth: 335.0), child: Text('Reset Password', style: AppText.h2Semibold.copyWith(color: themed(AppColors.primary900)), softWrap: false, overflow: TextOverflow.visible)),\n                 SizedBox(height: 8.0),\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/reset_password_view.dart",
+      "op": "modify",
+      "beforeSha256": "6728efa1609fa2306b2bcdda9655ae5273b18c5ea1d06fbe23fe6b0089ce18b8",
+      "afterSha256": "21ba3e1473aeeace74d193db3ec8dc0cc3694a98386742a13065ea53c8ee71d1"
+    }
+  ]
+}

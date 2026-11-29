@@ -1,0 +1,40 @@
+name: mobile
+description: Modern Fashion Store Mobile Application
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_rating_bar: ^4.0.1
+  flutter_map: ^6.1.0
+  flutter_riverpod: ^2.5.1
+  flutter_svg: ^2.0.10
+  http: ^1.2.2
+  latlong2: ^0.9.1
+  shared_preferences: ^2.2.3
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  assets:
+    - assets/figma/
+  uses-material-design: true
+  fonts:
+    - family: General Sans
+      fonts:
+        - asset: assets/fonts/GeneralSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/GeneralSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/GeneralSans-SemiBold.ttf
+          weight: 600

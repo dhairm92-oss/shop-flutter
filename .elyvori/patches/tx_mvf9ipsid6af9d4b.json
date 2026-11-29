@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvf9ipsid6af9d4b",
+  "taskId": "TSK-015",
+  "status": "rolled_back",
+  "startedAt": "2026-10-19T13:00:44.948Z",
+  "finishedAt": "2026-10-19T13:03:36.567Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T13:02:03.284Z",
+      "details": "npm install --no-audit --no-fund ✓ (8145 ms)\nnpm install --no-audit --no-fund ✓ (3399 ms)\nflutter pub get ✓ (6192 ms)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T13:02:03.285Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T13:03:13.865Z",
+      "details": "npm test ✓ (70562 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T13:03:14.009Z",
+      "details": "ok (3 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-19T13:03:14.011Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/catalog/catalog.service.ts\n+++ b/apps/backend/src/modules/catalog/catalog.service.ts\n@@ -36,6 +36,62 @@\n   sortBy?: 'price_asc' | 'price_desc' | 'newest';\n }\n \n+export type ProductValidationField = 'titleAr' | 'titleEn' | 'price' | 'stock';\n+\n+export type ProductValidationErrors = Partial<Record<ProductValidationField, string>>;\n+\n+function toFiniteNumber(value: unknown): number {\n+  if (typeof value === 'number') {\n+    return value;\n+  }\n+  if (typeof value === 'string' && value.trim().length > 0) {\n+    return Number(value.trim());\n+  }\n+  return NaN;\n+}\n+\n+function isValidName(value: unknown): boolean {\n+  return typeof value === 'string' && value.trim().length > 0;\n+}\n+\n+function isValidPrice(value: unknown): boolean {\n+  const parsed = toFiniteNumber(value);\n+  return Number.isFinite(parsed) && parsed > 0;\n+}\n+\n+function isValidStock(value: unknown): boolean {\n+  const parsed = toFiniteNumber(value);\n+  return Number.isInteger(parsed) && parsed >= 0;\n+}\n+\n+/**\n+ * Validates the price, stock and name fields of a product payload.\n+ * In \"create\" mode price and names are required and stock is optional (defaults to 0).\n+ * In \"update\" mode only the fields that are present are validated.\n+ */\n+export function validateProductInput(\n+  input: Record<string, unknown>,\n+  mode: 'create' | 'update'\n+): ProductValidationErrors {\n+  const errors: ProductValidationErrors = {};\n+  const isPresent = (key: string): boolean => mode === 'create' || input[key] !== undefined;\n+\n+  if (isPresent('titleAr') && !isValidName(input.titleAr)) {\n+    errors.titleAr = 'titleAr must not be empty';\n+  }\n+  if (isPresent('titleEn') && !isValidName(input.titleEn)) {\n+    errors.titleEn = 'titleEn must not be empty';\n+  }\n+  if (isPresent('price') && !isValidPrice(input.price)) {\n+    errors.price = 'price must be a number greater than 0';\n+  }\n+  if (input.stock !== undefined && !isValidStock(input.stock)) {\n+    errors.stock = 'stock must be a whole number greater than or equal to 0';\n+  }\n+\n+  return errors;\n+}\n+\n export class CatalogService {\n   public static async getAllCategories(): Promise<Category[]> {\n     return await db.category.findMany({\n===================================================================\n--- a/apps/backend/src/modules/catalog/catalog.controller.ts\n+++ b/apps/backend/src/modules/catalog/catalog.controller.ts\n@@ -1,6 +1,18 @@\n import { Request, Response, NextFunction } from 'express';\n-import { CatalogService } from './catalog.service';\n+import { CatalogService, ProductValidationErrors, validateProductInput } from './catalog.service';\n \n+function sendValidationError(res: Response, errors: ProductValidationErrors): void {\n+  res.status(400).json({\n+    error: 'Validation Error',\n+    message: Object.values(errors).join('; '),\n+    fields: errors\n+  });\n+}\n+\n+function asText(value: unknown): string {\n+  return typeof value === 'string' ? value : '';\n+}\n+\n export class CatalogController {\n   public static async getCategories(_req: Request, res: Response, next: NextFunction): Promise<void> {\n     try {\n@@ -75,16 +87,17 @@\n \n   public static async createProduct(req: Request, res: Response, next: NextFunction): Promise<void> {\n     try {\n-      const { categoryId, titleAr, titleEn, descriptionAr, descriptionEn, price, stock, images } = req.body;\n+      const body: Record<string, unknown> = req.body && typeof req.body === 'object' ? req.body : {};\n+      const { categoryId, titleAr, titleEn, descriptionAr, descriptionEn, price, stock, images } = body;\n \n-      if (!categoryId || !titleAr || !titleEn || price === undefined) {\n-        res.status(400).json({ error: 'Validation Error', message: 'categoryId, titleAr, titleEn, and price are required' });\n+      const validationErrors = validateProductInput(body, 'create');\n+      if (Object.keys(validationErrors).length > 0) {\n+        sendValidationError(res, validationErrors);\n         return;\n       }\n \n-      const parsedPrice = Number(price);\n-      if (isNaN(parsedPrice) || parsedPrice < 0) {\n-        res.status(400).json({ error: 'Validation Error', message: 'Invalid price value' });\n+      if (!categoryId || typeof categoryId !== 'string') {\n+        res.status(400).json({ error: 'Validation Error', message: 'categoryId is required' });\n         return;\n       }\n \n@@ -92,12 +105,12 @@\n \n       const product = await CatalogService.createProduct({\n         categoryId,\n-        titleAr,\n-        titleEn,\n-        descriptionAr: descriptionAr || '',\n-        descriptionEn: descriptionEn || '',\n-        price: parsedPrice,\n-        stock: Number(stock) || 0,\n+        titleAr: asText(titleAr),\n+        titleEn: asText(titleEn),\n+        descriptionAr: asText(descriptionAr),\n+        descriptionEn: asText(descriptionEn),\n+        price: Number(price),\n+        stock: stock === undefined ? 0 : Number(stock),\n         images: imageList\n       });\n \n@@ -115,14 +128,21 @@\n   public static async updateProduct(req: Request, res: Response, next: NextFunction): Promise<void> {\n     try {\n       const productId = typeof req.params.id === 'string' ? req.params.id : Array.isArray(req.params.id) ? req.params.id[0] : '';\n-      const { categoryId, titleAr, titleEn, descriptionAr, descriptionEn, price, stock, images } = req.body;\n+      const body: Record<string, unknown> = req.body && typeof req.body === 'object' ? req.body : {};\n+      const { categoryId, titleAr, titleEn, descriptionAr, descriptionEn, price, stock, images } = body;\n \n+      const validationErrors = validateProductInput(body, 'update');\n+      if (Object.keys(validationErrors).length > 0) {\n+        sendValidationError(res, validationErrors);\n+        return;\n+      }\n+\n       const updateDto: Parameters<typeof CatalogService.updateProduct>[1] = {};\n-      if (categoryId !== undefined) updateDto.categoryId = categoryId;\n-      if (titleAr !== undefined) updateDto.titleAr = titleAr;\n-      if (titleEn !== undefined) updateDto.titleEn = titleEn;\n-      if (descriptionAr !== undefined) updateDto.descriptionAr = descriptionAr;\n-      if (descriptionEn !== undefined) updateDto.descriptionEn = descriptionEn;\n+      if (typeof categoryId === 'string') updateDto.categoryId = categoryId;\n+      if (titleAr !== undefined) updateDto.titleAr = asText(titleAr);\n+      if (titleEn !== undefined) updateDto.titleEn = asText(titleEn);\n+      if (descriptionAr !== undefined) updateDto.descriptionAr = asText(descriptionAr);\n+      if (descriptionEn !== undefined) updateDto.descriptionEn = asText(descriptionEn);\n       if (price !== undefined) updateDto.price = Number(price);\n       if (stock !== undefined) updateDto.stock = Number(stock);\n       if (images !== undefined) {\n===================================================================\n--- a/apps/backend/src/modules/catalog/catalog.test.ts\n+++ b/apps/backend/src/modules/catalog/catalog.test.ts\n@@ -3,6 +3,7 @@\n import { createApp } from '../../app';\n import { resetDb, db } from '../../core/db';\n import { generateJwt } from '../../core/auth.middleware';\n+import { validateProductInput } from './catalog.service';\n \n describe('Catalog and Product Management Suite (REQ-002)', () => {\n   const app = createApp();\n@@ -147,4 +148,108 @@\n       expect(checkDeleted.status).toBe(404);\n     });\n   });\n+\n+  describe('Product validation (REQ-010)', () => {\n+    const validPayload = (): Record<string, unknown> => ({\n+      categoryId: testCategory.id,\n+      titleAr: 'قميص',\n+      titleEn: 'Shirt',\n+      descriptionAr: 'وصف',\n+      descriptionEn: 'Description',\n+      price: 99.5,\n+      stock: 5,\n+      images: []\n+    });\n+\n+    const invalidCases: Array<[string, Record<string, unknown>, string]> = [\n+      ['price of zero', { price: 0 }, 'price'],\n+      ['negative price', { price: -10 }, 'price'],\n+      ['non-numeric price', { price: 'abc' }, 'price'],\n+      ['empty string price', { price: '' }, 'price'],\n+      ['fractional stock', { stock: 1.5 }, 'stock'],\n+      ['negative stock', { stock: -1 }, 'stock'],\n+      ['non-numeric stock', { stock: 'many' }, 'stock'],\n+      ['empty titleAr', { titleAr: '' }, 'titleAr'],\n+      ['blank titleEn', { titleEn: '   ' }, 'titleEn']\n+    ];\n+\n+    it.each(invalidCases)('POST /api/products rejects %s with 400', async (_label, override, field) => {\n+      const res = await request(app)\n+        .post('/api/products')\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send({ ...validPayload(), ...override });\n+\n+      expect(res.status).toBe(400);\n+      expect(typeof res.body.message).toBe('string');\n+      expect(res.body.message.length).toBeGreaterThan(0);\n+      expect(res.body.fields[field]).toBeDefined();\n+    });\n+\n+    it.each(invalidCases)('PUT /api/products/:id rejects %s with 400', async (_label, override, field) => {\n+      const created = await request(app)\n+        .post('/api/products')\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send(validPayload());\n+      expect(created.status).toBe(201);\n+\n+      const res = await request(app)\n+        .put(`/api/products/${created.body.product.id}`)\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send(override);\n+\n+      expect(res.status).toBe(400);\n+      expect(res.body.fields[field]).toBeDefined();\n+\n+      const unchanged = await request(app).get(`/api/products/${created.body.product.id}`);\n+      expect(unchanged.body.product.price).toBe(99.5);\n+      expect(unchanged.body.product.stock).toBe(5);\n+      expect(unchanged.body.product.titleAr).toBe('قميص');\n+      expect(unchanged.body.product.titleEn).toBe('Shirt');\n+    });\n+\n+    it('reports every invalid field in a single response', async () => {\n+      const res = await request(app)\n+        .post('/api/products')\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send({ ...validPayload(), price: -1, stock: 0.5, titleAr: '', titleEn: '' });\n+\n+      expect(res.status).toBe(400);\n+      expect(Object.keys(res.body.fields).sort()).toEqual(['price', 'stock', 'titleAr', 'titleEn']);\n+    });\n+\n+    it('still creates a valid product with zero stock (201) and updates it (200)', async () => {\n+      const created = await request(app)\n+        .post('/api/products')\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send({ ...validPayload(), stock: 0 });\n+      expect(created.status).toBe(201);\n+      expect(created.body.product.stock).toBe(0);\n+\n+      const updated = await request(app)\n+        .put(`/api/products/${created.body.product.id}`)\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send({ price: '120.25', stock: '7', titleEn: 'New Shirt' });\n+      expect(updated.status).toBe(200);\n+      expect(updated.body.product.price).toBe(120.25);\n+      expect(updated.body.product.stock).toBe(7);\n+      expect(updated.body.product.titleEn).toBe('New Shirt');\n+    });\n+\n+    it('defaults stock to 0 on create when omitted', async () => {\n+      const payload = validPayload();\n+      delete payload.stock;\n+      const res = await request(app)\n+        .post('/api/products')\n+        .set('Authorization', `Bearer ${adminToken}`)\n+        .send(payload);\n+\n+      expect(res.status).toBe(201);\n+      expect(res.body.product.stock).toBe(0);\n+    });\n+\n+    it('validateProductInput ignores absent fields in update mode', () => {\n+      expect(validateProductInput({}, 'update')).toEqual({});\n+      expect(Object.keys(validateProductInput({}, 'create')).sort()).toEqual(['price', 'titleAr', 'titleEn']);\n+    });\n+  });\n });\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/catalog/catalog.service.ts",
+      "op": "modify",
+      "beforeSha256": "51ac2009204992a2aa080610f2718698c9238b77650a9ab2c7e68ad10c5f9f7f",
+      "afterSha256": "e2e8b6fedf4536000024a7c1cbff7eae116c5e3c226b3746d2bc060ebdb416a8"
+    },
+    {
+      "path": "apps/backend/src/modules/catalog/catalog.controller.ts",
+      "op": "modify",
+      "beforeSha256": "7e190524bff6e8ac82582056f0825df5933e80d51b5988206249020e702f66b8",
+      "afterSha256": "4f8a82a476b62d0d20e1dfe1a65b56143bd368d894d09aa05c5728c5f1b29f2c"
+    },
+    {
+      "path": "apps/backend/src/modules/catalog/catalog.test.ts",
+      "op": "modify",
+      "beforeSha256": "60e28869226fa2386184f583724b0896e436fe0460d82fe1f901e2ca2f475305",
+      "afterSha256": "af67a2f047949db6a10a63b6fd49ac4a93385f949847f0295acbe71b643a734d"
+    }
+  ]
+}

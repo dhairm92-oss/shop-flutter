@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvmn9x1sa24cdebb",
+  "taskId": "TSK-057",
+  "status": "rolled_back",
+  "startedAt": "2026-10-24T17:00:12.304Z",
+  "finishedAt": "2026-10-24T17:07:42.780Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-24T17:00:53.669Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-24T17:05:24.179Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (270463 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-24T17:07:15.684Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (111479 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-24T17:07:16.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-24T17:07:16.593Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/sign_up_screen.dart\n+++ b/apps/mobile/lib/screens/sign_up_screen.dart\n@@ -1,14 +1,170 @@\n import 'package:flutter/material.dart';\n \n+import '../design/feedback.dart';\n import '../design/screens/sign_up_view.dart';\n+import '../services/api_client.dart';\n \n+/// Reads a provider credential (`google` or `facebook`). Returns null when the user\n+/// closed the provider window.\n+typedef SocialCredentialReader = Future<String?> Function(String provider);\n+\n+Future<String?> _unconfiguredSocialReader(String provider) async {\n+  throw const ApiException(\n+    'Social sign-in is not configured yet.',\n+    statusCode: 503,\n+  );\n+}\n+\n+/// Validation rules for the sign-up form. Each returns an error message or null.\n+class SignUpValidator {\n+  static final RegExp _email = RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');\n+\n+  static String? name(String value) {\n+    return value.trim().isEmpty ? 'Please enter your full name' : null;\n+  }\n+\n+  static String? email(String value) {\n+    return _email.hasMatch(value.trim())\n+        ? null\n+        : 'Please enter valid email address';\n+  }\n+\n+  static String? password(String value) {\n+    return value.length >= 8 ? null : 'Password must be at least 8 characters';\n+  }\n+}\n+\n /// The SignUp screen. Its look comes from Figma (SignUpView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class SignUpScreen extends StatelessWidget {\n-  const SignUpScreen({super.key});\n+class SignUpScreen extends StatefulWidget {\n+  const SignUpScreen({\n+    super.key,\n+    this.apiClient,\n+    this.socialReader,\n+    this.onAuthenticated,\n+    this.onLogIn,\n+  });\n \n+  final ApiClient? apiClient;\n+  final SocialCredentialReader? socialReader;\n+\n+  /// Called after a successful sign-up or social login (next flow step).\n+  final void Function(BuildContext context, AuthSession session)?\n+      onAuthenticated;\n+  final VoidCallback? onLogIn;\n+\n   @override\n+  State<SignUpScreen> createState() => _SignUpScreenState();\n+}\n+\n+class _SignUpScreenState extends State<SignUpScreen> {\n+  final TextEditingController _name = TextEditingController();\n+  final TextEditingController _email = TextEditingController();\n+  final TextEditingController _password = TextEditingController();\n+  late final ApiClient _api = widget.apiClient ??\n+      ApiClient(deviceIdProvider: () async => 'mobile-device');\n+  String? _emailError;\n+  bool _busy = false;\n+\n+  @override\n+  void dispose() {\n+    _name.dispose();\n+    _email.dispose();\n+    _password.dispose();\n+    super.dispose();\n+  }\n+\n+  Future<void> _submit() async {\n+    if (_busy) return;\n+    final problem = SignUpValidator.name(_name.text) ??\n+        SignUpValidator.email(_email.text) ??\n+        SignUpValidator.password(_password.text);\n+    setState(() => _emailError = SignUpValidator.email(_email.text));\n+    if (problem != null) return;\n+    await _run(() => _api.signUp(\n+          name: _name.text.trim(),\n+          email: _email.text.trim(),\n+          credential: _password.text,\n+        ));\n+  }\n+\n+  Future<void> _social(String provider) async {\n+    if (_busy) return;\n+    await _run(() async {\n+      final reader = widget.socialReader ?? _unconfiguredSocialReader;\n+      final credential = await reader(provider);\n+      if (credential == null || credential.isEmpty) return null;\n+      return _api.loginWithSocial(\n+        provider: provider,\n+        providerCredential: credential,\n+      );\n+    });\n+  }\n+\n+  Future<void> _run(Future<AuthSession?> Function() action) async {\n+    setState(() => _busy = true);\n+    try {\n+      final session = await action();\n+      if (!mounted || session == null) return;\n+      AppFeedback.success(context, 'Account created successfully');\n+      final next = widget.onAuthenticated;\n+      if (next != null) next(context, session);\n+    } on ApiException catch (e) {\n+      if (!mounted) return;\n+      if (e.statusCode == 503) {\n+        AppFeedback.info(context, e.message);\n+      } else {\n+        setState(() => _emailError = e.statusCode == 409 ? e.message : null);\n+        AppFeedback.error(context, e.message);\n+      }\n+    } finally {\n+      if (mounted) setState(() => _busy = false);\n+    }\n+  }\n+\n+  Future<void> _showLegal(String slug, String fallbackTitle) async {\n+    String title = fallbackTitle;\n+    String content;\n+    try {\n+      final doc = await _api.getLegalDoc(slug);\n+      if (doc.title.isNotEmpty) title = doc.title;\n+      content = doc.content;\n+    } on ApiException catch (e) {\n+      content = e.message;\n+    }\n+    if (!mounted) return;\n+    await showDialog<void>(\n+      context: context,\n+      builder: (dialogContext) => AlertDialog(\n+        title: Text(title),\n+        content: SingleChildScrollView(child: Text(content)),\n+        actions: [\n+          TextButton(\n+            onPressed: () => Navigator.of(dialogContext).pop(),\n+            child: const Text('Close'),\n+          ),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const SignUpView();\n+    return SignUpView(\n+      fieldController: _name,\n+      emailController: _email,\n+      passwordController: _password,\n+      emailError: _emailError,\n+      onEmailChange: (_) {\n+        if (_emailError != null) setState(() => _emailError = null);\n+      },\n+      onTerms: () => _showLegal('terms', 'Terms of Service'),\n+      onPrivacyPolicy: () => _showLegal('privacy', 'Privacy Policy'),\n+      onCookieUse: () => _showLegal('cookies', 'Cookie Use'),\n+      onCreateAnAccount: _submit,\n+      onSignUpWithGoogle: () => _social('google'),\n+      onSignUpWithFacebook: () => _social('facebook'),\n+      onLogIn: widget.onLogIn,\n+    );\n   }\n }\n===================================================================\n--- a/apps/mobile/lib/screens/login_screen.dart\n+++ b/apps/mobile/lib/screens/login_screen.dart\n@@ -1,14 +1,132 @@\n import 'package:flutter/material.dart';\n \n+import '../design/feedback.dart';\n import '../design/screens/login_view.dart';\n+import '../services/api_client.dart';\n \n+/// Reads a provider credential (`google` or `facebook`). Returns null when the user\n+/// closed the provider window.\n+typedef LoginSocialReader = Future<String?> Function(String provider);\n+\n+Future<String?> _unconfiguredReader(String provider) async {\n+  throw const ApiException(\n+    'Social sign-in is not configured yet.',\n+    statusCode: 503,\n+  );\n+}\n+\n+/// Validation rules for the login form. Each returns an error message or null.\n+class LoginValidator {\n+  static String? email(String value) {\n+    return value.trim().isEmpty ? 'Please enter valid email address' : null;\n+  }\n+\n+  static String? password(String value) {\n+    return value.isEmpty ? 'Please enter your password' : null;\n+  }\n+}\n+\n /// The Login screen. Its look comes from Figma (LoginView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class LoginScreen extends StatelessWidget {\n-  const LoginScreen({super.key});\n+class LoginScreen extends StatefulWidget {\n+  const LoginScreen({\n+    super.key,\n+    this.apiClient,\n+    this.socialReader,\n+    this.onAuthenticated,\n+    this.onResetYourPassword,\n+    this.onJoin,\n+  });\n \n+  final ApiClient? apiClient;\n+  final LoginSocialReader? socialReader;\n+\n+  /// Called after a successful login (next flow step).\n+  final void Function(BuildContext context, AuthSession session)?\n+      onAuthenticated;\n+  final VoidCallback? onResetYourPassword;\n+  final VoidCallback? onJoin;\n+\n   @override\n+  State<LoginScreen> createState() => _LoginScreenState();\n+}\n+\n+class _LoginScreenState extends State<LoginScreen> {\n+  final TextEditingController _email = TextEditingController();\n+  final TextEditingController _password = TextEditingController();\n+  late final ApiClient _api = widget.apiClient ??\n+      ApiClient(deviceIdProvider: () async => 'mobile-device');\n+  String? _emailError;\n+  bool _busy = false;\n+\n+  @override\n+  void dispose() {\n+    _email.dispose();\n+    _password.dispose();\n+    super.dispose();\n+  }\n+\n+  Future<void> _submit() async {\n+    if (_busy) return;\n+    final emailProblem = LoginValidator.email(_email.text);\n+    setState(() => _emailError = emailProblem);\n+    if (emailProblem != null || LoginValidator.password(_password.text) != null) {\n+      return;\n+    }\n+    await _run(() => _api.login(\n+          email: _email.text.trim(),\n+          credential: _password.text,\n+        ));\n+  }\n+\n+  Future<void> _social(String provider) async {\n+    if (_busy) return;\n+    await _run(() async {\n+      final reader = widget.socialReader ?? _unconfiguredReader;\n+      final credential = await reader(provider);\n+      if (credential == null || credential.isEmpty) return null;\n+      return _api.loginWithSocial(\n+        provider: provider,\n+        providerCredential: credential,\n+      );\n+    });\n+  }\n+\n+  Future<void> _run(Future<AuthSession?> Function() action) async {\n+    setState(() => _busy = true);\n+    try {\n+      final session = await action();\n+      if (!mounted || session == null) return;\n+      AppFeedback.success(context, 'Welcome back');\n+      final next = widget.onAuthenticated;\n+      if (next != null) next(context, session);\n+    } on ApiException catch (e) {\n+      if (!mounted) return;\n+      if (e.statusCode == 503) {\n+        AppFeedback.info(context, e.message);\n+      } else {\n+        setState(() => _emailError = e.message);\n+        AppFeedback.error(context, e.message);\n+      }\n+    } finally {\n+      if (mounted) setState(() => _busy = false);\n+    }\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const LoginView();\n+    return LoginView(\n+      emailController: _email,\n+      passwordController: _password,\n+      emailError: _emailError,\n+      onEmailChange: (_) {\n+        if (_emailError != null) setState(() => _emailError = null);\n+      },\n+      onLogin: _submit,\n+      onLoginWithGoogle: () => _social('google'),\n+      onLoginWithFacebook: () => _social('facebook'),\n+      onResetYourPassword: widget.onResetYourPassword,\n+      onJoin: widget.onJoin,\n+    );\n   }\n }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/sign_up_screen_test.dart\n@@ -0,0 +1,32 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/screens/sign_up_screen.dart';\n+\n+void main() {\n+  group('SignUpValidator', () {\n+    test('rejects an empty name', () {\n+      expect(SignUpValidator.name('  '), isNotNull);\n+      expect(SignUpValidator.name('Sara Ali'), isNull);\n+    });\n+\n+    test('checks the email format', () {\n+      expect(SignUpValidator.email('not-an-email'), isNotNull);\n+      expect(SignUpValidator.email('a@b'), isNotNull);\n+      expect(SignUpValidator.email('a@b.co'), isNull);\n+    });\n+\n+    test('requires 8 or more characters', () {\n+      expect(SignUpValidator.password('1234567'), isNotNull);\n+      expect(SignUpValidator.password('12345678'), isNull);\n+    });\n+  });\n+\n+  testWidgets('SignUpScreen builds', (tester) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+\n+    await tester.pumpWidget(const MaterialApp(home: SignUpScreen()));\n+    expect(find.byType(SignUpScreen), findsOneWidget);\n+  });\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/login_screen_test.dart\n@@ -0,0 +1,26 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/screens/login_screen.dart';\n+\n+void main() {\n+  group('LoginValidator', () {\n+    test('requires a non-empty email', () {\n+      expect(LoginValidator.email('   '), isNotNull);\n+      expect(LoginValidator.email('a@b.co'), isNull);\n+    });\n+\n+    test('requires a non-empty password', () {\n+      expect(LoginValidator.password(''), isNotNull);\n+      expect(LoginValidator.password('x'), isNull);\n+    });\n+  });\n+\n+  testWidgets('LoginScreen builds', (tester) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+\n+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));\n+    expect(find.byType(LoginScreen), findsOneWidget);\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/sign_up_screen.dart",
+      "op": "modify",
+      "beforeSha256": "90af05fa025f1e1ace92710972cf8cee35e0666c3477d008b1da57b1682ce836",
+      "afterSha256": "47fed56dd21cc5e145e1e5507b53a52efbd0a4df9dcb86a94ec33c8f5184f2d9"
+    },
+    {
+      "path": "apps/mobile/lib/screens/login_screen.dart",
+      "op": "modify",
+      "beforeSha256": "47a5029575603b2b476c8196ae9cfd2bc2ba042f32bbe135428b311c3e5d4de2",
+      "afterSha256": "d5c4bcde0595a4b5518e3fec99586294ebfcfc0746b7fff507d1a89350e1c41f"
+    },
+    {
+      "path": "apps/mobile/test/screens/sign_up_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "fdb2e540d129c75e1e029b17a0e9adbf54666047f0b5eabef19f3b9e058cdb68"
+    },
+    {
+      "path": "apps/mobile/test/screens/login_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "2c876e750d7011cd8b26f7f6375083f2268ec3d0543a288fc131370531a00f42"
+    }
+  ]
+}

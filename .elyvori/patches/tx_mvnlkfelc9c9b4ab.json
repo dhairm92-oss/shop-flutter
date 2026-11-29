@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvnlkfelc9c9b4ab",
+  "taskId": "TSK-070",
+  "status": "committed",
+  "startedAt": "2026-10-25T09:00:09.598Z",
+  "finishedAt": "2026-10-25T09:03:01.958Z",
+  "approvedBy": "dhairm92@gmail.com (auto-approve policy: routine change, every check passed)",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T09:01:09.689Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T09:01:33.725Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (24034 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.168Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (64439 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T09:02:38.502Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-25T09:03:01.869Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com (auto-approve policy: routine change, every check passed)"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -1,14 +1,310 @@\n+import 'dart:math';\n+\n import 'package:flutter/material.dart';\n+import 'package:shared_preferences/shared_preferences.dart';\n \n+import '../design/feedback.dart';\n import '../design/screens/homepage_view.dart';\n+import '../services/api_client.dart';\n \n+const String _deviceIdKey = 'device_id';\n+\n+Future<String> _storedDeviceId() async {\n+  final prefs = await SharedPreferences.getInstance();\n+  final existing = prefs.getString(_deviceIdKey);\n+  if (existing != null && existing.isNotEmpty) {\n+    return existing;\n+  }\n+  final random = Random();\n+  final created =\n+      'dev-${DateTime.now().microsecondsSinceEpoch}-${random.nextInt(1 << 32)}';\n+  await prefs.setString(_deviceIdKey, created);\n+  return created;\n+}\n+\n /// The Homepage screen. Its look comes from Figma (HomepageView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class HomepageScreen extends StatelessWidget {\n-  const HomepageScreen({super.key});\n+class HomepageScreen extends StatefulWidget {\n+  const HomepageScreen({super.key, this.apiClient});\n \n+  /// Replaceable so tests can run offline.\n+  final ApiClient? apiClient;\n+\n   @override\n+  State<HomepageScreen> createState() => _HomepageScreenState();\n+}\n+\n+class _HomepageScreenState extends State<HomepageScreen> {\n+  static const double _designWidth = 390.0;\n+  static const double _gridTop = 235.0;\n+\n+  late final ApiClient _api;\n+  final TextEditingController _search = TextEditingController();\n+\n+  List<StoreItem>? _items;\n+  Set<String> _favoriteIds = <String>{};\n+  String? _category;\n+  int _requestId = 0;\n+\n+  @override\n+  void initState() {\n+    super.initState();\n+    _api = widget.apiClient ?? ApiClient(deviceIdProvider: _storedDeviceId);\n+    _load();\n+    _loadFavorites();\n+  }\n+\n+  @override\n+  void dispose() {\n+    _search.dispose();\n+    super.dispose();\n+  }\n+\n+  String _messageOf(Object error) {\n+    return error is ApiException ? error.message : error.toString();\n+  }\n+\n+  Future<void> _load() async {\n+    final request = ++_requestId;\n+    try {\n+      final items = await _api.listStoreItems(\n+        q: _search.text,\n+        category: _category,\n+      );\n+      if (!mounted || request != _requestId) return;\n+      setState(() => _items = items);\n+    } catch (error) {\n+      if (!mounted || request != _requestId) return;\n+      setState(() => _items = null);\n+      AppFeedback.error(context, _messageOf(error));\n+    }\n+  }\n+\n+  Future<void> _loadFavorites() async {\n+    try {\n+      final entries = await _api.listStoreFavorites();\n+      if (!mounted) return;\n+      setState(() {\n+        _favoriteIds =\n+            entries.map((entry) => (entry['itemId'] ?? '').toString()).toSet();\n+      });\n+    } catch (_) {\n+      // Favourites are optional on first paint; the heart toggle reports errors.\n+    }\n+  }\n+\n+  void _selectCategory(String? category) {\n+    _category = category;\n+    _load();\n+  }\n+\n+  Future<void> _toggleFavorite(StoreItem item) async {\n+    try {\n+      await _api.toggleStoreFavorite(item.id);\n+      if (!mounted) return;\n+      final added = !_favoriteIds.contains(item.id);\n+      setState(() {\n+        _favoriteIds = {..._favoriteIds};\n+        if (added) {\n+          _favoriteIds.add(item.id);\n+        } else {\n+          _favoriteIds.remove(item.id);\n+        }\n+      });\n+      AppFeedback.success(\n+        context,\n+        added ? 'Added to favourites' : 'Removed from favourites',\n+      );\n+    } catch (error) {\n+      if (!mounted) return;\n+      AppFeedback.error(context, _messageOf(error));\n+    }\n+  }\n+\n+  void _showSheet(Widget child) {\n+    showModalBottomSheet<void>(\n+      context: context,\n+      builder: (context) => SafeArea(\n+        child: Padding(padding: const EdgeInsets.all(24), child: child),\n+      ),\n+    );\n+  }\n+\n+  Future<void> _openDetails(StoreItem item) async {\n+    var shown = item;\n+    try {\n+      shown = await _api.getStoreItem(item.id);\n+    } catch (_) {\n+      shown = item;\n+    }\n+    if (!mounted) return;\n+    _showSheet(\n+      Column(\n+        mainAxisSize: MainAxisSize.min,\n+        crossAxisAlignment: CrossAxisAlignment.start,\n+        children: [\n+          Text(\n+            shown.regularFitSlogan,\n+            style: Theme.of(context).textTheme.titleLarge,\n+          ),\n+          const SizedBox(height: 8),\n+          Text(shown.price, style: Theme.of(context).textTheme.titleMedium),\n+          const SizedBox(height: 8),\n+          Text(shown.category),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  Future<void> _showSaved() async {\n+    try {\n+      final entries = await _api.listStoreFavorites();\n+      if (!mounted) return;\n+      final ids =\n+          entries.map((entry) => (entry['itemId'] ?? '').toString()).toSet();\n+      final saved = (_items ?? const <StoreItem>[])\n+          .where((item) => ids.contains(item.id))\n+          .toList();\n+      _showSheet(\n+        Column(\n+          mainAxisSize: MainAxisSize.min,\n+          crossAxisAlignment: CrossAxisAlignment.start,\n+          children: [\n+            Text('Saved (${ids.length})',\n+                style: Theme.of(context).textTheme.titleLarge),\n+            const SizedBox(height: 8),\n+            for (final item in saved) Text(item.regularFitSlogan),\n+          ],\n+        ),\n+      );\n+    } catch (error) {\n+      if (!mounted) return;\n+      AppFeedback.error(context, _messageOf(error));\n+    }\n+  }\n+\n+  void _showInfo(String title, String message) {\n+    _showSheet(\n+      Column(\n+        mainAxisSize: MainAxisSize.min,\n+        crossAxisAlignment: CrossAxisAlignment.start,\n+        children: [\n+          Text(title, style: Theme.of(context).textTheme.titleLarge),\n+          const SizedBox(height: 8),\n+          Text(message),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  void _reset() {\n+    _search.clear();\n+    _category = null;\n+    _load();\n+  }\n+\n+  Widget _card(StoreItem item) {\n+    final favorite = _favoriteIds.contains(item.id);\n+    return GestureDetector(\n+      key: ValueKey('card-${item.id}'),\n+      behavior: HitTestBehavior.opaque,\n+      onTap: () => _openDetails(item),\n+      child: Column(\n+        crossAxisAlignment: CrossAxisAlignment.start,\n+        children: [\n+          Expanded(\n+            child: Stack(\n+              fit: StackFit.expand,\n+              children: [\n+                ClipRRect(\n+                  borderRadius: BorderRadius.circular(12),\n+                  child: item.image.isEmpty\n+                      ? const Icon(Icons.image_outlined)\n+                      : Image.network(\n+                          item.image,\n+                          fit: BoxFit.cover,\n+                          errorBuilder: (context, error, stack) =>\n+                              const Icon(Icons.image_not_supported_outlined),\n+                        ),\n+                ),\n+                Positioned(\n+                  top: 8,\n+                  right: 8,\n+                  child: GestureDetector(\n+                    key: ValueKey('heart-${item.id}'),\n+                    onTap: () => _toggleFavorite(item),\n+                    child: Icon(\n+                      favorite ? Icons.favorite : Icons.favorite_border,\n+                      color: favorite ? Colors.red : null,\n+                    ),\n+                  ),\n+                ),\n+              ],\n+            ),\n+          ),\n+          const SizedBox(height: 8),\n+          Text(\n+            item.regularFitSlogan,\n+            maxLines: 1,\n+            overflow: TextOverflow.ellipsis,\n+            style: const TextStyle(fontWeight: FontWeight.w600),\n+          ),\n+          Text(item.price),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  Widget _grid(List<StoreItem> items, double top) {\n+    return Positioned(\n+      left: 0,\n+      right: 0,\n+      bottom: 0,\n+      top: top,\n+      child: Material(\n+        color: Theme.of(context).scaffoldBackgroundColor,\n+        child: GridView.builder(\n+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),\n+          itemCount: items.length,\n+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(\n+            crossAxisCount: 2,\n+            mainAxisSpacing: 16,\n+            crossAxisSpacing: 16,\n+            childAspectRatio: 0.72,\n+          ),\n+          itemBuilder: (context, index) => _card(items[index]),\n+        ),\n+      ),\n+    );\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const HomepageView();\n+    final items = _items;\n+    final width = MediaQuery.of(context).size.width;\n+    final scale = width < _designWidth ? width / _designWidth : 1.0;\n+    final top = MediaQuery.of(context).padding.top + _gridTop * scale;\n+    return Stack(\n+      children: [\n+        Positioned.fill(\n+          child: HomepageView(\n+            fieldController: _search,\n+            onSearch: _load,\n+            onHome: _reset,\n+            onSaved: _showSaved,\n+            onCart: () => _showInfo('Cart', 'Your cart is empty.'),\n+            onAccount: () => _showInfo('Account', 'Signed in on this device.'),\n+            onDiscover: _reset,\n+            onButton24: _load,\n+            onAll: () => _selectCategory(null),\n+            onTshirts: () => _selectCategory('Tshirts'),\n+            onJeans: () => _selectCategory('Jeans'),\n+            onShoes: () => _selectCategory('Shoes'),\n+            onHoodie: () => _selectCategory('Hoodie'),\n+          ),\n+        ),\n+        if (items != null) _grid(items, top),\n+      ],\n+    );\n   }\n }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -0,0 +1,70 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/screens/homepage_screen.dart';\n+import 'package:mobile/services/api_client.dart';\n+\n+class _FakeApiClient extends ApiClient {\n+  _FakeApiClient() : super(deviceIdProvider: () async => 'device-test');\n+\n+  final List<String?> categories = [];\n+\n+  static const List<StoreItem> _all = [\n+    StoreItem(\n+      id: '1',\n+      regularFitSlogan: 'Alpha Tee',\n+      price: '\\$ 10',\n+      image: '',\n+      category: 'Tshirts',\n+      createdAt: '2026-01-01',\n+    ),\n+    StoreItem(\n+      id: '2',\n+      regularFitSlogan: 'Beta Jeans',\n+      price: '\\$ 20',\n+      image: '',\n+      category: 'Jeans',\n+      createdAt: '2026-01-02',\n+    ),\n+  ];\n+\n+  @override\n+  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async {\n+    categories.add(category);\n+    return _all;\n+  }\n+\n+  @override\n+  Future<List<Map<String, dynamic>>> listStoreFavorites() async => [];\n+\n+  @override\n+  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async =>\n+      <String, dynamic>{};\n+\n+  @override\n+  Future<StoreItem> getStoreItem(String id) async =>\n+      _all.firstWhere((item) => item.id == id);\n+}\n+\n+void main() {\n+  testWidgets('shows both cards and a wired category button loads', (\n+    tester,\n+  ) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+\n+    final api = _FakeApiClient();\n+    await tester.pumpWidget(\n+      MaterialApp(home: HomepageScreen(apiClient: api)),\n+    );\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsOneWidget);\n+\n+    await tester.tap(find.byKey(const ValueKey('onTshirts')));\n+    await tester.pumpAndSettle();\n+\n+    expect(api.categories.last, 'Tshirts');\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "f96c6caad567435b9c61890c8e10049cf0e42d13d83c3624d5203f8bea563cbe",
+      "afterSha256": "0a351ae02e428b7d831cc289b4ada97a3b03ccb44bee0fa9220c76908018b8e1"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "169105655a1118e529514c13dc81ec41722002913261e7d425ff9df9fcbe6269"
+    }
+  ]
+}

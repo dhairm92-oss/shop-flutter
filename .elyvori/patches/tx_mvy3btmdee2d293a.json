@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvy3btmdee2d293a",
+  "taskId": "TSK-112",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:15:02.966Z",
+  "finishedAt": "2026-11-01T17:18:04.255Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:16:00.065Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:16:00.065Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.495Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (66419 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:17:06.529Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:18:04.143Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/components/AdminLayout.jsx\n+++ b/apps/admin/src/components/AdminLayout.jsx\n@@ -4,15 +4,28 @@\n import { Avatar, IconButton, cx } from '../design/ui';\n \n export const SIDEBAR_STORAGE_KEY = 'admin_sidebar_collapsed';\n+export const TABLET_QUERY = '(max-width: 1023px)';\n \n-function readCollapsed() {\n+function isTabletWidth() {\n   try {\n-    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';\n+    return window.matchMedia(TABLET_QUERY).matches === true;\n   } catch {\n     return false;\n   }\n }\n \n+/** The saved choice, or an icon rail on tablet widths when nothing has been chosen yet. */\n+function readCollapsed() {\n+  try {\n+    const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);\n+    if (saved === 'true') return true;\n+    if (saved === 'false') return false;\n+  } catch {\n+    /* storage unavailable: fall back to the viewport width */\n+  }\n+  return isTabletWidth();\n+}\n+\n function persistCollapsed(value) {\n   try {\n     localStorage.setItem(SIDEBAR_STORAGE_KEY, value ? 'true' : 'false');\n@@ -84,8 +97,9 @@\n }\n \n /**\n- * The dashboard shell: a collapsible sidebar (an icon rail when collapsed) with an active\n- * indicator, and a top bar with search, the theme toggle, the admin avatar and logout.\n+ * The dashboard shell: a collapsible sidebar (an icon rail when collapsed, and by default on\n+ * tablet widths) with an active indicator, and a top bar with search, the theme toggle,\n+ * the admin avatar and logout.\n  * Without `navItems` it draws the signed-out frame used by the login page.\n  */\n export default function AdminLayout({\n@@ -167,7 +181,7 @@\n \n       <div className=\"flex-1 min-w-0 flex flex-col\">\n         <header className=\"sticky top-0 z-30 flex items-center gap-3 px-4 sm:px-6 py-3 border-b border-border bg-background/70 backdrop-blur-xl\">\n-          <form role=\"search\" onSubmit={handleSearch} className=\"relative flex-1 max-w-md\">\n+          <form role=\"search\" onSubmit={handleSearch} className=\"relative flex-1 min-w-0 max-w-md\">\n             <Search aria-hidden=\"true\" className=\"absolute top-1/2 -translate-y-1/2 start-3 w-4 h-4 text-content-muted pointer-events-none\" />\n             <input\n               type=\"search\"\n@@ -178,7 +192,7 @@\n               className=\"w-full h-10 ps-9 pe-3 rounded-control border border-border bg-surface/80 text-sm text-content placeholder:text-content-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/30\"\n             />\n           </form>\n-          <div className=\"flex items-center gap-2 ms-auto\">\n+          <div className=\"flex items-center gap-2 ms-auto shrink-0\">\n             <ThemeToggle />\n             <button\n               type=\"button\"\n@@ -192,7 +206,7 @@\n           </div>\n         </header>\n \n-        <main className=\"flex-1 px-4 sm:px-6 py-6\">\n+        <main className=\"flex-1 min-w-0 px-4 sm:px-6 py-6\">\n           <div className=\"max-w-7xl mx-auto\">{children}</div>\n         </main>\n       </div>\n===================================================================\n--- a/apps/admin/src/components/AdminLayout.test.jsx\n+++ b/apps/admin/src/components/AdminLayout.test.jsx\n@@ -2,7 +2,7 @@\n import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';\n import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';\n import { Package, ShoppingCart } from 'lucide-react';\n-import AdminLayout, { SIDEBAR_STORAGE_KEY } from './AdminLayout';\n+import AdminLayout, { SIDEBAR_STORAGE_KEY, TABLET_QUERY } from './AdminLayout';\n import { ThemeProvider } from '../core/themeContext';\n \n const ITEMS = [\n@@ -28,6 +28,17 @@\n   );\n }\n \n+function mockMedia(matcher) {\n+  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({\n+    matches: matcher(query),\n+    media: query,\n+    addEventListener() {},\n+    removeEventListener() {},\n+    addListener() {},\n+    removeListener() {}\n+  }));\n+}\n+\n describe('AdminLayout shell', () => {\n   beforeEach(() => {\n     localStorage.clear();\n@@ -77,6 +88,25 @@\n     expect(localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe('false');\n   });\n \n+  it('starts as an icon rail on tablet widths and can be expanded', () => {\n+    mockMedia((query) => query === TABLET_QUERY);\n+    render(<Shell />);\n+    const sidebar = screen.getByRole('complementary', { name: 'القائمة الجانبية' });\n+    expect(sidebar).toHaveAttribute('data-collapsed', 'true');\n+    fireEvent.click(screen.getByRole('button', { name: 'توسيع القائمة' }));\n+    expect(sidebar).toHaveAttribute('data-collapsed', 'false');\n+  });\n+\n+  it('prefers the saved choice over the tablet default', () => {\n+    mockMedia((query) => query === TABLET_QUERY);\n+    localStorage.setItem(SIDEBAR_STORAGE_KEY, 'false');\n+    render(<Shell />);\n+    expect(screen.getByRole('complementary', { name: 'القائمة الجانبية' })).toHaveAttribute(\n+      'data-collapsed',\n+      'false'\n+    );\n+  });\n+\n   it('toggles the theme from the top bar', () => {\n     render(<Shell />);\n     const toggle = screen.getByRole('button', { name: 'تبديل المظهر' });\n@@ -90,14 +120,7 @@\n   });\n \n   it('starts dark when the system prefers dark and nothing is saved', () => {\n-    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({\n-      matches: query.includes('dark'),\n-      media: query,\n-      addEventListener() {},\n-      removeEventListener() {},\n-      addListener() {},\n-      removeListener() {}\n-    }));\n+    mockMedia((query) => query.includes('dark'));\n     render(<Shell />);\n     expect(document.documentElement.classList.contains('dark')).toBe(true);\n   });\n",
+  "files": [
+    {
+      "path": "apps/admin/src/components/AdminLayout.jsx",
+      "op": "modify",
+      "beforeSha256": "49059f670deb33ee9e8d4694a93848443972c17c2d5e3ec66f50f1462ae55906",
+      "afterSha256": "8dc719e65503c4adb0bb20fbc2f4ba2cd35961120cdb1c06d276958a85bc0d6b"
+    },
+    {
+      "path": "apps/admin/src/components/AdminLayout.test.jsx",
+      "op": "modify",
+      "beforeSha256": "55057ddfc1e82b0e510d2d967685edcc4bca314989916ed71172f226acc968bc",
+      "afterSha256": "f1cafffcf80832475dcaf426be0a5e8c9b089b8c3de45fbf09fbd6f6bc730106"
+    }
+  ]
+}

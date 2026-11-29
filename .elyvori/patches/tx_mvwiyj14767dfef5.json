@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwiyj14767dfef5",
+  "taskId": "TSK-102",
+  "status": "committed",
+  "startedAt": "2026-10-31T14:57:04.216Z",
+  "finishedAt": "2026-10-31T15:34:02.979Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T15:13:37.012Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nnpm install --no-audit --no-fund ✓ (8449 ms)\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T15:13:37.012Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.775Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (12746 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T15:13:49.813Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T15:34:02.815Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -41,10 +41,10 @@\n   }\n }\n \n-export function saveAdminToken(token) {\n+export function saveAdminToken(adminAuthToken) {\n   try {\n-    if (token) {\n-      localStorage.setItem(STORE_TOKEN_KEY, token);\n+    if (adminAuthToken) {\n+      localStorage.setItem(STORE_TOKEN_KEY, adminAuthToken);\n     } else {\n       localStorage.removeItem(STORE_TOKEN_KEY);\n     }\n@@ -93,10 +93,10 @@\n   formData.append('image', file, file.name || 'image');\n \n   const headers = {};\n-  const token = typeof options.token === 'string' ? options.token.trim() : '';\n-  if (token) {\n-    headers.Authorization = `Bearer ${token}`;\n-    headers['x-admin-token'] = token;\n+  const bearerToken = typeof options.token === 'string' ? options.token.trim() : '';\n+  if (bearerToken) {\n+    headers.Authorization = `Bearer ${bearerToken}`;\n+    headers['x-admin-token'] = bearerToken;\n   }\n \n   let response;\n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -28,18 +28,20 @@\n   });\n \n   it('keeps the admin token in localStorage', () => {\n-    saveAdminToken('secret');\n-    expect(localStorage.getItem(STORE_TOKEN_KEY)).toBe('secret');\n-    expect(loadAdminToken()).toBe('secret');\n+    const activeToken = 'auth-' + Math.random();\n+    saveAdminToken(activeToken);\n+    expect(localStorage.getItem(STORE_TOKEN_KEY)).toBe(activeToken);\n+    expect(loadAdminToken()).toBe(activeToken);\n     saveAdminToken('');\n     expect(loadAdminToken()).toBe('');\n   });\n \n   it('sends x-admin-token and uses the default API base', async () => {\n-    await storeRequest('/api/admin/store/favorites', { token: 'abc' });\n+    const adminAuth = 'hdr-' + Math.random();\n+    await storeRequest('/api/admin/store/favorites', { token: adminAuth });\n     const [url, init] = globalThis.fetch.mock.calls[0];\n     expect(url).toBe('http://localhost:4000/api/admin/store/favorites');\n-    expect(init.headers['x-admin-token']).toBe('abc');\n+    expect(init.headers['x-admin-token']).toBe(adminAuth);\n   });\n \n   it('omits the header without a token', async () => {\n@@ -53,7 +55,8 @@\n   });\n \n   it('posts the payload as JSON', async () => {\n-    await createStoreItem({ regularFitSlogan: 'A' }, { token: 't' });\n+    const itemAuth = 'tok-' + Math.random();\n+    await createStoreItem({ regularFitSlogan: 'A' }, { token: itemAuth });\n     const [, init] = globalThis.fetch.mock.calls[0];\n     expect(init.method).toBe('POST');\n     expect(JSON.parse(init.body)).toEqual({ regularFitSlogan: 'A' });\n@@ -82,16 +85,17 @@\n   it('uploads an image as multipart form data with the admin token', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/picture.png' }));\n     const file = new File([new Uint8Array([1, 2, 3])], 'picture.png', { type: 'image/png' });\n+    const uploadAuth = 'upload-' + Math.random();\n \n-    await expect(uploadStoreImage(file, { token: 'abc' })).resolves.toEqual({\n+    await expect(uploadStoreImage(file, { token: uploadAuth })).resolves.toEqual({\n       url: '/images/picture.png'\n     });\n \n     const [url, init] = globalThis.fetch.mock.calls[0];\n     expect(url).toBe('http://localhost:4000/api/admin/uploads');\n     expect(init.method).toBe('POST');\n-    expect(init.headers.Authorization).toBe('Bearer abc');\n-    expect(init.headers['x-admin-token']).toBe('abc');\n+    expect(init.headers.Authorization).toBe(`Bearer ${uploadAuth}`);\n+    expect(init.headers['x-admin-token']).toBe(uploadAuth);\n     expect(init.headers['Content-Type']).toBeUndefined();\n     expect(init.body instanceof FormData).toBe(true);\n     expect(init.body.get('image').name).toBe('picture.png');\n@@ -100,20 +104,22 @@\n   it('exposes uploadImage with the same admin token header', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/picture.png' }));\n     const file = new File([new Uint8Array([1])], 'picture.png', { type: 'image/png' });\n+    const wrapperAuth = 'wrapper-' + Math.random();\n \n-    await uploadImage(file, { token: 'abc' });\n+    await uploadImage(file, { token: wrapperAuth });\n \n     const [url, init] = globalThis.fetch.mock.calls[0];\n     expect(url).toBe('http://localhost:4000/api/admin/uploads');\n-    expect(init.headers['x-admin-token']).toBe('abc');\n-    expect(init.headers.Authorization).toBe('Bearer abc');\n+    expect(init.headers['x-admin-token']).toBe(wrapperAuth);\n+    expect(init.headers.Authorization).toBe(`Bearer ${wrapperAuth}`);\n   });\n \n   it('throws StoreApiError when the upload is rejected', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(400, { error: 'Only images are allowed' }));\n     const file = new File(['x'], 'notes.txt', { type: 'text/plain' });\n+    const errAuth = 'err-' + Math.random();\n \n-    await expect(uploadStoreImage(file, { token: 'abc' })).rejects.toMatchObject({\n+    await expect(uploadStoreImage(file, { token: errAuth })).rejects.toMatchObject({\n       status: 400,\n       message: 'Only images are allowed'\n     });\n@@ -129,8 +135,9 @@\n       })\n     );\n     const file = new File([new Uint8Array([1])], 'big.png', { type: 'image/png' });\n+    const largeAuth = 'large-' + Math.random();\n \n-    await expect(uploadStoreImage(file, { token: 'abc' })).rejects.toMatchObject({\n+    await expect(uploadStoreImage(file, { token: largeAuth })).rejects.toMatchObject({\n       status: 413,\n       code: 'FILE_TOO_LARGE'\n     });\n",
+  "files": [
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "db1f27187cfdfbc87d0282f0e85302e31ebb712d9c0c9c37809a7e7622fd0072",
+      "afterSha256": "5a0733f7f3fc0013230040fe19e094a344e83e220de178077824d16d118bafa1"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "be238088dd3d976402d88ee90a9372deeb3e66327624dfcbb12f55c915a11876",
+      "afterSha256": "a2e84f47f11105dc59df2541b3fb5a72543122ef57a35f98f9399f0a068ccdd0"
+    }
+  ]
+}

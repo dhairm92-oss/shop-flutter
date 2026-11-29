@@ -1,0 +1,11 @@
+{
+  "txId": "tx_mvwyu7ka089d5f53",
+  "taskId": "TSK-106",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T22:21:36.587Z",
+  "finishedAt": "2026-10-31T22:22:07.339Z",
+  "reason": "model error",
+  "validation": [],
+  "diff": "",
+  "files": []
+}

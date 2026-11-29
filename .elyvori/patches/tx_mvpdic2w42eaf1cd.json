@@ -1,0 +1,115 @@
+{
+  "txId": "tx_mvpdic2w42eaf1cd",
+  "taskId": "TSK-083",
+  "status": "committed",
+  "startedAt": "2026-10-26T14:50:07.400Z",
+  "finishedAt": "2026-10-26T14:56:17.002Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-26T14:52:49.914Z",
+      "details": "npm install --no-audit --no-fund ✓ (19591 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-26T14:52:49.914Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-26T14:54:25.158Z",
+      "details": "npm test ✓ (95235 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-26T14:54:26.564Z",
+      "details": "ok (7 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-26T14:56:16.941Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.repository.ts\n+++ b/apps/backend/src/modules/storefront/storefront.repository.ts\n@@ -23,10 +23,21 @@\n   createdAt: string;\n }\n \n+export interface StoreReview {\n+  id: string;\n+  itemId: string;\n+  deviceId: string;\n+  authorName: string;\n+  rating: number;\n+  comment: string;\n+  createdAt: string;\n+}\n+\n export interface StoreData {\n   items: StoreItem[];\n   categories: StoreCategory[];\n   favorites: StoreFavorite[];\n+  reviews: StoreReview[];\n }\n \n export const DEFAULT_STORE_FILE = path.resolve(process.cwd(), 'data', 'storefront.json');\n@@ -52,12 +63,13 @@\n       createdAt\n     })),\n     categories: SEED_CATEGORIES.map(name => ({ id: crypto.randomUUID(), name })),\n-    favorites: []\n+    favorites: [],\n+    reviews: []\n   };\n }\n \n function emptyData(): StoreData {\n-  return { items: [], categories: [], favorites: [] };\n+  return { items: [], categories: [], favorites: [], reviews: [] };\n }\n \n function normalise(raw: unknown): StoreData {\n@@ -65,7 +77,8 @@\n   return {\n     items: Array.isArray(source.items) ? source.items : [],\n     categories: Array.isArray(source.categories) ? source.categories : [],\n-    favorites: Array.isArray(source.favorites) ? source.favorites : []\n+    favorites: Array.isArray(source.favorites) ? source.favorites : [],\n+    reviews: Array.isArray(source.reviews) ? source.reviews : []\n   };\n }\n \n@@ -81,7 +94,7 @@\n     }\n     const data = this.readFile();\n     if (data.items.length === 0 && data.categories.length === 0) {\n-      const seeded = { ...buildSeedData(), favorites: data.favorites };\n+      const seeded = { ...buildSeedData(), favorites: data.favorites, reviews: data.reviews };\n       this.save(seeded);\n       return seeded;\n     }\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.ts\n@@ -4,7 +4,8 @@\n   StoreCategory,\n   StoreData,\n   StoreFavorite,\n-  StoreItem\n+  StoreItem,\n+  StoreReview\n } from './storefront.repository';\n \n export class StorefrontError extends Error {\n@@ -29,11 +30,33 @@\n   category?: unknown;\n }\n \n+export interface ReviewInput {\n+  rating?: unknown;\n+  comment?: unknown;\n+}\n+\n+export interface ReviewBreakdown {\n+  5: number;\n+  4: number;\n+  3: number;\n+  2: number;\n+  1: number;\n+}\n+\n+export interface ReviewSummary {\n+  reviews: StoreReview[];\n+  count: number;\n+  average: number;\n+  breakdown: ReviewBreakdown;\n+}\n+\n export interface ToggleResult {\n   favorited: boolean;\n   itemId: string;\n }\n \n+export const MAX_REVIEW_COMMENT_LENGTH = 500;\n+\n export function isLocalAddress(ip: string | undefined | null): boolean {\n   if (!ip) return false;\n   const address = ip.startsWith('::ffff:') ? ip.slice(7) : ip;\n@@ -66,6 +89,39 @@\n   return value === undefined ? undefined : requiredText(value, field);\n }\n \n+function validRating(value: unknown): number {\n+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 5) {\n+    throw new StorefrontError(400, 'rating must be an integer from 1 to 5');\n+  }\n+  return value;\n+}\n+\n+function validComment(value: unknown): string {\n+  const comment = requiredText(value, 'comment');\n+  if (comment.length > MAX_REVIEW_COMMENT_LENGTH) {\n+    throw new StorefrontError(400, `comment must be at most ${MAX_REVIEW_COMMENT_LENGTH} characters`);\n+  }\n+  return comment;\n+}\n+\n+function newestFirst(reviews: StoreReview[]): StoreReview[] {\n+  return reviews\n+    .slice()\n+    .reverse()\n+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));\n+}\n+\n+export function summariseReviews(reviews: StoreReview[]): ReviewSummary {\n+  const breakdown: ReviewBreakdown = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };\n+  let total = 0;\n+  for (const review of reviews) {\n+    breakdown[review.rating as keyof ReviewBreakdown] += 1;\n+    total += review.rating;\n+  }\n+  const average = reviews.length === 0 ? 0 : Math.round((total / reviews.length) * 10) / 10;\n+  return { reviews: newestFirst(reviews), count: reviews.length, average, breakdown };\n+}\n+\n export class StorefrontService {\n   constructor(private readonly repository: StorefrontRepository = new StorefrontRepository()) {}\n \n@@ -124,6 +180,7 @@\n     if (!data.items.some(entry => entry.id === id)) throw new StorefrontError(404, 'Item not found');\n     data.items = data.items.filter(entry => entry.id !== id);\n     data.favorites = data.favorites.filter(entry => entry.itemId !== id);\n+    data.reviews = data.reviews.filter(entry => entry.itemId !== id);\n     this.repository.save(data);\n   }\n \n@@ -194,6 +251,36 @@\n     return this.repository.load().favorites;\n   }\n \n+  public listReviews(itemId: string): ReviewSummary {\n+    const data = this.repository.load();\n+    this.assertItemExists(data, itemId);\n+    return summariseReviews(data.reviews.filter(entry => entry.itemId === itemId));\n+  }\n+\n+  public addReview(itemId: string, input: ReviewInput, deviceId: string | undefined): StoreReview {\n+    const data = this.repository.load();\n+    this.assertItemExists(data, itemId);\n+    const device = this.requireDevice(deviceId);\n+    const rating = validRating(input.rating);\n+    const comment = validComment(input.comment);\n+    const review: StoreReview = {\n+      id: crypto.randomUUID(),\n+      itemId,\n+      deviceId: device,\n+      authorName: device,\n+      rating,\n+      comment,\n+      createdAt: new Date().toISOString()\n+    };\n+    data.reviews.push(review);\n+    this.repository.save(data);\n+    return review;\n+  }\n+\n+  private assertItemExists(data: StoreData, itemId: string): void {\n+    if (!data.items.some(entry => entry.id === itemId)) throw new StorefrontError(404, 'Item not found');\n+  }\n+\n   private requireDevice(deviceId: string | undefined): string {\n     if (typeof deviceId !== 'string' || deviceId.trim() === '') {\n       throw new StorefrontError(400, 'x-device-id header is required');\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.controller.ts\n+++ b/apps/backend/src/modules/storefront/storefront.controller.ts\n@@ -125,6 +125,15 @@\n       send(res, { favorited: existing < 0, itemId });\n     }),\n \n+    listReviews: handle((req, res) => {\n+      send(res, service.listReviews(param(req, 'id')));\n+    }),\n+\n+    addReview: handle((req, res) => {\n+      const review = service.addReview(param(req, 'id'), body(req), single(req.headers['x-device-id']));\n+      send(res, review, 201);\n+    }),\n+\n     createItem: handle((req, res) => {\n       send(res, service.createItem(body(req)), 201);\n     }),\n@@ -154,6 +163,7 @@\n       const index = findItemIndex(data.items, param(req, 'id'));\n       const [removed] = data.items.splice(index, 1);\n       data.favorites = data.favorites.filter(fav => fav.itemId !== removed.id);\n+      data.reviews = data.reviews.filter(review => review.itemId !== removed.id);\n       repository.save(data);\n       send(res, removed);\n     }),\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.router.ts\n+++ b/apps/backend/src/modules/storefront/storefront.router.ts\n@@ -9,6 +9,8 @@\n \n   router.get('/store/items', controller.listItems);\n   router.get('/store/items/:id', controller.getItem);\n+  router.get('/store/items/:id/reviews', controller.listReviews);\n+  router.post('/store/items/:id/reviews', controller.addReview);\n   router.get('/store/categories', controller.listCategories);\n   router.get('/store/favorites', controller.listFavorites);\n   router.post('/store/favorites/toggle', controller.toggleFavorite);\n===================================================================\n--- a/apps/backend/data/storefront.json\n+++ b/apps/backend/data/storefront.json\n@@ -74,5 +74,6 @@\n       \"itemId\": \"64cedb29-9ddd-48ef-815c-799783c105e8\",\n       \"createdAt\": \"2026-10-26T12:32:04.160Z\"\n     }\n-  ]\n-}\n\\ No newline at end of file\n+  ],\n+  \"reviews\": []\n+}\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.service.test.ts\n+++ b/apps/backend/src/modules/storefront/storefront.service.test.ts\n@@ -142,3 +142,95 @@\n     expect(service.listAllFavorites()).toEqual([]);\n   });\n });\n+\n+describe('reviews', () => {\n+  function firstItemId(): string {\n+    return service.listItems()[0].id;\n+  }\n+\n+  it('returns an empty summary for an item without reviews', () => {\n+    const summary = service.listReviews(firstItemId());\n+    expect(summary.reviews).toEqual([]);\n+    expect(summary.count).toBe(0);\n+    expect(summary.average).toBe(0);\n+    expect(summary.breakdown).toEqual({ 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 });\n+  });\n+\n+  it('stores a review with the device as author and persists it in the file', () => {\n+    const itemId = firstItemId();\n+    const review = service.addReview(itemId, { rating: 5, comment: '  Great  ' }, 'device-a');\n+    expect(review.itemId).toBe(itemId);\n+    expect(review.deviceId).toBe('device-a');\n+    expect(review.comment).toBe('Great');\n+    const reloaded = new StorefrontService(new StorefrontRepository(file));\n+    expect(reloaded.listReviews(itemId).reviews.map(entry => entry.id)).toEqual([review.id]);\n+  });\n+\n+  it('computes count, rounded average and breakdown', () => {\n+    const itemId = firstItemId();\n+    for (const rating of [5, 4, 4, 1]) {\n+      service.addReview(itemId, { rating, comment: `rated ${rating}` }, 'device-a');\n+    }\n+    const summary = service.listReviews(itemId);\n+    expect(summary.count).toBe(4);\n+    expect(summary.average).toBe(3.5);\n+    expect(summary.breakdown).toEqual({ 5: 1, 4: 2, 3: 0, 2: 0, 1: 1 });\n+    const sum = Object.values(summary.breakdown).reduce((a, b) => a + b, 0);\n+    expect(sum).toBe(summary.count);\n+  });\n+\n+  it('rounds the average to one decimal', () => {\n+    const itemId = firstItemId();\n+    for (const rating of [5, 5, 4]) {\n+      service.addReview(itemId, { rating, comment: 'ok' }, 'device-a');\n+    }\n+    expect(service.listReviews(itemId).average).toBe(4.7);\n+  });\n+\n+  it('lists the newest review first and keeps items separate', () => {\n+    const [first, second] = service.listItems();\n+    const older = service.addReview(first.id, { rating: 3, comment: 'older' }, 'device-a');\n+    const newer = service.addReview(first.id, { rating: 4, comment: 'newer' }, 'device-b');\n+    service.addReview(second.id, { rating: 1, comment: 'other item' }, 'device-a');\n+    const ids = service.listReviews(first.id).reviews.map(entry => entry.id);\n+    expect(ids).toEqual([newer.id, older.id]);\n+    expect(service.listReviews(second.id).count).toBe(1);\n+  });\n+\n+  it('answers 404 for an unknown item', () => {\n+    expect(statusOf(() => service.listReviews('missing'))).toBe(404);\n+    expect(statusOf(() => service.addReview('missing', { rating: 4, comment: 'x' }, 'device-a'))).toBe(404);\n+  });\n+\n+  it('answers 400 for invalid input', () => {\n+    const itemId = firstItemId();\n+    const attempt = (input: { rating?: unknown; comment?: unknown }, device: string | undefined): number | undefined =>\n+      statusOf(() => service.addReview(itemId, input, device));\n+    expect(attempt({ rating: 0, comment: 'x' }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 6, comment: 'x' }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 3.5, comment: 'x' }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: '4', comment: 'x' }, 'device-a')).toBe(400);\n+    expect(attempt({ comment: 'x' }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 4, comment: '   ' }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 4 }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 4, comment: 'a'.repeat(501) }, 'device-a')).toBe(400);\n+    expect(attempt({ rating: 4, comment: 'x' }, undefined)).toBe(400);\n+    expect(attempt({ rating: 4, comment: 'x' }, '  ')).toBe(400);\n+    expect(service.listReviews(itemId).count).toBe(0);\n+  });\n+\n+  it('accepts a comment of exactly 500 characters', () => {\n+    const itemId = firstItemId();\n+    const review = service.addReview(itemId, { rating: 2, comment: 'a'.repeat(500) }, 'device-a');\n+    expect(review.comment).toHaveLength(500);\n+  });\n+\n+  it('removes reviews when their item is deleted', () => {\n+    const itemId = firstItemId();\n+    service.addReview(itemId, { rating: 5, comment: 'gone soon' }, 'device-a');\n+    service.deleteItem(itemId);\n+    expect(statusOf(() => service.listReviews(itemId))).toBe(404);\n+    const raw = JSON.parse(fs.readFileSync(file, 'utf8')) as { reviews: unknown[] };\n+    expect(raw.reviews).toEqual([]);\n+  });\n+});\n===================================================================\n--- a/apps/backend/src/modules/storefront/storefront.test.ts\n+++ b/apps/backend/src/modules/storefront/storefront.test.ts\n@@ -105,6 +105,118 @@\n     });\n   });\n \n+  describe('item reviews', () => {\n+    const reviewsUrl = (id: string): string => `/api/store/items/${id}/reviews`;\n+\n+    it('returns an empty summary for an item without reviews', async () => {\n+      const id = await firstItemId();\n+      const res = await request(app).get(reviewsUrl(id));\n+      expect(res.status).toBe(200);\n+      expect(res.body.data).toEqual({\n+        reviews: [],\n+        count: 0,\n+        average: 0,\n+        breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }\n+      });\n+    });\n+\n+    it('creates a review with 201 using the device header and persists it', async () => {\n+      const id = await firstItemId();\n+      const created = await request(app)\n+        .post(reviewsUrl(id))\n+        .set(DEVICE_HEADER, 'dev-a')\n+        .send({ rating: 5, comment: 'Lovely fabric' });\n+      expect(created.status).toBe(201);\n+      expect(created.body.data.itemId).toBe(id);\n+      expect(created.body.data.deviceId).toBe('dev-a');\n+      expect(created.body.data.rating).toBe(5);\n+      expect(created.body.data.comment).toBe('Lovely fabric');\n+\n+      const raw = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'storefront.json'), 'utf8')) as {\n+        reviews: Array<{ id: string }>;\n+      };\n+      expect(raw.reviews.map(review => review.id)).toEqual([created.body.data.id]);\n+    });\n+\n+    it('summarises count, average and breakdown, newest first', async () => {\n+      const id = await firstItemId();\n+      for (const rating of [5, 4, 4, 1]) {\n+        const res = await request(app)\n+          .post(reviewsUrl(id))\n+          .set(DEVICE_HEADER, 'dev-a')\n+          .send({ rating, comment: `rated ${rating}` });\n+        expect(res.status).toBe(201);\n+      }\n+      const res = await request(app).get(reviewsUrl(id));\n+      expect(res.status).toBe(200);\n+      expect(res.body.data.count).toBe(4);\n+      expect(res.body.data.average).toBe(3.5);\n+      expect(res.body.data.breakdown).toEqual({ '5': 1, '4': 2, '3': 0, '2': 0, '1': 1 });\n+      expect(res.body.data.reviews).toHaveLength(4);\n+      expect(res.body.data.reviews[0].comment).toBe('rated 1');\n+      const sum = Object.values(res.body.data.breakdown as Record<string, number>).reduce((a, b) => a + b, 0);\n+      expect(sum).toBe(res.body.data.count);\n+    });\n+\n+    it('answers 404 for an unknown item', async () => {\n+      const list = await request(app).get(reviewsUrl('unknown'));\n+      expect(list.status).toBe(404);\n+      expect(typeof list.body.error).toBe('string');\n+      const add = await request(app)\n+        .post(reviewsUrl('unknown'))\n+        .set(DEVICE_HEADER, 'dev-a')\n+        .send({ rating: 4, comment: 'hi' });\n+      expect(add.status).toBe(404);\n+    });\n+\n+    it('answers 400 with a message for invalid input', async () => {\n+      const id = await firstItemId();\n+      const send = (payload: Record<string, unknown>, device: string | undefined) => {\n+        const call = request(app).post(reviewsUrl(id));\n+        if (device !== undefined) call.set(DEVICE_HEADER, device);\n+        return call.send(payload);\n+      };\n+      const invalid: Array<[Record<string, unknown>, string | undefined]> = [\n+        [{ rating: 0, comment: 'x' }, 'dev-a'],\n+        [{ rating: 6, comment: 'x' }, 'dev-a'],\n+        [{ rating: 2.5, comment: 'x' }, 'dev-a'],\n+        [{ rating: '4', comment: 'x' }, 'dev-a'],\n+        [{ comment: 'x' }, 'dev-a'],\n+        [{ rating: 4, comment: '   ' }, 'dev-a'],\n+        [{ rating: 4 }, 'dev-a'],\n+        [{ rating: 4, comment: 'a'.repeat(501) }, 'dev-a'],\n+        [{ rating: 4, comment: 'x' }, undefined]\n+      ];\n+      for (const [payload, device] of invalid) {\n+        const res = await send(payload, device);\n+        expect(res.status).toBe(400);\n+        expect(typeof res.body.error).toBe('string');\n+        expect(res.body.error.length).toBeGreaterThan(0);\n+      }\n+      const after = await request(app).get(reviewsUrl(id));\n+      expect(after.body.data.count).toBe(0);\n+    });\n+\n+    it('accepts a comment of exactly 500 characters', async () => {\n+      const id = await firstItemId();\n+      const res = await request(app)\n+        .post(reviewsUrl(id))\n+        .set(DEVICE_HEADER, 'dev-a')\n+        .send({ rating: 3, comment: 'a'.repeat(500) });\n+      expect(res.status).toBe(201);\n+    });\n+\n+    it('removes reviews when the item is deleted', async () => {\n+      const id = await firstItemId();\n+      await request(app).post(reviewsUrl(id)).set(DEVICE_HEADER, 'dev-a').send({ rating: 5, comment: 'bye' });\n+      await request(app).delete(`/api/admin/store/items/${id}`).set(ADMIN_HEADER, adminKey);\n+      const raw = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'storefront.json'), 'utf8')) as {\n+        reviews: unknown[];\n+      };\n+      expect(raw.reviews).toEqual([]);\n+    });\n+  });\n+\n   describe('admin endpoints', () => {\n     const newItem = { regularFitSlogan: 'Regular Fit Hoodie', price: '$ 900', image: 'assets/images/hoodie.png', category: 'Hoodie' };\n \n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.repository.ts",
+      "op": "modify",
+      "beforeSha256": "2447959366dd3faf871ddbee42da2346d32a5b61f849b036d4d3ce112d142846",
+      "afterSha256": "03a47bac2935cfa5e5f51dd20eb2b8c9496c47952cfc24e863cba935c2f04c69"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.ts",
+      "op": "modify",
+      "beforeSha256": "e8f1c43f0270f92e918f94073b7a8f9996501dde9615f6e5e7517641739da660",
+      "afterSha256": "ff7288480b2e056407b23c6a1c229a2cb18de9c5c96d844b75478338ca37998d"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.controller.ts",
+      "op": "modify",
+      "beforeSha256": "39073c18da44e9aaebb2595869b34a39b0f29fc9d5894e760d0399ccc53065c2",
+      "afterSha256": "21d3d6e75024dd6b038f7f60aa4eeeb5e8fb499d1aeb8b7fa8ed76f06f7655b4"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.router.ts",
+      "op": "modify",
+      "beforeSha256": "2be79b9cf8a9a9c8313ec201ad3663278b14dbfb78395c063c9a35147e031b56",
+      "afterSha256": "8a0bdc5a2de532075073d5d59402e5bdfb4a2684e5e4422f79315e72c8bbe9be"
+    },
+    {
+      "path": "apps/backend/data/storefront.json",
+      "op": "modify",
+      "beforeSha256": "279e3e3414928f656f7c0fd521fd1dd6e97ae1544dbb8f29c612a8be1959f162",
+      "afterSha256": "c69b82191339583a9584dd88f59c729cb7fce1c9db62e26c1c2c4b02236a96b9"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.service.test.ts",
+      "op": "modify",
+      "beforeSha256": "2ea9ac634a228c25187a7d33e4434605117365ca11248f23b7e88c60050b65e4",
+      "afterSha256": "2458c819f5252be2dfe4ab467b13a8e12cc12f64d74b5a89b08285d0cc2b14ec"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.test.ts",
+      "op": "modify",
+      "beforeSha256": "56dcea27def746cd5bc79516b2d8d1f7feb3071e8847f9c2189fd535bc41c9a5",
+      "afterSha256": "7d70a6ddac6741f66817942f1b1fc882e3e58aa27fdd51616437eb431b68a6af"
+    }
+  ]
+}

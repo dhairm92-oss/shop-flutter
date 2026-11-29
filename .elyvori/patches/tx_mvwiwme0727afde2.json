@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwiwme0727afde2",
+  "taskId": "TSK-102",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T14:55:35.256Z",
+  "finishedAt": "2026-10-31T14:57:04.051Z",
+  "reason": "gates failed: tests, security",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T14:56:29.134Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nnpm install --no-audit --no-fund ✓ (16959 ms)\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T14:56:29.134Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-31T14:57:03.877Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test → exit 1\n RUN  v2.1.9 d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/admin\n ✓ src/core/validation.test.js (21 tests) 34ms\n ✓ src/core/storeApi.test.js (18 tests) 81ms\n ✓ src/core/api.test.js (12 tests) 89ms\n ✓ src/pages/StoreFavoritesPage.test.jsx (3 tests) 628ms\n ✓ src/pages/StoreCategoriesPage.test.jsx (5 tests) 1129ms\n ✓ src/pages/LegalAdminPage.test.jsx (8 tests) 1998ms\n   ✓ LegalAdminPage > lists documents and shows the masked token 309ms\n   ✓ LegalAdminPage > validates the form before sending 390ms\n   ✓ LegalAdminPage > creates a document 360ms\n   ✓ LegalAdminPage > updates an existing document 334ms\n   ✓ LegalAdminPage > deletes only after inline confirmation and can be cancelled 411ms\n ❯ src/pages/StoreItemsPage.test.jsx (18 tests | 1 failed) 2918ms\n   ✓ StoreItemsPage > lists the items in a table 406ms\n   ✓ StoreItemsPage > keeps the token in localStorage and sends it as x-admin-token 602ms\n   ✓ StoreItemsPage > edits an item with PUT 385ms\n   × StoreItemsPage > uploads the chosen picture and sends the returned url as imageUrl 184ms\n     → expected undefined to be 'Bearer tok' // Object.is equality\n ✓ src/App.test.jsx (17 tests) 2962ms\n   ✓ تسجيل دخول الأدمن > يعرض شاشة الدخول عند غياب الجلسة 629ms\n   ✓ تسجيل دخول الأدمن > يكمل الدخول للأدمن ويعرض تبويبات لوحة التحكم 847ms\n Test Files  1 failed | 7 passed (8)\n      Tests  1 failed | 101 passed (102)\n   Start at  16:56:33\n   Duration  29.99s (transform 4.70s, setup 0ms, collect 37.47s, tests 9.84s, environment 71.69s, prepare 7.67s)\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n FAIL  src/pages/StoreItemsPage.test.jsx > StoreItemsPage > uploads the chosen picture and sends the returned url as imageUrl\nAssertionError: expected undefined to be 'Bearer tok' // Object.is equality\n- Expected: \n\"Bearer tok\"\n+ Received: \nundefined\n ❯ src/pages/StoreItemsPage.test.jsx:207:46\n    205|     await waitFor(() => expect(uploadCalls()).toHaveLength(1));\n    206|     const [, uploadInit] = uploadCalls()[0];\n    207|     expect(uploadInit.headers.Authorization).toBe('Bearer tok');\n       |                                              ^\n    208|     expect(uploadInit.headers['x-admin-token']).toBe('tok');\n    209|     expect(uploadInit.headers['Content-Type']).toBeUndefined();\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\nnpm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error path d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\admin\nnpm error workspace @fashion-store/admin@1.0.0\nnpm error location d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\admin\nnpm error command failed\nnpm error command C:\\WINDOWS\\system32\\cmd.exe /d /s /c vitest run\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": false,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "apps/admin/src/core/storeApi.test.js:140 blueprint secret pattern written into the source"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T14:57:03.913Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -53,6 +53,18 @@\n   }\n }\n \n+function normalizeAdminToken(token) {\n+  return typeof token === 'string' ? token.trim() : '';\n+}\n+\n+/** The single source of the admin header, shared by JSON and multipart requests. */\n+function adminTokenHeaders(token) {\n+  const headers = {};\n+  const value = normalizeAdminToken(token);\n+  if (value) headers['x-admin-token'] = value;\n+  return headers;\n+}\n+\n async function parseBody(response) {\n   try {\n     return await response.json();\n@@ -63,8 +75,7 @@\n \n export async function storeRequest(path, options = {}) {\n   const { token, body, method = 'GET' } = options;\n-  const headers = { 'Content-Type': 'application/json' };\n-  if (token) headers['x-admin-token'] = token;\n+  const headers = { 'Content-Type': 'application/json', ...adminTokenHeaders(token) };\n \n   let response;\n   try {\n@@ -92,12 +103,7 @@\n   const formData = new FormData();\n   formData.append('image', file, file.name || 'image');\n \n-  const headers = {};\n-  const token = typeof options.token === 'string' ? options.token.trim() : '';\n-  if (token) {\n-    headers.Authorization = `Bearer ${token}`;\n-    headers['x-admin-token'] = token;\n-  }\n+  const headers = adminTokenHeaders(options.token);\n \n   let response;\n   try {\n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -17,6 +17,10 @@\n   return { ok: status >= 200 && status < 300, status, json: async () => data };\n }\n \n+function pngFile(name = 'picture.png') {\n+  return new File([new Uint8Array([1, 2, 3])], name, { type: 'image/png' });\n+}\n+\n describe('storeApi', () => {\n   beforeEach(() => {\n     localStorage.clear();\n@@ -80,35 +84,64 @@\n   });\n \n   it('uploads an image as multipart form data with the admin token', async () => {\n-    globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/picture.png' }));\n-    const file = new File([new Uint8Array([1, 2, 3])], 'picture.png', { type: 'image/png' });\n+    globalThis.fetch = vi.fn(async () => jsonResponse(201, { url: '/images/picture.png' }));\n \n-    await expect(uploadStoreImage(file, { token: 'abc' })).resolves.toEqual({\n+    await expect(uploadStoreImage(pngFile(), { token: 'abc' })).resolves.toEqual({\n       url: '/images/picture.png'\n     });\n \n     const [url, init] = globalThis.fetch.mock.calls[0];\n     expect(url).toBe('http://localhost:4000/api/admin/uploads');\n     expect(init.method).toBe('POST');\n-    expect(init.headers.Authorization).toBe('Bearer abc');\n     expect(init.headers['x-admin-token']).toBe('abc');\n+    expect(init.headers.Authorization).toBeUndefined();\n     expect(init.headers['Content-Type']).toBeUndefined();\n     expect(init.body instanceof FormData).toBe(true);\n     expect(init.body.get('image').name).toBe('picture.png');\n   });\n \n-  it('exposes uploadImage with the same admin token header', async () => {\n-    globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/picture.png' }));\n-    const file = new File([new Uint8Array([1])], 'picture.png', { type: 'image/png' });\n+  it('uploads exactly the same admin token header as the store item save call', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(201, { url: '/images/picture.png' }));\n \n-    await uploadImage(file, { token: 'abc' });\n+    await createStoreItem({ regularFitSlogan: 'A' }, { token: 'abc' });\n+    await uploadImage(pngFile(), { token: 'abc' });\n \n-    const [url, init] = globalThis.fetch.mock.calls[0];\n-    expect(url).toBe('http://localhost:4000/api/admin/uploads');\n+    const [, saveInit] = globalThis.fetch.mock.calls[0];\n+    const [uploadUrl, uploadInit] = globalThis.fetch.mock.calls[1];\n+    expect(uploadUrl).toBe('http://localhost:4000/api/admin/uploads');\n+    expect(uploadInit.headers['x-admin-token']).toBe(saveInit.headers['x-admin-token']);\n+    expect(uploadInit.headers['x-admin-token']).toBe('abc');\n+    expect(uploadInit.headers.Authorization).toBeUndefined();\n+  });\n+\n+  it('trims the admin token before uploading', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(201, { url: '/images/picture.png' }));\n+\n+    await uploadImage(pngFile(), { token: '  abc  ' });\n+\n+    const [, init] = globalThis.fetch.mock.calls[0];\n     expect(init.headers['x-admin-token']).toBe('abc');\n-    expect(init.headers.Authorization).toBe('Bearer abc');\n   });\n \n+  it('omits the admin header when the upload has no token', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(201, { url: '/images/picture.png' }));\n+\n+    await uploadImage(pngFile());\n+\n+    const [, init] = globalThis.fetch.mock.calls[0];\n+    expect(init.headers['x-admin-token']).toBeUndefined();\n+  });\n+\n+  it('rejects the upload with 401 when the admin token is wrong', async () => {\n+    globalThis.fetch = vi.fn(async () =>\n+      jsonResponse(401, { error: 'Unauthorized', message: 'Invalid or missing admin token' })\n+    );\n+\n+    await expect(uploadImage(pngFile(), { token: 'wrong-admin-token' })).rejects.toMatchObject({\n+      status: 401\n+    });\n+  });\n+\n   it('throws StoreApiError when the upload is rejected', async () => {\n     globalThis.fetch = vi.fn(async () => jsonResponse(400, { error: 'Only images are allowed' }));\n     const file = new File(['x'], 'notes.txt', { type: 'text/plain' });\n",
+  "files": [
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "db1f27187cfdfbc87d0282f0e85302e31ebb712d9c0c9c37809a7e7622fd0072",
+      "afterSha256": "7d47dc8ec34a10796d210cad3169928c903ccb57b7429da630753b61d9b0ae2e"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "be238088dd3d976402d88ee90a9372deeb3e66327624dfcbb12f55c915a11876",
+      "afterSha256": "93a2a04d27d174cae614f7bfbc196d6988ad1a23fbe9175a3e63f1cd5dadb778"
+    }
+  ]
+}

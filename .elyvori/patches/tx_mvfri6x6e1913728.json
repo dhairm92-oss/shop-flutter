@@ -1,0 +1,24 @@
+{
+  "txId": "tx_mvfri6x6e1913728",
+  "taskId": "TSK-027",
+  "status": "rolled_back",
+  "startedAt": "2026-10-19T21:24:13.579Z",
+  "finishedAt": "2026-10-19T19:10:03.536Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/splash_screen.dart",
+      "op": "modify",
+      "beforeSha256": "ddbd4659546c9ca67094e102fb26755f28ffe946a5ebf9e4e6f2764a4478f68c",
+      "afterSha256": "6f6b8d3e347a96f9d81df036961d7fe527102b46a5aeba68653fce73177267a5"
+    },
+    {
+      "path": "apps/mobile/test/screens/splash_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "11fdbf0ebe67bdf533e8ebd19cb1aef1ae2194e9d96da17ef941a77d274e5723"
+    }
+  ]
+}

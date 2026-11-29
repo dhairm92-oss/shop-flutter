@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz0a1gfd917e4a0",
+  "taskId": "TSK-122",
+  "status": "committed",
+  "startedAt": "2026-11-02T08:37:27.135Z",
+  "finishedAt": "2026-11-02T08:37:28.135Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); mobile lint to be run with flutter analyze by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); flutter test to be run by the developer"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T08:37:28.135Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/reviews_screen.dart\n+++ b/apps/mobile/lib/screens/reviews_screen.dart\n@@ -152,6 +152,11 @@\n     );\n   }\n \n+  /// Notifications are not built yet, so the bell only says so.\n+  void _openBell() {\n+    AppFeedback.info(context, say(context, en: 'Coming soon', ar: 'قريباً'));\n+  }\n+\n   String _commentAt(ReviewSummary summary, int index) {\n     return index < summary.reviews.length ? summary.reviews[index].comment : '';\n   }\n@@ -189,6 +194,7 @@\n           descriptionText: _commentAt(summary, 0),\n           descriptionText2: _commentAt(summary, 1),\n           descriptionText3: _commentAt(summary, 2),\n+          onBell: _openBell,\n         ),\n         PositionedDirectional(\n           end: 16,\n===================================================================\n--- a/apps/mobile/test/screens/reviews_screen_test.dart\n+++ b/apps/mobile/test/screens/reviews_screen_test.dart\n@@ -1,4 +1,5 @@\n import 'package:flutter/material.dart';\n+import 'package:flutter_localizations/flutter_localizations.dart';\n import 'package:flutter_test/flutter_test.dart';\n import 'package:mobile/design/screens/reviews_view.dart';\n import 'package:mobile/screens/reviews_screen.dart';\n@@ -142,4 +143,36 @@\n     expect(_view(tester).descriptionText, 'Great fit');\n     await _drain(tester);\n   });\n+\n+  testWidgets('the bell says it is coming soon in English', (tester) async {\n+    await _pump(tester, _FakeApi(filled, filled));\n+    expect(_view(tester).onBell, isNotNull);\n+    await tester.tap(find.byKey(const ValueKey('onBell')));\n+    await tester.pump();\n+    await tester.pump();\n+    expect(find.text('Coming soon'), findsOneWidget);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('the bell says it is coming soon in Arabic', (tester) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.resetPhysicalSize);\n+    addTearDown(tester.view.resetDevicePixelRatio);\n+    final api = _FakeApi(filled, filled);\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        locale: const Locale('ar'),\n+        supportedLocales: const [Locale('en'), Locale('ar')],\n+        localizationsDelegates: GlobalMaterialLocalizations.delegates,\n+        home: ReviewsScreen(itemId: 'item-1', apiClient: api),\n+      ),\n+    );\n+    await tester.pumpAndSettle();\n+    await tester.tap(find.byKey(const ValueKey('onBell')));\n+    await tester.pump();\n+    await tester.pump();\n+    expect(find.text('قريباً'), findsOneWidget);\n+    await _drain(tester);\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/reviews_screen.dart",
+      "op": "modify",
+      "beforeSha256": "b44b9bae17a8255c46e5e0ffb381331926729f3c022f1d4cb27815773afe7ada",
+      "afterSha256": "b157511c36745c8d8c30f54a48460086e55cdc975c7706d732fba8527d36420b"
+    },
+    {
+      "path": "apps/mobile/test/screens/reviews_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "090716d600c5f87d94c616f67a845e371c37cfb97eac4098639d62d0ca03f589",
+      "afterSha256": "b2bb5707778559cb3e03f0eb98e13da655d87fd6ecd23397deb52534cd969c9e"
+    }
+  ]
+}

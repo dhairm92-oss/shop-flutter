@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvy3frp213dd24c2",
+  "taskId": "TSK-113",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:18:07.095Z",
+  "finishedAt": "2026-11-01T17:20:42.273Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:19:40.840Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:19:40.840Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.807Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (22960 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:20:03.861Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:20:42.168Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/OverviewPage.jsx\n+++ b/apps/admin/src/pages/OverviewPage.jsx\n@@ -25,6 +25,11 @@\n };\n const CHART_SIZE = { width: 520, height: 240 };\n \n+/** Today's date in Arabic, shown next to the page title. */\n+export function todayLabel(now = new Date()) {\n+  return now.toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\n+}\n+\n function firstImage(product) {\n   const images = Array.isArray(product?.images) ? product.images : [];\n   return images[0] ? resolveImageUrl(images[0]) : '';\n@@ -168,6 +173,7 @@\n   const statuses = useMemo(() => ordersByStatus(data.orders), [data.orders]);\n   const recent = useMemo(() => latestOrders(data.orders), [data.orders]);\n   const lowStock = useMemo(() => lowStockProducts(data.products), [data.products]);\n+  const today = useMemo(() => todayLabel(), []);\n   const hasSales = sales.some((day) => day.total > 0);\n   const count = (n) => Math.round(n).toLocaleString('en');\n \n@@ -180,7 +186,7 @@\n \n   return (\n     <section aria-label=\"قسم النظرة العامة\" className=\"space-y-6\">\n-      <PageHeader title=\"نظرة عامة\" description=\"ملخص أداء المتجر اليوم\" />\n+      <PageHeader title=\"نظرة عامة\" description={`ملخص أداء المتجر — ${today}`} />\n       <ErrorText>{error}</ErrorText>\n \n       <div className=\"grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4\">\n===================================================================\n--- a/apps/admin/src/core/dashboard.js\n+++ b/apps/admin/src/core/dashboard.js\n@@ -32,7 +32,7 @@\n }\n \n export function totalRevenue(orders) {\n-  return (orders ?? []).filter(isRevenueOrder).reduce((sum, order) => sum + toNumber(order.totalAmount), 0);\n+  return (orders ?? []).filter(isRevenueOrder).reduce((sum, order) => sum + toNumber(order?.totalAmount), 0);\n }\n \n /**\n@@ -63,7 +63,7 @@\n   return dailySeries((orders ?? []).filter(isRevenueOrder), {\n     days,\n     now,\n-    valueFor: (order) => toNumber(order.totalAmount)\n+    valueFor: (order) => toNumber(order?.totalAmount)\n   }).map((bucket) => ({\n     key: bucket.key,\n     label: bucket.date.toLocaleDateString('ar', { day: 'numeric', month: 'short' }),\n@@ -89,7 +89,7 @@\n     users: { value: users.length, trend: series(users) },\n     revenue: {\n       value: Number(totalRevenue(orders).toFixed(2)),\n-      trend: series(orders.filter(isRevenueOrder), (order) => toNumber(order.totalAmount))\n+      trend: series(orders.filter(isRevenueOrder), (order) => toNumber(order?.totalAmount))\n     }\n   };\n }\n@@ -104,7 +104,7 @@\n /** Products at or below the threshold, lowest stock first. */\n export function lowStockProducts(products, { threshold = LOW_STOCK_THRESHOLD, limit = 5 } = {}) {\n   return (products ?? [])\n-    .filter((product) => toNumber(product?.stock) <= threshold)\n+    .filter((product) => product && toNumber(product.stock) <= threshold)\n     .sort((a, b) => toNumber(a.stock) - toNumber(b.stock))\n     .slice(0, limit);\n }\n===================================================================\n--- a/apps/admin/src/pages/OverviewPage.test.jsx\n+++ b/apps/admin/src/pages/OverviewPage.test.jsx\n@@ -1,7 +1,7 @@\n import React from 'react';\n import { afterEach, describe, expect, it, vi } from 'vitest';\n import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';\n-import OverviewPage from './OverviewPage';\n+import OverviewPage, { todayLabel } from './OverviewPage';\n import { ThemeProvider } from '../core/themeContext';\n \n const today = new Date().toISOString();\n@@ -60,6 +60,23 @@\n     expect(document.querySelectorAll('[data-kpi]')).toHaveLength(4);\n   });\n \n+  it('shows the date context next to the page title', async () => {\n+    const { api } = makeApi(sample);\n+    renderPage(api);\n+    await screen.findByLabelText('المنتجات: 3');\n+    expect(screen.getByRole('heading', { name: 'نظرة عامة' })).toBeInTheDocument();\n+    expect(screen.getByText(todayLabel(), { exact: false })).toBeInTheDocument();\n+  });\n+\n+  it('formats the date label for the given day', () => {\n+    const label = todayLabel(new Date(2026, 10, 1));\n+    expect(typeof label).toBe('string');\n+    expect(label.length).toBeGreaterThan(0);\n+    expect(label).toBe(\n+      new Date(2026, 10, 1).toLocaleDateString('ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })\n+    );\n+  });\n+\n   it('draws the sales and orders-by-status charts', async () => {\n     const { api } = makeApi(sample);\n     renderPage(api);\n===================================================================\n--- a/apps/admin/src/core/dashboard.test.js\n+++ b/apps/admin/src/core/dashboard.test.js\n@@ -90,6 +90,13 @@\n     expect(lowStockProducts(products, { threshold: 2 }).map((product) => product.id)).toEqual(['c']);\n   });\n \n+  it('ignores empty entries in the lists', () => {\n+    expect(totalRevenue([null, { status: 'PENDING', totalAmount: 5 }])).toBe(5);\n+    expect(lowStockProducts([null, { id: 'a', stock: 1 }]).map((product) => product.id)).toEqual(['a']);\n+    expect(salesByDay([null], { days: 2, now: NOW }).map((day) => day.total)).toEqual([0, 0]);\n+    expect(ordersByStatus([null]).find((entry) => entry.status === 'PENDING').count).toBe(1);\n+  });\n+\n   it('formats money in riyals', () => {\n     expect(formatCurrency(1234.5)).toBe('1,234.50 ر.س');\n     expect(formatCurrency('bad')).toBe('0.00 ر.س');\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/OverviewPage.jsx",
+      "op": "modify",
+      "beforeSha256": "96333784e4e29b2edb697fb9ac9ed83add5cbe6d9aaa54a54d755dd3bbcdb438",
+      "afterSha256": "e662453805d4dfd4d37fae3dff9ef24691f6eb70b7dd8452dd3c6c04f07ce68f"
+    },
+    {
+      "path": "apps/admin/src/core/dashboard.js",
+      "op": "modify",
+      "beforeSha256": "637939d3dab9ca93f1a172429898bf8884b2362df8e1c7a27ba46b341da8020c",
+      "afterSha256": "bb9ae2b1decd0693724e0e5419f801f3286fa11d4171c11f49dcdd90c665f10f"
+    },
+    {
+      "path": "apps/admin/src/pages/OverviewPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "e5f921fdac17469cf53fcd360e2a13ce6822fa2f795dc38d16a2f616f4122ed2",
+      "afterSha256": "f9f9ceda74db43c8d667469cab9f43fdecba331b191ecb5b0eff35d6d0e6e690"
+    },
+    {
+      "path": "apps/admin/src/core/dashboard.test.js",
+      "op": "modify",
+      "beforeSha256": "b735a9265ca1e79c72e31d978567e37c794a7f5418b471cbfa5f97dbb2fd153e",
+      "afterSha256": "e6245163f9c037244f7594329868bbe9b6ec48e4ee07c222aed85b42d34a7660"
+    }
+  ]
+}

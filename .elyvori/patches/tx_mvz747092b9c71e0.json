@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz747092b9c71e0",
+  "taskId": "TSK-125",
+  "status": "committed",
+  "startedAt": "2026-11-02T11:48:51.705Z",
+  "finishedAt": "2026-11-02T11:48:52.705Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory had nothing left to add); mobile lint by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory had nothing left to add); flutter test passed on the developer machine (208 tests)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T11:48:52.705Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -177,7 +177,7 @@\n     _loadCategories();\n   }\n \n-  /// Screens that are not built yet (Saved, Cart, Account, Notifications) say so.\n+  /// Screens that are not built yet (Cart, Account, Notifications) say so.\n   void _comingSoon() {\n     AppFeedback.info(context, say(context, en: 'Coming soon', ar: 'قريباً'));\n   }\n@@ -230,7 +230,11 @@\n           onFieldChange: (_) => _load(),\n           onSearch: _load,\n           onHome: _reset,\n-          onSaved: _comingSoon,\n+          onSaved: () =>\n+              Navigator.of(context).pushNamed(DesignRoutes.savedItems).then((_) {\n+                // hearts may have changed on the Saved Items screen\n+                if (mounted) _loadFavorites();\n+              }),\n           onCart: _comingSoon,\n           onAccount: _comingSoon,\n           onBell: _comingSoon,\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -436,7 +436,7 @@\n     await _pumpScreen(tester, _FakeApiClient());\n     final view = _view(tester);\n     expect(view.onBell, isNotNull);\n-    for (final tap in [view.onBell!, view.onSaved!, view.onCart!, view.onAccount!]) {\n+    for (final tap in [view.onBell!, view.onCart!, view.onAccount!]) {\n       tap();\n       await tester.pump();\n       await tester.pump();\n@@ -459,4 +459,30 @@\n     ]);\n     expect(sorted.map((x) => x.nameEn), ['Tshirts', 'Jeans', 'Shoes', 'Hoodie', 'Perfumes', 'Caps']);\n   });\n+\n+  testWidgets('the Saved tab opens the Saved Items screen', (tester) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+    RouteSettings? pushed;\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        home: HomepageScreen(apiClient: _FakeApiClient()),\n+        onGenerateRoute: (settings) {\n+          pushed = settings;\n+          return MaterialPageRoute<void>(\n+            settings: settings,\n+            builder: (_) => const Scaffold(body: Text('saved page')),\n+          );\n+        },\n+      ),\n+    );\n+    await tester.pumpAndSettle();\n+\n+    _view(tester).onSaved!();\n+    await tester.pumpAndSettle();\n+\n+    expect(pushed?.name, DesignRoutes.savedItems);\n+    expect(find.text('saved page'), findsOneWidget);\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "71e196ca0f56ccca2343a43772a81c5275fa54ed0bce1e0a8ba3df72a7f0d7ae",
+      "afterSha256": "08553882bf1a13f62ffecec94ca0088f64b0fe59b2885a4baeca8edc75b80a33"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "7098a6de52f77a293231dc1eeb7c564b85de36f675bac1fa6b940b4fa0c6df83",
+      "afterSha256": "e7846b40521875b00309f182648890179787ed93e5cae8f04df842c09ab1bd7d"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvy3j5tf3464f3b7",
+  "taskId": "TSK-114",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:20:45.365Z",
+  "finishedAt": "2026-11-01T17:23:11.839Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:21:29.232Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:21:29.232Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:22:39.988Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (70735 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:22:40.070Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:23:11.658Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/pages/ProductsPage.jsx\n+++ b/apps/admin/src/pages/ProductsPage.jsx\n@@ -396,8 +396,15 @@\n     },\n     { key: 'titleAr', header: 'الاسم بالعربية', className: 'font-semibold text-content' },\n     { key: 'titleEn', header: 'الاسم بالإنجليزية', className: 'text-content-muted' },\n-    { key: 'category', header: 'التصنيف', render: (product) => categoryNames[product.categoryId] ?? '' },\n     {\n+      key: 'category',\n+      header: 'التصنيف',\n+      render: (product) => {\n+        const name = categoryNames[product.categoryId];\n+        return name ? <Badge tone=\"neutral\">{name}</Badge> : null;\n+      }\n+    },\n+    {\n       key: 'price',\n       header: 'السعر',\n       className: 'font-bold text-primary whitespace-nowrap',\n",
+  "files": [
+    {
+      "path": "apps/admin/src/pages/ProductsPage.jsx",
+      "op": "modify",
+      "beforeSha256": "81b8985d610b925d0a3f5f7a545ba629ab558b49ed5bdc342e35d2469d84b90d",
+      "afterSha256": "ad4f62ceeabf681509e0017ad5a5852273ffef010ee3302a267e43eeb5f8eeb0"
+    }
+  ]
+}

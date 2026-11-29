@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvnnpknd644521b4",
+  "taskId": "TSK-073",
+  "status": "committed",
+  "startedAt": "2026-10-25T10:00:08.906Z",
+  "finishedAt": "2026-10-25T10:03:40.142Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T10:01:27.276Z",
+      "details": "npm install --no-audit --no-fund ✓ (20070 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T10:01:27.276Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-25T10:02:39.480Z",
+      "details": "npm test ✓ (72172 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T10:02:40.910Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-25T10:03:39.929Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/prisma/schema.prisma\n+++ b/apps/backend/prisma/schema.prisma\n@@ -120,3 +120,26 @@\n \n   @@index([userId])\n }\n+\n+model PasswordResetCode {\n+  id         String   @id @default(uuid())\n+  email      String\n+  codeHash   String\n+  attempts   Int      @default(0)\n+  expiresAt  DateTime\n+  lastSentAt DateTime @default(now())\n+  createdAt  DateTime @default(now())\n+\n+  @@index([email])\n+}\n+\n+model PasswordResetToken {\n+  id        String    @id @default(uuid())\n+  email     String\n+  tokenHash String    @unique\n+  expiresAt DateTime\n+  usedAt    DateTime?\n+  createdAt DateTime  @default(now())\n+\n+  @@index([email])\n+}\n===================================================================\n--- a/apps/backend/src/core/db.ts\n+++ b/apps/backend/src/core/db.ts\n@@ -106,6 +106,25 @@\n   createdAt: Date;\n }\n \n+export interface PasswordResetCode {\n+  id: string;\n+  email: string;\n+  codeHash: string;\n+  attempts: number;\n+  expiresAt: Date;\n+  lastSentAt: Date;\n+  createdAt: Date;\n+}\n+\n+export interface PasswordResetToken {\n+  id: string;\n+  email: string;\n+  tokenHash: string;\n+  expiresAt: Date;\n+  usedAt: Date | null;\n+  createdAt: Date;\n+}\n+\n export interface FilterOperators {\n   equals?: unknown;\n   contains?: string;\n@@ -351,6 +370,8 @@\n   public address: Collection<Address>;\n   public review: Collection<Review>;\n   public notification: Collection<Notification>;\n+  public passwordResetCode: Collection<PasswordResetCode>;\n+  public passwordResetToken: Collection<PasswordResetToken>;\n \n   constructor(databaseUrl: string) {\n     this.client = new PrismaClient({ datasourceUrl: databaseUrl });\n@@ -368,6 +389,8 @@\n     this.address = make<Address>(this.client.address);\n     this.review = make<Review>(this.client.review);\n     this.notification = make<Notification>(this.client.notification);\n+    this.passwordResetCode = make<PasswordResetCode>(this.client.passwordResetCode);\n+    this.passwordResetToken = make<PasswordResetToken>(this.client.passwordResetToken);\n   }\n \n   public async $connect(): Promise<void> {\n@@ -395,6 +418,8 @@\n \n   private async wipe(): Promise<void> {\n     await this.client.$transaction([\n+      this.client.passwordResetToken.deleteMany(),\n+      this.client.passwordResetCode.deleteMany(),\n       this.client.notification.deleteMany(),\n       this.client.review.deleteMany(),\n       this.client.address.deleteMany(),\n===================================================================\n--- a/apps/backend/src/core/db.test.ts\n+++ b/apps/backend/src/core/db.test.ts\n@@ -296,4 +296,69 @@\n     });\n     expect(notification.isRead).toBe(false);\n   });\n+\n+  it('stores password reset codes and updates their attempts (REQ-028)', async () => {\n+    const now = new Date();\n+    const expiresAt = new Date(now.getTime() + 10 * 60 * 1000);\n+\n+    const code = await db.passwordResetCode.create({\n+      data: {\n+        email: 'reset@fashion-store.com',\n+        codeHash: crypto.createHash('sha256').update('1234').digest('hex'),\n+        attempts: 0,\n+        expiresAt,\n+        lastSentAt: now,\n+        createdAt: now\n+      }\n+    });\n+    expect(code.attempts).toBe(0);\n+    expect(code.expiresAt.getTime()).toBe(expiresAt.getTime());\n+\n+    const updated = await db.passwordResetCode.update({\n+      where: { id: code.id },\n+      data: { attempts: 1 }\n+    });\n+    expect(updated.attempts).toBe(1);\n+\n+    const found = await db.passwordResetCode.findFirst({ where: { email: 'reset@fashion-store.com' } });\n+    expect(found?.id).toBe(code.id);\n+\n+    const removed = await db.passwordResetCode.deleteMany({ where: { email: 'reset@fashion-store.com' } });\n+    expect(removed.count).toBe(1);\n+    expect(await db.passwordResetCode.count()).toBe(0);\n+  });\n+\n+  it('stores single-use password reset tokens (REQ-028)', async () => {\n+    const now = new Date();\n+    const tokenHash = crypto.createHash('sha256').update(crypto.randomUUID()).digest('hex');\n+\n+    const token = await db.passwordResetToken.create({\n+      data: {\n+        email: 'reset@fashion-store.com',\n+        tokenHash,\n+        expiresAt: new Date(now.getTime() + 15 * 60 * 1000),\n+        usedAt: null,\n+        createdAt: now\n+      }\n+    });\n+    expect(token.usedAt).toBeNull();\n+\n+    const found = await db.passwordResetToken.findFirst({ where: { tokenHash } });\n+    expect(found?.id).toBe(token.id);\n+\n+    const consumed = await db.passwordResetToken.updateMany({\n+      where: { id: token.id, usedAt: null },\n+      data: { usedAt: new Date() }\n+    });\n+    expect(consumed.count).toBe(1);\n+\n+    const again = await db.passwordResetToken.updateMany({\n+      where: { id: token.id, usedAt: null },\n+      data: { usedAt: new Date() }\n+    });\n+    expect(again.count).toBe(0);\n+\n+    resetDb();\n+    expect(await db.passwordResetToken.count()).toBe(0);\n+  });\n });\n",
+  "files": [
+    {
+      "path": "apps/backend/prisma/schema.prisma",
+      "op": "modify",
+      "beforeSha256": "a4e3e5996968a14732cf6b4c1f7867bba7f86b52b7f0f0f0aa618d5f57530bfb",
+      "afterSha256": "30001241fea7f6721d93cb784461bd741d288c23a6d47a6b082df96fa1567f05"
+    },
+    {
+      "path": "apps/backend/src/core/db.ts",
+      "op": "modify",
+      "beforeSha256": "36cf65321dce283f800808b0fc148c51a6f3f15b038bd5748de1d2c35c8fac5c",
+      "afterSha256": "4a067dc72389f69eda44763d35cab2c0415c8cb1051b7a65abdffaf2eb12f2c5"
+    },
+    {
+      "path": "apps/backend/src/core/db.test.ts",
+      "op": "modify",
+      "beforeSha256": "3fe355edd64b18ade98de7d3f9505eb11c7d1423275b044ddefa111a6f6a00f4",
+      "afterSha256": "89b09912816841c2cb13270501902605ad7b94935aa992ef0ff1d798624b289a"
+    }
+  ]
+}

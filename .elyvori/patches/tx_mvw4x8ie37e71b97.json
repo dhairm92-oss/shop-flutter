@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvw4x8ie37e71b97",
+  "taskId": "TSK-092",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T08:24:09.302Z",
+  "finishedAt": "2026-10-31T08:28:45.805Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T08:24:54.357Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T08:26:21.282Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (86922 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-31T08:28:42.898Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test → exit 1\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following assertion was thrown running a test:\nThe finder \"Found 0 widgets with key [<'onTshirts'>]: []\" (used in a call to \"tap()\") could not find\nany matching widgets.\nWhen the exception was thrown, this was the stack:\n#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2090:7)\n#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1942:12)\n#2      WidgetController.tap (package:flutter_test/src/controller.dart:1075:7)\n#3      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/homepage_screen_test.dart:102:18)\n<asynchronous suspension>\n#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThe test description was:\n  a wired category button filters and All restores\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:44 +52 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/homepage_screen_test.dart: a wired category button filters and All restores [E]\n  Test failed. See exception logs above.\n  The test description was: a wired category button filters and All restores\n01:15 +154 -1: Some tests failed."
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T08:28:45.264Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -10,6 +10,15 @@\n \n const String _deviceIdKey = 'device_id';\n \n+/// The category chips in the order the design shows them; index 0 is \"All\".\n+const List<String> _chipCategories = <String>[\n+  'All',\n+  'Tshirts',\n+  'Jeans',\n+  'Shoes',\n+  'Hoodie',\n+];\n+\n Future<String> _storedDeviceId() async {\n   final prefs = await SharedPreferences.getInstance();\n   final existing = prefs.getString(_deviceIdKey);\n@@ -23,6 +32,18 @@\n   return created;\n }\n \n+/// The items to show for the chip at [chipIndex]: every item for index 0 (All),\n+/// otherwise only those whose category matches the chip's category.\n+List<StoreItem> filterByChip(List<StoreItem> items, int chipIndex) {\n+  if (chipIndex <= 0 || chipIndex >= _chipCategories.length) {\n+    return items;\n+  }\n+  final wanted = _chipCategories[chipIndex].toLowerCase();\n+  return items\n+      .where((item) => item.category.trim().toLowerCase() == wanted)\n+      .toList();\n+}\n+\n /// The Homepage screen. Its look comes from Figma (HomepageView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n class HomepageScreen extends StatefulWidget {\n@@ -41,7 +62,7 @@\n \n   List<StoreItem>? _items;\n   Set<String> _favoriteIds = <String>{};\n-  String? _category;\n+  int _selectedChip = 0;\n   int _requestId = 0;\n \n   @override\n@@ -65,10 +86,7 @@\n   Future<void> _load() async {\n     final request = ++_requestId;\n     try {\n-      final items = await _api.listStoreItems(\n-        q: _search.text,\n-        category: _category,\n-      );\n+      final items = await _api.listStoreItems(q: _search.text);\n       if (!mounted || request != _requestId) return;\n       setState(() => _items = items);\n     } catch (error) {\n@@ -91,9 +109,9 @@\n     }\n   }\n \n-  void _selectCategory(String? category) {\n-    _category = category;\n-    _load();\n+  void _selectChip(int index) {\n+    if (index == _selectedChip) return;\n+    setState(() => _selectedChip = index);\n   }\n \n   Future<void> _toggleFavorite(StoreItem item) async {\n@@ -180,27 +198,44 @@\n \n   void _reset() {\n     _search.clear();\n-    _category = null;\n+    setState(() => _selectedChip = 0);\n     _load();\n   }\n \n+  /// The items shown now: the loaded ones narrowed by the selected chip.\n+  List<StoreItem>? _visibleItems() {\n+    final items = _items;\n+    return items == null ? null : filterByChip(items, _selectedChip);\n+  }\n+\n   /// The items as the Figma card shows them (an empty image = the design's picture).\n-  List<HomepageHomepageItem>? _cards() => _items\n+  List<HomepageHomepageItem>? _cards(List<StoreItem>? visible) => visible\n       ?.map((item) => HomepageHomepageItem(image: item.image, title: item.regularFitSlogan, price: item.price))\n       .toList();\n \n+  /// Indexes (in the shown list) of the items that are currently favourites.\n+  Set<int> _heartIndexes(List<StoreItem> visible) {\n+    return {\n+      for (var i = 0; i < visible.length; i++)\n+        if (_favoriteIds.contains(visible[i].id)) i,\n+    };\n+  }\n+\n   @override\n   Widget build(BuildContext context) {\n-    final items = _items;\n+    final visible = _visibleItems();\n     // the cards are the Figma cards (HomepageView draws one per item, in a grid that scrolls above the tab bar)\n     return HomepageView(\n-      homepages: _cards(),\n+      homepages: _cards(visible),\n+      homepagesHearts: _heartIndexes(visible ?? const <StoreItem>[]),\n       onHomepagesTap: (index) {\n-        if (items != null && index < items.length) _openDetails(items[index]);\n+        if (visible != null && index < visible.length) _openDetails(visible[index]);\n       },\n       onHomepagesAction: (index, action) {\n-        if (items != null && index < items.length && action == 'heart') _toggleFavorite(items[index]);\n+        if (visible != null && index < visible.length && action == 'heart') _toggleFavorite(visible[index]);\n       },\n+      selectedChip: _selectedChip,\n+      onChipSelect: _selectChip,\n       fieldController: _search,\n       onFieldChange: (_) => _load(),\n       onSearch: _load,\n@@ -210,11 +245,11 @@\n       onAccount: () => _showInfo(say(context, en: 'Account', ar: 'الحساب'), say(context, en: 'Signed in on this device.', ar: 'أنت مسجّل الدخول على هذا الجهاز.')),\n       onDiscover: _reset,\n       onButton24: _load,\n-      onAll: () => _selectCategory(null),\n-      onTshirts: () => _selectCategory('Tshirts'),\n-      onJeans: () => _selectCategory('Jeans'),\n-      onShoes: () => _selectCategory('Shoes'),\n-      onHoodie: () => _selectCategory('Hoodie'),\n+      onAll: () => _selectChip(0),\n+      onTshirts: () => _selectChip(1),\n+      onJeans: () => _selectChip(2),\n+      onShoes: () => _selectChip(3),\n+      onHoodie: () => _selectChip(4),\n     );\n   }\n }\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -1,13 +1,15 @@\n import 'package:flutter/material.dart';\n import 'package:flutter_test/flutter_test.dart';\n import 'package:mobile/design/routes.dart';\n+import 'package:mobile/design/screens/homepage_view.dart';\n import 'package:mobile/screens/homepage_screen.dart';\n import 'package:mobile/services/api_client.dart';\n \n class _FakeApiClient extends ApiClient {\n   _FakeApiClient() : super(deviceIdProvider: () async => 'device-test');\n \n-  final List<String?> categories = [];\n+  final List<String> toggled = [];\n+  final Set<String> favorites = {};\n \n   static const List<StoreItem> _all = [\n     StoreItem(\n@@ -29,46 +31,138 @@\n   ];\n \n   @override\n-  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async {\n-    categories.add(category);\n-    return _all;\n-  }\n+  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async =>\n+      _all;\n \n   @override\n-  Future<List<Map<String, dynamic>>> listStoreFavorites() async => [];\n+  Future<List<Map<String, dynamic>>> listStoreFavorites() async => [\n+        for (final id in favorites) <String, dynamic>{'itemId': id},\n+      ];\n \n   @override\n-  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async =>\n-      <String, dynamic>{};\n+  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async {\n+    toggled.add(itemId);\n+    if (!favorites.remove(itemId)) favorites.add(itemId);\n+    return <String, dynamic>{};\n+  }\n \n   @override\n   Future<StoreItem> getStoreItem(String id) async =>\n       _all.firstWhere((item) => item.id == id);\n }\n \n+Future<_FakeApiClient> _pumpScreen(WidgetTester tester) async {\n+  tester.view.physicalSize = const Size(390, 844);\n+  tester.view.devicePixelRatio = 1.0;\n+  addTearDown(tester.view.reset);\n+\n+  final api = _FakeApiClient();\n+  await tester.pumpWidget(MaterialApp(home: HomepageScreen(apiClient: api)));\n+  await tester.pumpAndSettle();\n+  return api;\n+}\n+\n+HomepageView _view(WidgetTester tester) =>\n+    tester.widget<HomepageView>(find.byType(HomepageView));\n+\n void main() {\n-  testWidgets('shows both cards and a wired category button loads', (\n+  testWidgets('starts on the All index and shows every product', (\n     tester,\n   ) async {\n-    tester.view.physicalSize = const Size(390, 844);\n-    tester.view.devicePixelRatio = 1.0;\n-    addTearDown(tester.view.reset);\n+    await _pumpScreen(tester);\n \n-    final api = _FakeApiClient();\n-    await tester.pumpWidget(\n-      MaterialApp(home: HomepageScreen(apiClient: api)),\n-    );\n+    expect(_view(tester).selectedChip, 0);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsOneWidget);\n+  });\n+\n+  testWidgets('selecting a category chip filters the products', (tester) async {\n+    await _pumpScreen(tester);\n+\n+    _view(tester).onChipSelect!(1);\n     await tester.pumpAndSettle();\n \n+    expect(_view(tester).selectedChip, 1);\n     expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsNothing);\n+\n+    _view(tester).onChipSelect!(2);\n+    await tester.pumpAndSettle();\n+\n+    expect(_view(tester).selectedChip, 2);\n+    expect(find.text('Alpha Tee'), findsNothing);\n     expect(find.text('Beta Jeans'), findsOneWidget);\n+  });\n \n+  testWidgets('a wired category button filters and All restores', (\n+    tester,\n+  ) async {\n+    await _pumpScreen(tester);\n+\n     await tester.tap(find.byKey(const ValueKey('onTshirts')));\n     await tester.pumpAndSettle();\n+    expect(find.text('Beta Jeans'), findsNothing);\n \n-    expect(api.categories.last, 'Tshirts');\n+    await tester.tap(find.byKey(const ValueKey('onAll')));\n+    await tester.pumpAndSettle();\n+    expect(_view(tester).selectedChip, 0);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsOneWidget);\n   });\n \n+  testWidgets('a category without products shows no cards', (tester) async {\n+    await _pumpScreen(tester);\n+\n+    _view(tester).onChipSelect!(3);\n+    await tester.pumpAndSettle();\n+\n+    expect(find.text('Alpha Tee'), findsNothing);\n+    expect(find.text('Beta Jeans'), findsNothing);\n+  });\n+\n+  testWidgets('tapping a heart toggles the favourite and updates the hearts', (\n+    tester,\n+  ) async {\n+    final api = await _pumpScreen(tester);\n+\n+    expect(_view(tester).homepagesHearts, isEmpty);\n+\n+    _view(tester).onHomepagesAction!(1, 'heart');\n+    await tester.pump();\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n+\n+    expect(api.toggled, ['2']);\n+    expect(_view(tester).homepagesHearts, {1});\n+\n+    _view(tester).onHomepagesAction!(1, 'heart');\n+    await tester.pump();\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n+\n+    expect(api.toggled, ['2', '2']);\n+    expect(_view(tester).homepagesHearts, isEmpty);\n+  });\n+\n+  testWidgets('heart indexes follow the filtered list', (tester) async {\n+    await _pumpScreen(tester);\n+\n+    _view(tester).onChipSelect!(2);\n+    await tester.pumpAndSettle();\n+\n+    _view(tester).onHomepagesAction!(0, 'heart');\n+    await tester.pump();\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n+\n+    expect(_view(tester).homepagesHearts, {0});\n+\n+    _view(tester).onChipSelect!(0);\n+    await tester.pumpAndSettle();\n+\n+    expect(_view(tester).homepagesHearts, {1});\n+  });\n+\n   testWidgets('tapping a card opens Product Details with the item id', (\n     tester,\n   ) async {\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "aec88c61d92d2cbc8934505d83edce006c384c41bfdef0dc7438a776805205b0",
+      "afterSha256": "4060932033568b622cdce8df067ce23b0239e0173e43da52581fa1bfea0306f4"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "e481941d51fb2235af16fc29cb90ac86f0dcc2cd1b907a97b100c033eb250917",
+      "afterSha256": "9747ed3164d59cafe8754a476f887904fa2cd76e4f4ecfff6ecc93c3cdc953a0"
+    }
+  ]
+}

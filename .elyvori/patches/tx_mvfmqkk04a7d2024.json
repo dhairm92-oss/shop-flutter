@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvfmqkk04a7d2024",
+  "taskId": "TSK-027",
+  "status": "rolled_back",
+  "startedAt": "2026-10-19T19:10:46.417Z",
+  "finishedAt": "2026-10-20T09:26:41.719Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T09:25:46.423Z",
+      "details": "npm install --no-audit --no-fund ✓ (27562 ms)\nnpm install --no-audit --no-fund ✓ (2802 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T09:26:06.278Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (19853 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-20T09:26:41.278Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test → exit 1\n00:00 +0: loading d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart\n00:00 +0: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +2: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +3: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +5: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +6: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +7: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +8: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +9: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +10: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +11: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:00 +12: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:02 +13: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView renders the Figma design\n00:02 +14: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart: navigates to onboarding route after 5 seconds\n00:03 +15: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/design/onboarding_view_test.dart: OnboardingView passes taps to the screen\n00:03 +16: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart: timer is canceled on dispose and does not trigger navigation\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following TestFailure was thrown running a test:\nExpected: false\n  Actual: <true>\nWhen the exception was thrown, this was the stack:\n#4      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart:73:5)\n<asynchronous suspension>\n#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThis was caught by the test expectation on the following line:\n  file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart line 73\nThe test description was:\n  timer is canceled on dispose and does not trigger navigation\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:03 +16 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart: timer is canceled on dispose and does not trigger navigation [E]\n  Test failed. See exception logs above.\n  The test description was: timer is canceled on dispose and does not trigger navigation\n00:05 +16 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Opens on the Splash screen generated from Figma\n00:06 +17 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Uses Arabic RTL as the default direction\n00:06 +18 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching language changes the direction to LTR\n00:06 +19 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching theme mode updates state and persists in SharedPreferences\n00:06 +20 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Switching locale updates state and persists in SharedPreferences\n00:06 +21 -1: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/widget_test.dart: Loads previously saved theme and language preferences\n00:06 +22 -1: Some tests failed."
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-20T09:26:41.654Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/splash_screen.dart\n+++ b/apps/mobile/lib/screens/splash_screen.dart\n@@ -1,13 +1,42 @@\n+import 'dart:async';\n import 'package:flutter/material.dart';\n \n+import '../design/routes.dart';\n import '../design/screens/splash_view.dart';\n \n /// The Splash screen. Its look comes from Figma (SplashView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class SplashScreen extends StatelessWidget {\n+class SplashScreen extends StatefulWidget {\n   const SplashScreen({super.key});\n \n   @override\n+  State<SplashScreen> createState() => _SplashScreenState();\n+}\n+\n+class _SplashScreenState extends State<SplashScreen> {\n+  Timer? _timer;\n+\n+  @override\n+  void initState() {\n+    super.initState();\n+    _startTimer();\n+  }\n+\n+  void _startTimer() {\n+    _timer = Timer(const Duration(seconds: 5), () {\n+      if (mounted) {\n+        Navigator.pushReplacementNamed(context, DesignRoutes.onboarding);\n+      }\n+    });\n+  }\n+\n+  @override\n+  void dispose() {\n+    _timer?.cancel();\n+    super.dispose();\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n     return const SplashView();\n   }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/splash_screen_test.dart\n@@ -0,0 +1,76 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/routes.dart';\n+import 'package:mobile/screens/splash_screen.dart';\n+\n+void main() {\n+  testWidgets('navigates to onboarding route after 5 seconds',\n+      (WidgetTester tester) async {\n+    bool onboardingPushed = false;\n+\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        initialRoute: '/',\n+        routes: {\n+          '/': (context) => const SplashScreen(),\n+          DesignRoutes.onboarding: (context) {\n+            onboardingPushed = true;\n+            return const Scaffold(body: Text('Onboarding Screen'));\n+          },\n+        },\n+      ),\n+    );\n+\n+    expect(onboardingPushed, isFalse);\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    await tester.pump(const Duration(seconds: 4));\n+    expect(onboardingPushed, isFalse);\n+\n+    await tester.pump(const Duration(seconds: 1));\n+    await tester.pumpAndSettle();\n+\n+    expect(onboardingPushed, isTrue);\n+    expect(find.text('Onboarding Screen'), findsOneWidget);\n+  });\n+\n+  testWidgets('timer is canceled on dispose and does not trigger navigation',\n+      (WidgetTester tester) async {\n+    bool onboardingPushed = false;\n+\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        initialRoute: '/',\n+        routes: {\n+          '/': (context) => const SplashScreen(),\n+          DesignRoutes.onboarding: (context) {\n+            onboardingPushed = true;\n+            return const Scaffold(body: Text('Onboarding Screen'));\n+          },\n+        },\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    await tester.pump(const Duration(seconds: 2));\n+\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        home: const Scaffold(body: Text('Replacement Screen')),\n+        routes: {\n+          DesignRoutes.onboarding: (context) {\n+            onboardingPushed = true;\n+            return const Scaffold(body: Text('Onboarding Screen'));\n+          },\n+        },\n+      ),\n+    );\n+\n+    await tester.pump(const Duration(seconds: 5));\n+    await tester.pumpAndSettle();\n+\n+    expect(onboardingPushed, isFalse);\n+    expect(find.text('Replacement Screen'), findsOneWidget);\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/splash_screen.dart",
+      "op": "modify",
+      "beforeSha256": "ddbd4659546c9ca67094e102fb26755f28ffe946a5ebf9e4e6f2764a4478f68c",
+      "afterSha256": "adc698d4098672384085cd1f62b82cec7b1491aa35aacffe2f3fc8be513fc2e2"
+    },
+    {
+      "path": "apps/mobile/test/screens/splash_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "846888f183f7e1a2c9c4f870ce7d47130a019a3cb0f3256d63bea3e78512ce55"
+    }
+  ]
+}

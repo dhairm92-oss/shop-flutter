@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvoxsdndb234874b",
+  "taskId": "TSK-079",
+  "status": "committed",
+  "startedAt": "2026-10-26T07:30:02.137Z",
+  "finishedAt": "2026-10-26T07:36:29.659Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-26T07:30:59.363Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-26T07:33:20.521Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (141157 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-26T07:34:40.815Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (80290 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-26T07:34:41.472Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-26T07:36:29.570Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/reset_password_screen.dart\n+++ b/apps/mobile/lib/screens/reset_password_screen.dart\n@@ -11,6 +11,9 @@\n \n /// The ResetPassword screen. Its look comes from Figma (ResetPasswordView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n+///\n+/// The short-lived reset reference returned by verify-reset-code is passed by the previous screen as the\n+/// route argument (a String, or a Map holding `resetToken`); [resetCode] overrides it when given.\n class ResetPasswordScreen extends StatefulWidget {\n   const ResetPasswordScreen({super.key, this.resetCode = '', this.apiClient});\n \n@@ -37,40 +40,79 @@\n     super.dispose();\n   }\n \n+  /// The reset reference: the constructor value, else the route argument.\n+  String _resetRef() {\n+    if (widget.resetCode.isNotEmpty) return widget.resetCode;\n+    final args = ModalRoute.of(context)?.settings.arguments;\n+    if (args is String) return args;\n+    if (args is Map) {\n+      final value = args['resetToken'];\n+      if (value is String) return value;\n+    }\n+    return '';\n+  }\n+\n   void _notify(String message) {\n     if (!mounted) return;\n     AppFeedback.error(context, message);\n   }\n \n-  String? _validationError() {\n-    if (widget.resetCode.isEmpty) {\n-      return localizedText(\n+  String? _validationError(String resetRef) {\n+    if (resetRef.isEmpty) {\n+      return say(\n         context,\n-        'رمز الاستعادة غير موجود، اطلب رمزاً جديداً',\n-        'The reset code is missing, please request a new one',\n+        ar: 'رمز الاستعادة غير موجود، اطلب رمزاً جديداً',\n+        en: 'The reset code is missing, please request a new one',\n       );\n     }\n     final value = _password.text;\n     if (value.length < minPasswordLength) {\n-      return localizedText(\n+      return say(\n         context,\n-        'يجب ألا تقل كلمة السر عن $minPasswordLength أحرف',\n-        'Password must be at least $minPasswordLength characters',\n+        ar: 'يجب ألا تقل كلمة السر عن $minPasswordLength أحرف',\n+        en: 'Password must be at least $minPasswordLength characters',\n       );\n     }\n     if (value != _confirm.text) {\n-      return localizedText(\n+      return say(\n         context,\n-        'كلمتا السر غير متطابقتين',\n-        'The passwords do not match',\n+        ar: 'كلمتا السر غير متطابقتين',\n+        en: 'The passwords do not match',\n       );\n     }\n     return null;\n   }\n \n+  String _failureMessage(ApiException error) {\n+    if (error.isNetworkError) {\n+      return say(\n+        context,\n+        ar: 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',\n+        en: 'No internet connection. Please try again.',\n+      );\n+    }\n+    if (error.isRateLimited) {\n+      return say(\n+        context,\n+        ar: 'يرجى الانتظار قليلاً قبل المحاولة مرة أخرى.',\n+        en: 'Please wait a moment before trying again.',\n+      );\n+    }\n+    final status = error.statusCode;\n+    if (status == 400 || status == 401 || status == 403 || status == 410) {\n+      return say(\n+        context,\n+        ar: 'انتهت صلاحية رمز الاستعادة، اطلب رمزاً جديداً',\n+        en: 'The reset code is invalid or has expired, please request a new one',\n+      );\n+    }\n+    return error.message;\n+  }\n+\n   Future<void> _submit() async {\n     if (_submitting) return;\n-    final error = _validationError();\n+    final resetRef = _resetRef();\n+    final error = _validationError(resetRef);\n     if (error != null) {\n       _notify(error);\n       return;\n@@ -78,19 +120,19 @@\n     _submitting = true;\n     try {\n       await _client.resetPassword(\n-        resetCode: widget.resetCode,\n+        resetCode: resetRef,\n         newCredential: _password.text,\n       );\n       if (!mounted) return;\n       // the success look drawn in Figma: \"Password Changed!\" with its Login button\n       setState(() => _state = ResetPasswordState.success);\n     } on ApiException catch (e) {\n-      _notify(e.message);\n+      _notify(_failureMessage(e));\n     } catch (_) {\n-      _notify(localizedText(\n+      _notify(say(\n         context,\n-        'تعذر تغيير كلمة السر، حاول مرة أخرى',\n-        'Could not change the password, please try again',\n+        ar: 'تعذر تغيير كلمة السر، حاول مرة أخرى',\n+        en: 'Could not change the password, please try again',\n       ));\n     } finally {\n       _submitting = false;\n@@ -101,7 +143,8 @@\n   Widget build(BuildContext context) {\n     return ResetPasswordView(\n       state: _state,\n-      onLogin: () => Navigator.of(context).pushNamedAndRemoveUntil(DesignRoutes.login, (route) => false),\n+      onLogin: () => Navigator.of(context)\n+          .pushNamedAndRemoveUntil(DesignRoutes.login, (route) => false),\n       passwordController: _password,\n       passwordController2: _confirm,\n       onContinueValue: _submit,\n===================================================================\n--- a/apps/mobile/test/screens/reset_password_screen_test.dart\n+++ b/apps/mobile/test/screens/reset_password_screen_test.dart\n@@ -1,11 +1,24 @@\n+import 'dart:async';\n import 'dart:convert';\n+import 'dart:io';\n \n import 'package:flutter/material.dart';\n import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/routes.dart';\n import 'package:mobile/screens/reset_password_screen.dart';\n import 'package:mobile/services/api_client.dart';\n \n+typedef _Reply = Future<ApiResponse> Function();\n+\n class _Recorder {\n+  _Recorder([_Reply? reply])\n+      : _reply = reply ??\n+            (() async => ApiResponse(\n+                  statusCode: 200,\n+                  body: jsonEncode({'message': 'ok'}),\n+                ));\n+\n+  final _Reply _reply;\n   final List<Uri> uris = [];\n   final List<String?> bodies = [];\n \n@@ -16,20 +29,24 @@\n       transport: (method, uri, headers, body) async {\n         uris.add(uri);\n         bodies.add(body);\n-        return ApiResponse(statusCode: 200, body: jsonEncode({'message': 'ok'}));\n+        return _reply();\n       },\n     );\n   }\n }\n \n+Future<void> _setUpView(WidgetTester tester) async {\n+  tester.view.physicalSize = const Size(390, 844);\n+  tester.view.devicePixelRatio = 1.0;\n+  addTearDown(tester.view.reset);\n+}\n+\n Future<void> _pump(\n   WidgetTester tester,\n   ApiClient client, {\n   String code = '1234',\n }) async {\n-  tester.view.physicalSize = const Size(390, 844);\n-  tester.view.devicePixelRatio = 1.0;\n-  addTearDown(tester.view.reset);\n+  await _setUpView(tester);\n   await tester.pumpWidget(MaterialApp(\n     home: ResetPasswordScreen(resetCode: code, apiClient: client),\n   ));\n@@ -49,6 +66,13 @@\n   await tester.pump();\n }\n \n+/// Lets the toast and the field shake finish so no timer is left pending.\n+Future<void> _drain(WidgetTester tester) async {\n+  await tester.pump(const Duration(seconds: 1));\n+  await tester.pump(const Duration(seconds: 4));\n+  await tester.pump(const Duration(seconds: 1));\n+}\n+\n void main() {\n   testWidgets('mismatching passwords never reach the API', (tester) async {\n     final rec = _Recorder();\n@@ -56,8 +80,10 @@\n \n     await _fill(tester, 'Passw0rd!x', 'Different1!');\n     await _submit(tester);\n+    await _drain(tester);\n \n     expect(rec.uris, isEmpty);\n+    expect(find.text('Password Changed!'), findsNothing);\n   });\n \n   testWidgets('too short passwords never reach the API', (tester) async {\n@@ -66,6 +92,7 @@\n \n     await _fill(tester, 'abc', 'abc');\n     await _submit(tester);\n+    await _drain(tester);\n \n     expect(rec.uris, isEmpty);\n   });\n@@ -76,6 +103,7 @@\n \n     await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n     await _submit(tester);\n+    await _drain(tester);\n \n     expect(rec.uris, isEmpty);\n   });\n@@ -92,5 +120,124 @@\n     expect(rec.uris.single.path, '/api/auth/reset-password');\n     // the \"Password Changed!\" dialog drawn in Figma\n     expect(find.text('Password Changed!'), findsWidgets);\n+    await _drain(tester);\n   });\n+\n+  testWidgets('the resetToken from the route arguments is sent with the new password',\n+      (tester) async {\n+    final rec = _Recorder();\n+    await _setUpView(tester);\n+    final client = rec.client();\n+    await tester.pumpWidget(MaterialApp(\n+      initialRoute: '/',\n+      onGenerateRoute: (settings) => MaterialPageRoute<void>(\n+        settings: const RouteSettings(\n+          name: '/',\n+          arguments: {'resetToken': 'reset-ref-1'},\n+        ),\n+        builder: (_) => ResetPasswordScreen(apiClient: client),\n+      ),\n+    ));\n+    await tester.pump();\n+\n+    await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n+    await _submit(tester);\n+    await tester.pump(const Duration(milliseconds: 400));\n+\n+    final sent = jsonDecode(rec.bodies.single!) as Map<String, dynamic>;\n+    expect(sent['resetToken'], 'reset-ref-1');\n+    expect(sent['newPassword'], 'Passw0rd!x');\n+    expect(find.text('Password Changed!'), findsWidgets);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('an expired or wrong code shows a bilingual-ready message',\n+      (tester) async {\n+    final rec = _Recorder(() async => ApiResponse(\n+          statusCode: 400,\n+          body: jsonEncode({'message': 'Invalid code'}),\n+        ));\n+    await _pump(tester, rec.client());\n+\n+    await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n+    await _submit(tester);\n+    await tester.pump(const Duration(milliseconds: 400));\n+\n+    expect(rec.uris, hasLength(1));\n+    expect(\n+      find.text(\n+          'The reset code is invalid or has expired, please request a new one'),\n+      findsOneWidget,\n+    );\n+    expect(find.text('Password Changed!'), findsNothing);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('a rate limited answer asks the user to wait', (tester) async {\n+    final rec = _Recorder(() async => ApiResponse(\n+          statusCode: 429,\n+          body: jsonEncode({'message': 'Too many requests'}),\n+        ));\n+    await _pump(tester, rec.client());\n+\n+    await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n+    await _submit(tester);\n+    await tester.pump(const Duration(milliseconds: 400));\n+\n+    expect(find.text('Please wait a moment before trying again.'),\n+        findsOneWidget);\n+    expect(find.text('Password Changed!'), findsNothing);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('a network error shows the offline message', (tester) async {\n+    final rec = _Recorder(() async => throw const SocketException('offline'));\n+    await _pump(tester, rec.client());\n+\n+    await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n+    await _submit(tester);\n+    await tester.pump(const Duration(milliseconds: 400));\n+\n+    expect(find.text('No internet connection. Please try again.'),\n+        findsOneWidget);\n+    expect(find.text('Password Changed!'), findsNothing);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('the Login button opens the login route and clears the stack',\n+      (tester) async {\n+    final rec = _Recorder();\n+    await _setUpView(tester);\n+    final client = rec.client();\n+    await tester.pumpWidget(MaterialApp(\n+      initialRoute: '/',\n+      onGenerateRoute: (settings) {\n+        if (settings.name == DesignRoutes.login) {\n+          return MaterialPageRoute<void>(\n+            settings: settings,\n+            builder: (_) => const SizedBox(key: ValueKey('login-page')),\n+          );\n+        }\n+        return MaterialPageRoute<void>(\n+          settings: settings,\n+          builder: (_) =>\n+              ResetPasswordScreen(resetCode: '1234', apiClient: client),\n+        );\n+      },\n+    ));\n+    await tester.pump();\n+\n+    await _fill(tester, 'Passw0rd!x', 'Passw0rd!x');\n+    await _submit(tester);\n+    await tester.pump(const Duration(milliseconds: 400));\n+    expect(find.text('Password Changed!'), findsWidgets);\n+\n+    await tester.tap(find.byKey(const ValueKey('onLogin')).first);\n+    await tester.pump();\n+    await tester.pump(const Duration(seconds: 1));\n+\n+    expect(find.byKey(const ValueKey('login-page')), findsOneWidget);\n+    expect(find.byType(ResetPasswordScreen), findsNothing);\n+    await _drain(tester);\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/reset_password_screen.dart",
+      "op": "modify",
+      "beforeSha256": "d01bb523bc6ec896346e43497d14da169e90ef17a0a6083631d2332c93d1e2ed",
+      "afterSha256": "2d85a6f38e90f3094b2a8cb35865470610cd9752e83570b5a5259f295c790245"
+    },
+    {
+      "path": "apps/mobile/test/screens/reset_password_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "8abc7f3704511ae0d05de42204a79819bfd3de18ecdd6afa4adc1162058012ca",
+      "afterSha256": "84a786a56684e19a6fb49c9045de2570523389af78129536f75391c337835cf6"
+    }
+  ]
+}

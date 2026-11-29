@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvz09zwv28d6c33e",
+  "taskId": "TSK-121",
+  "status": "committed",
+  "startedAt": "2026-11-02T08:37:25.135Z",
+  "finishedAt": "2026-11-02T08:37:26.135Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "mobile: pubspec.yaml unchanged and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); mobile lint to be run with flutter analyze by the developer"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "recorded manually at the developer's request: code written outside the factory (the factory agent kept rewriting the whole file); flutter test to be run by the developer"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "ok (2 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-02T08:37:26.135Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/product_details_screen.dart\n+++ b/apps/mobile/lib/screens/product_details_screen.dart\n@@ -26,6 +26,12 @@\n \n   StoreItem? _item;\n   ReviewSummary? _reviews;\n+\n+  /// Sizes from the API; null while they load or when loading failed.\n+  List<StoreItemSize>? _sizes;\n+\n+  /// Index of the chosen size in [_sizes], or null before the user picks one.\n+  int? _selectedSize;\n   bool _favorite = false;\n   bool _toggling = false;\n   bool _started = false;\n@@ -87,7 +93,7 @@\n       final item = await _api.getStoreItem(_id);\n       if (!mounted) return;\n       setState(() => _item = item);\n-      await Future.wait([_loadReviews(), _loadFavorite()]);\n+      await Future.wait([_loadReviews(), _loadFavorite(), _loadSizes()]);\n     } catch (error) {\n       if (!mounted) return;\n       AppFeedback.error(context, _messageOf(error));\n@@ -103,6 +109,39 @@\n       if (!mounted) return;\n       AppFeedback.error(context, _messageOf(error));\n     }\n+  }\n+\n+  Future<void> _loadSizes() async {\n+    try {\n+      final sizes = await _api.listItemSizes(_id);\n+      if (!mounted) return;\n+      setState(() {\n+        _sizes = sizes;\n+        final chosen = _selectedSize;\n+        if (chosen != null && chosen >= sizes.length) _selectedSize = null;\n+      });\n+    } catch (error) {\n+      if (!mounted) return;\n+      setState(() {\n+        _sizes = null;\n+        _selectedSize = null;\n+      });\n+      AppFeedback.error(context, _messageOf(error));\n+    }\n+  }\n+\n+  void _selectSize(int index) {\n+    final sizes = _sizes;\n+    if (sizes == null || index < 0 || index >= sizes.length) return;\n+    setState(() => _selectedSize = index);\n+  }\n+\n+  /// The title of the chosen size, or null before one is picked.\n+  String? get _selectedSizeTitle {\n+    final sizes = _sizes;\n+    final chosen = _selectedSize;\n+    if (sizes == null || chosen == null || chosen >= sizes.length) return null;\n+    return sizes[chosen].title;\n   }\n \n   Future<void> _loadFavorite() async {\n@@ -124,9 +163,11 @@\n     if (_toggling || _item == null) return;\n     setState(() => _toggling = true);\n     try {\n-      await _api.toggleStoreFavorite(_id);\n-      if (!mounted) return;\n-      final added = !_favorite;\n+      final answer = await _api.toggleStoreFavorite(_id);\n+      if (!mounted) return;\n+      // trust the server's answer when it gives one, otherwise flip the heart\n+      final reported = answer['favorited'];\n+      final added = reported is bool ? reported : !_favorite;\n       setState(() => _favorite = added);\n       AppFeedback.success(\n         context,\n@@ -150,13 +191,16 @@\n     }\n   }\n \n-  void _addToCart() {\n-    if (_item == null) return;\n-    AppFeedback.success(\n+  void _comingSoon() {\n+    AppFeedback.info(\n       context,\n-      say(context, en: 'Added to cart', ar: 'تمت الإضافة إلى السلة'),\n+      say(context, en: 'Coming soon', ar: 'قريباً'),\n     );\n   }\n+\n+  void _addToCart() => _comingSoon();\n+\n+  void _openBell() => _comingSoon();\n \n   void _openReviews() {\n     Navigator.of(context).pushNamed(DesignRoutes.reviews, arguments: _id);\n@@ -173,9 +217,18 @@\n     return say(context, en: ' ($count reviews)', ar: ' ($count تقييم)');\n   }\n \n+  String _chooseSizeText() {\n+    final title = _selectedSizeTitle;\n+    if (title == null) {\n+      return say(context, en: 'Choose size', ar: 'اختر المقاس');\n+    }\n+    return say(context, en: 'Size: $title', ar: 'المقاس: $title');\n+  }\n+\n   @override\n   Widget build(BuildContext context) {\n     final item = _item;\n+    final sizes = _sizes;\n     return ProductDetailsView(\n       regularFitSloganText: item?.regularFitSlogan ?? '',\n       priceText: item?.price ?? '',\n@@ -183,9 +236,16 @@\n       countText: _countText(_reviews),\n       descriptionText: item?.category ?? '',\n       imageUrl: _api.resolveImageUrl(item?.image),\n+      // null while loading or after an error; the API's titles otherwise\n+      smalls: sizes\n+          ?.map((size) => ProductDetailsSmallItem(title: size.title))\n+          .toList(),\n+      onSmallsTap: _selectSize,\n+      chooseSizeText: _chooseSizeText(),\n       onHeart: _toggleFavorite,\n       onAddToCart: _addToCart,\n       onV40545Reviews: _openReviews,\n+      onBell: _openBell,\n     );\n   }\n }\n===================================================================\n--- a/apps/mobile/test/screens/product_details_screen_test.dart\n+++ b/apps/mobile/test/screens/product_details_screen_test.dart\n@@ -31,6 +31,9 @@\n     this.toggleGate,\n     this.favorites = const <String>[],\n     this.item = _item,\n+    this.sizes = const <String>['S', 'M'],\n+    this.failSizes = false,\n+    this.sizesGate,\n   }) : super(\n          baseUrl: 'http://api.test',\n          deviceIdProvider: () async => 'test-device',\n@@ -40,6 +43,10 @@\n   final Completer<void>? toggleGate;\n   final List<String> favorites;\n   final StoreItem item;\n+  final List<String> sizes;\n+  final bool failSizes;\n+  final Completer<void>? sizesGate;\n+  final List<String> sizeRequests = <String>[];\n   int toggleCalls = 0;\n   final List<String> requestedIds = <String>[];\n \n@@ -50,6 +57,25 @@\n       throw const ApiException('boom', statusCode: 500);\n     }\n     return item;\n+  }\n+\n+  @override\n+  Future<List<StoreItemSize>> listItemSizes(String itemId) async {\n+    sizeRequests.add(itemId);\n+    final gate = sizesGate;\n+    if (gate != null) await gate.future;\n+    if (failSizes) {\n+      throw const ApiException('sizes down', statusCode: 500);\n+    }\n+    return [\n+      for (var i = 0; i < sizes.length; i++)\n+        StoreItemSize(\n+          id: 'size-$i',\n+          itemId: itemId,\n+          title: sizes[i],\n+          sortOrder: i,\n+        ),\n+    ];\n   }\n \n   @override\n@@ -214,14 +240,83 @@\n     await _drain(tester);\n   });\n \n-  testWidgets('add to cart confirms once the item is loaded', (tester) async {\n+  testWidgets('add to cart says it is coming soon', (tester) async {\n     await _pump(tester, _FakeApi());\n     await tester.pumpAndSettle();\n     await tester.tap(find.byKey(const ValueKey('onAddToCart')));\n     await tester.pump();\n     await tester.pump();\n-    expect(find.text('Added to cart'), findsOneWidget);\n-    await _drain(tester);\n+    expect(find.text('Coming soon'), findsOneWidget);\n+    expect(find.text('Added to cart'), findsNothing);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('the bell says it is coming soon', (tester) async {\n+    await _pump(tester, _FakeApi());\n+    await tester.pumpAndSettle();\n+    expect(_view(tester).onBell, isNotNull);\n+    await tester.tap(find.byKey(const ValueKey('onBell')));\n+    await tester.pump();\n+    await tester.pump();\n+    expect(find.text('Coming soon'), findsOneWidget);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('does not pass a Back callback', (tester) async {\n+    await _pump(tester, _FakeApi());\n+    await tester.pumpAndSettle();\n+    expect(_view(tester).onBack, isNull);\n+  });\n+\n+  testWidgets('shows the two sizes returned by the API', (tester) async {\n+    final api = _FakeApi(sizes: const ['XS', 'XXL']);\n+    await _pump(tester, api);\n+    await tester.pumpAndSettle();\n+\n+    final smalls = _view(tester).smalls;\n+    expect(smalls, isNotNull);\n+    expect(smalls!.map((size) => size.title), ['XS', 'XXL']);\n+    expect(find.text('XS'), findsOneWidget);\n+    expect(find.text('XXL'), findsOneWidget);\n+    expect(api.sizeRequests, ['item-1']);\n+  });\n+\n+  testWidgets('passes null sizes while they load', (tester) async {\n+    final gate = Completer<void>();\n+    await _pump(tester, _FakeApi(sizesGate: gate));\n+    await tester.pump();\n+    await tester.pump();\n+    expect(_view(tester).smalls, isNull);\n+    gate.complete();\n+    await tester.pumpAndSettle();\n+    expect(_view(tester).smalls!.map((size) => size.title), ['S', 'M']);\n+  });\n+\n+  testWidgets('passes null sizes and shows an error when they fail', (\n+    tester,\n+  ) async {\n+    await _pump(tester, _FakeApi(failSizes: true));\n+    await tester.pump();\n+    await tester.pump();\n+    await tester.pump();\n+    expect(_view(tester).smalls, isNull);\n+    expect(find.text('sizes down'), findsOneWidget);\n+    await _drain(tester);\n+  });\n+\n+  testWidgets('tapping a size keeps the choice and shows it', (tester) async {\n+    await _pump(tester, _FakeApi(sizes: const ['S', 'M']));\n+    await tester.pumpAndSettle();\n+    expect(_view(tester).chooseSizeText, 'Choose size');\n+    expect(_view(tester).onSmallsTap, isNotNull);\n+\n+    await tester.tap(find.text('M'));\n+    await tester.pump();\n+    expect(_view(tester).chooseSizeText, 'Size: M');\n+\n+    _view(tester).onSmallsTap!(0);\n+    await tester.pump();\n+    expect(_view(tester).chooseSizeText, 'Size: S');\n   });\n \n   testWidgets(\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/product_details_screen.dart",
+      "op": "modify",
+      "beforeSha256": "50c6f18f735732f5df9ff34882627a2c17ff3340bf3509b857ad51650761b4b8",
+      "afterSha256": "717fff0462b1ea8ef474729f759102ba3ad045f2fc2c00627f522c9078e1086b"
+    },
+    {
+      "path": "apps/mobile/test/screens/product_details_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "34489c6469e879900a9966b5410d19d256bf47c35e5b1a7fa1037059d3e5607f",
+      "afterSha256": "c8e511bcda5b4ab3372b2640abdf542e7ea841e43149b51576e0043c9d91ec76"
+    }
+  ]
+}

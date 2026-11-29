@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.dart_tool/
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+apps/backend/data/
+apps/mobile/build/
+apps/mobile/.dart_tool/
+*.jks
+*.keystore
+key.properties
+admin-test.txt

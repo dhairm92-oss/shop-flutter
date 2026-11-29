@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvnm2ki80848183b",
+  "taskId": "TSK-071",
+  "status": "rolled_back",
+  "startedAt": "2026-10-25T09:14:16.017Z",
+  "finishedAt": "2026-10-25T09:15:48.446Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T09:14:16.702Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T09:14:39.416Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (22710 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-10-25T09:15:48.007Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test → exit 1\n… shop-flutter/apps/mobile/test/screens/login_screen_test.dart: successful login reports the session [E]\n  Test failed. See exception logs above.\n  The test description was: successful login reports the session\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following TestFailure was thrown running a test:\nExpected: not null\n  Actual: <null>\nWhen the exception was thrown, this was the stack:\n#4      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/login_screen_test.dart:125:5)\n<asynchronous suspension>\n#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThis was caught by the test expectation on the following line:\n  file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/login_screen_test.dart line 125\nThe test description was:\n  social login sends the provider credential\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:35 +44 -2: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/login_screen_test.dart: social login sends the provider credential [E]\n  Test failed. See exception logs above.\n  The test description was: social login sends the provider credential\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following TestFailure was thrown running a test:\nExpected: no matching candidates\n  Actual: _TypeWidgetFinder:<Found 1 widget with type \"SplashScreen\": [\n            SplashScreen(state: _SplashScreenState#4ae1d),\n          ]>\n   Which: means one was found but none were expected\nWhen the exception was thrown, this was the stack:\n#4      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart:39:5)\n<asynchronous suspension>\n#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThis was caught by the test expectation on the following line:\n  file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart line 39\nThe test description was:\n  Navigates to onboarding route after 5 seconds via pushReplacementNamed\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:38 +49 -3: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/splash_screen_test.dart: Navigates to onboarding route after 5 seconds via pushReplacementNamed [E]\n  Test failed. See exception logs above.\n  The test description was: Navigates to onboarding route after 5 seconds via pushReplacementNamed\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following TestFailure was thrown running a test:\nExpected: 'jwt-value'\n  Actual: <null>\n   Which: not an <Instance of 'String'>\nWhen the exception was thrown, this was the stack:\n#4      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart:108:5)\n<asynchronous suspension>\n#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThis was caught by the test expectation on the following line:\n  file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart line 108\nThe test description was:\n  valid form signs up and reports the session\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:41 +52 -4: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart: valid form signs up and reports the session [E]\n  Test failed. See exception logs above.\n  The test description was: valid form signs up and reports the session\n══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════\nThe following TestFailure was thrown running a test:\nExpected: not null\n  Actual: <null>\nWhen the exception was thrown, this was the stack:\n#4      main.<anonymous closure> (file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart:151:5)\n<asynchronous suspension>\n#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)\n<asynchronous suspension>\n#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1682:5)\n<asynchronous suspension>\n<asynchronous suspension>\n(elided one frame from package:stack_trace)\nThis was caught by the test expectation on the following line:\n  file:///d:/Elyvori/PROJECT%20IN%20EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart line 151\nThe test description was:\n  social sign-in sends the provider credential\n════════════════════════════════════════════════════════════════════════════════════════════════════\n00:43 +84 -5: d:/Elyvori/PROJECT IN EIYVORI/shop-flutter/apps/mobile/test/screens/sign_up_screen_test.dart: social sign-in sends the provider credential [E]\n  Test failed. See exception logs above.\n  The test description was: social sign-in sends the provider credential\n00:47 +98 -5: Some tests failed."
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-25T09:15:48.374Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/homepage_view.dart\n+++ b/apps/mobile/lib/design/screens/homepage_view.dart\n@@ -225,16 +225,16 @@\n   Widget _homepagesCard(BuildContext context, HomepageHomepageItem item, int index) {\n     return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onHomepagesTap == null ? null : () => onHomepagesTap!(index), child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n         SizedBox(width: 161.0, height: 174.0, child: Container(decoration: BoxDecoration(color: themed(AppColors.primary100), borderRadius: BorderRadius.circular(AppRadii.lg)), clipBehavior: Clip.antiAlias, child: SizedBox(width: 161.0, height: 174.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n-            Positioned(left: 0.0, top: 0.0, width: 161.0, height: 174.0, child: Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)),\n+            Positioned(left: 0.0, top: 0.0, width: 161.0, height: 174.0, child: (item.image.isEmpty ? Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium) : Image.network(item.image, fit: BoxFit.cover, errorBuilder: (context, error, stack) => Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)))),\n             Positioned(left: 115.0, top: 12.0, width: 34.0, height: 34.0, child: Container(decoration: BoxDecoration(color: AppColors.primary0, borderRadius: BorderRadius.circular(AppRadii.md), boxShadow: [BoxShadow(color: Color(0x40525252), offset: Offset(0.0, 8.0), blurRadius: 10.0, spreadRadius: 0.0)]), clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.fromLTRB(8.0, 8.0, 8.0, 8.0), child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n                 GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onHomepagesAction?.call(index, 'heart'), child: SizedBox(width: 18.0, height: 18.0, child: SvgPicture.asset('assets/figma/homepage-heart-63da7c.svg', fit: BoxFit.contain))),\n               ])))),\n           ])))),\n         SizedBox(height: 8.0),\n         Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n-            Text('Regular Fit Slogan', style: AppText.b1Semibold.copyWith(color: themed(AppColors.primary900)).copyWith(height: 1.38), softWrap: false, overflow: TextOverflow.visible),\n+            Text(item.title, style: AppText.b1Semibold.copyWith(color: themed(AppColors.primary900)).copyWith(height: 1.38), maxLines: 1, overflow: TextOverflow.ellipsis),\n             SizedBox(height: 3.0),\n-            Text('\\$ 1,190', style: AppText.b3Medium.copyWith(color: themed(AppColors.primary500)).copyWith(height: 1.42), softWrap: false, overflow: TextOverflow.visible),\n+            Text(item.price, style: AppText.b3Medium.copyWith(color: themed(AppColors.primary500)).copyWith(height: 1.42), maxLines: 1, overflow: TextOverflow.ellipsis),\n           ]),\n       ]));\n   }\n@@ -250,13 +250,13 @@\n \n /// A card of \"homepages\" in HomepageView: what it shows, as data (an image is a URL; empty = the design's picture).\n class HomepageHomepageItem {\n-  const HomepageHomepageItem({this.image = '', this.regularFitSlogan = '', this.price = ''});\n+  const HomepageHomepageItem({this.image = '', this.title = '', this.price = ''});\n   final String image;\n-  final String regularFitSlogan;\n+  final String title;\n   final String price;\n \n   /// The cards exactly as the design shows them (handy as seed data and in tests).\n-  static const design = <HomepageHomepageItem>[HomepageHomepageItem(regularFitSlogan: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit V-Neck', price: '\\$ 1,290'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Slogan', price: '\\$ 1,190'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Polo', price: '\\$ 1,100 -52%'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit V-Neck', price: '\\$ 1,290')];\n+  static const design = <HomepageHomepageItem>[HomepageHomepageItem(title: 'Regular Fit Slogan', price: '\\$ 1,190'), HomepageHomepageItem(title: 'Regular Fit Polo', price: '\\$ 1,100 -52%'), HomepageHomepageItem(title: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(title: 'Regular Fit V-Neck', price: '\\$ 1,290'), HomepageHomepageItem(title: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(title: 'Regular Fit V-Neck', price: '\\$ 1,290')];\n }\n \n /// A card of \"homes\" in HomepageView: what it shows, as data (an image is a URL; empty = the design's picture).\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/homepage_view.dart",
+      "op": "modify",
+      "beforeSha256": "e075932ae8f19b0dacee2cfc699979fe26689d298b827c9e6ae879500fda6737",
+      "afterSha256": "0a1a5064b0a6607b404eaeb2ae5e5faed5ac0acdb251fd0b1ead9fd41d651ff6"
+    }
+  ]
+}

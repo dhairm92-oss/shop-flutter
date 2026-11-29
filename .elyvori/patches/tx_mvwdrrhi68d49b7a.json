@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvwdrrhi68d49b7a",
+  "taskId": "TSK-098",
+  "status": "committed",
+  "startedAt": "2026-10-31T12:31:50.504Z",
+  "finishedAt": "2026-10-31T12:36:19.626Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T12:32:31.141Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T12:32:51.117Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (19972 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.188Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (87067 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T12:34:18.762Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T12:36:19.548Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/main.dart\n+++ b/apps/mobile/lib/main.dart\n@@ -1,3 +1,4 @@\n+import 'package:flutter/gestures.dart';\n import 'package:flutter/material.dart';\n import 'package:flutter_localizations/flutter_localizations.dart';\n import 'package:flutter_riverpod/flutter_riverpod.dart';\n@@ -19,14 +20,24 @@\n \n   runApp(\n     ProviderScope(\n-      overrides: [\n-        sharedPreferencesProvider.overrideWithValue(prefs),\n-      ],\n+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],\n       child: const FashionStoreApp(),\n     ),\n   );\n }\n \n+class AppScrollBehavior extends MaterialScrollBehavior {\n+  const AppScrollBehavior();\n+\n+  @override\n+  Set<PointerDeviceKind> get dragDevices => const <PointerDeviceKind>{\n+    PointerDeviceKind.touch,\n+    PointerDeviceKind.mouse,\n+    PointerDeviceKind.trackpad,\n+    PointerDeviceKind.stylus,\n+  };\n+}\n+\n class FashionStoreApp extends ConsumerWidget {\n   const FashionStoreApp({super.key});\n \n@@ -42,6 +53,7 @@\n       routes: DesignRoutes.all,\n       title: 'متجر الأزياء العصري',\n       debugShowCheckedModeBanner: false,\n+      scrollBehavior: const AppScrollBehavior(),\n       theme: AppTheme.lightTheme,\n       darkTheme: AppTheme.darkTheme,\n       themeMode: themeMode,\n===================================================================\n--- a/apps/mobile/test/widget_test.dart\n+++ b/apps/mobile/test/widget_test.dart\n@@ -1,3 +1,4 @@\n+import 'package:flutter/gestures.dart';\n import 'package:flutter/material.dart';\n import 'package:flutter_riverpod/flutter_riverpod.dart';\n import 'package:flutter_test/flutter_test.dart';\n@@ -8,9 +9,7 @@\n \n ProviderContainer _containerWith(SharedPreferences prefs) {\n   final container = ProviderContainer(\n-    overrides: [\n-      sharedPreferencesProvider.overrideWithValue(prefs),\n-    ],\n+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],\n   );\n   addTearDown(container.dispose);\n   return container;\n@@ -21,15 +20,14 @@\n     SharedPreferences.setMockInitialValues({});\n   });\n \n-  testWidgets('Opens on the Splash screen generated from Figma',\n-      (WidgetTester tester) async {\n+  testWidgets('Opens on the Splash screen generated from Figma', (\n+    WidgetTester tester,\n+  ) async {\n     final prefs = await SharedPreferences.getInstance();\n \n     await tester.pumpWidget(\n       ProviderScope(\n-        overrides: [\n-          sharedPreferencesProvider.overrideWithValue(prefs),\n-        ],\n+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],\n         child: const FashionStoreApp(),\n       ),\n     );\n@@ -38,8 +36,9 @@\n     expect(find.byType(SplashView), findsOneWidget);\n   });\n \n-  testWidgets('Navigates from Splash to Onboarding after 5 seconds',\n-      (WidgetTester tester) async {\n+  testWidgets('Navigates from Splash to Onboarding after 5 seconds', (\n+    WidgetTester tester,\n+  ) async {\n     tester.view.physicalSize = const Size(390.0, 844.0);\n     tester.view.devicePixelRatio = 1.0;\n     addTearDown(tester.view.resetPhysicalSize);\n@@ -55,18 +54,14 @@\n \n     await tester.pumpWidget(\n       ProviderScope(\n-        overrides: [\n-          sharedPreferencesProvider.overrideWithValue(prefs),\n-        ],\n+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],\n         child: const FashionStoreApp(),\n       ),\n     );\n     await tester.pump();\n     expect(find.byType(SplashView), findsOneWidget);\n \n-    // Advance 5 seconds to trigger navigation\n     await tester.pump(const Duration(seconds: 5));\n-    // Advance to complete route replacement animation\n     await tester.pump(const Duration(milliseconds: 500));\n \n     FlutterError.onError = previous;\n@@ -75,15 +70,14 @@\n     expect(find.byType(OnboardingView), findsOneWidget);\n   });\n \n-  testWidgets('Uses Arabic RTL as the default direction',\n-      (WidgetTester tester) async {\n+  testWidgets('Uses Arabic RTL as the default direction', (\n+    WidgetTester tester,\n+  ) async {\n     final prefs = await SharedPreferences.getInstance();\n \n     await tester.pumpWidget(\n       ProviderScope(\n-        overrides: [\n-          sharedPreferencesProvider.overrideWithValue(prefs),\n-        ],\n+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],\n         child: const FashionStoreApp(),\n       ),\n     );\n@@ -95,8 +89,9 @@\n     expect(textDirection, TextDirection.rtl);\n   });\n \n-  testWidgets('Switching language changes the direction to LTR',\n-      (WidgetTester tester) async {\n+  testWidgets('Switching language changes the direction to LTR', (\n+    WidgetTester tester,\n+  ) async {\n     final prefs = await SharedPreferences.getInstance();\n     final container = _containerWith(prefs);\n \n@@ -118,36 +113,86 @@\n     expect(prefs.getString('selected_locale'), 'en');\n   });\n \n-  test('Switching theme mode updates state and persists in SharedPreferences',\n-      () async {\n-    final prefs = await SharedPreferences.getInstance();\n-    final container = _containerWith(prefs);\n+  testWidgets('A mouse drag scrolls a horizontal list', (\n+    WidgetTester tester,\n+  ) async {\n+    final scrollController = ScrollController();\n+    addTearDown(scrollController.dispose);\n \n-    expect(container.read(themeModeProvider), ThemeMode.system);\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        scrollBehavior: const AppScrollBehavior(),\n+        home: Scaffold(\n+          body: ListView.builder(\n+            controller: scrollController,\n+            scrollDirection: Axis.horizontal,\n+            itemCount: 20,\n+            itemBuilder: (context, index) {\n+              return SizedBox(\n+                width: 100,\n+                height: 100,\n+                child: Text('Item $index'),\n+              );\n+            },\n+          ),\n+        ),\n+      ),\n+    );\n \n-    await container.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);\n-    expect(container.read(themeModeProvider), ThemeMode.dark);\n-    expect(prefs.getString('selected_theme_mode'), 'dark');\n+    expect(scrollController.offset, 0);\n \n-    await container\n-        .read(themeModeProvider.notifier)\n-        .setThemeMode(ThemeMode.light);\n-    expect(container.read(themeModeProvider), ThemeMode.light);\n-    expect(prefs.getString('selected_theme_mode'), 'light');\n+    final gesture = await tester.startGesture(\n+      tester.getCenter(find.byType(ListView)),\n+      kind: PointerDeviceKind.mouse,\n+    );\n+    await gesture.moveBy(const Offset(-200, 0));\n+    await tester.pump();\n+    await gesture.moveBy(const Offset(-200, 0));\n+    await tester.pump();\n+    await gesture.up();\n+    await tester.pumpAndSettle();\n+\n+    expect(scrollController.offset, greaterThan(0));\n   });\n \n-  test('Switching locale updates state and persists in SharedPreferences',\n-      () async {\n-    final prefs = await SharedPreferences.getInstance();\n-    final container = _containerWith(prefs);\n+  test(\n+    'Switching theme mode updates state and persists in SharedPreferences',\n+    () async {\n+      final prefs = await SharedPreferences.getInstance();\n+      final container = _containerWith(prefs);\n \n-    expect(container.read(localeProvider), const Locale('ar'));\n+      expect(container.read(themeModeProvider), ThemeMode.system);\n \n-    await container.read(localeProvider.notifier).setLocale(const Locale('en'));\n-    expect(container.read(localeProvider), const Locale('en'));\n-    expect(prefs.getString('selected_locale'), 'en');\n-  });\n+      await container\n+          .read(themeModeProvider.notifier)\n+          .setThemeMode(ThemeMode.dark);\n+      expect(container.read(themeModeProvider), ThemeMode.dark);\n+      expect(prefs.getString('selected_theme_mode'), 'dark');\n \n+      await container\n+          .read(themeModeProvider.notifier)\n+          .setThemeMode(ThemeMode.light);\n+      expect(container.read(themeModeProvider), ThemeMode.light);\n+      expect(prefs.getString('selected_theme_mode'), 'light');\n+    },\n+  );\n+\n+  test(\n+    'Switching locale updates state and persists in SharedPreferences',\n+    () async {\n+      final prefs = await SharedPreferences.getInstance();\n+      final container = _containerWith(prefs);\n+\n+      expect(container.read(localeProvider), const Locale('ar'));\n+\n+      await container\n+          .read(localeProvider.notifier)\n+          .setLocale(const Locale('en'));\n+      expect(container.read(localeProvider), const Locale('en'));\n+      expect(prefs.getString('selected_locale'), 'en');\n+    },\n+  );\n+\n   test('Loads previously saved theme and language preferences', () async {\n     SharedPreferences.setMockInitialValues({\n       'selected_theme_mode': 'dark',\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/main.dart",
+      "op": "modify",
+      "beforeSha256": "362ee6127128c72f72f96fe9e7d54fd9d14e10bac956e8a5c1178833a50e4a65",
+      "afterSha256": "7699b9318447461b8b3f45c4ab49b0fe5beb13fcd64575aca29064ffac333784"
+    },
+    {
+      "path": "apps/mobile/test/widget_test.dart",
+      "op": "modify",
+      "beforeSha256": "18581ca37dc2d49a3659314b567bde005fbf52fa68004ea8c57a54af12748abb",
+      "afterSha256": "a6f1221e4e331c6ec2855ca1538515f5be97a941fcfc6d3d25d0f7171b689293"
+    }
+  ]
+}

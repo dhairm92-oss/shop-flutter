@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvnmde2q0ed91471",
+  "taskId": "TSK-072",
+  "status": "committed",
+  "startedAt": "2026-10-25T09:22:40.899Z",
+  "finishedAt": "2026-10-25T09:28:53.786Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T09:22:41.400Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T09:23:07.353Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (25907 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.362Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (103006 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T09:24:50.777Z",
+      "details": "ok (1 file checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-25T09:28:53.701Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/homepage_view.dart\n+++ b/apps/mobile/lib/design/screens/homepage_view.dart\n@@ -225,16 +225,16 @@\n   Widget _homepagesCard(BuildContext context, HomepageHomepageItem item, int index) {\n     return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onHomepagesTap == null ? null : () => onHomepagesTap!(index), child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n         SizedBox(width: 161.0, height: 174.0, child: Container(decoration: BoxDecoration(color: themed(AppColors.primary100), borderRadius: BorderRadius.circular(AppRadii.lg)), clipBehavior: Clip.antiAlias, child: SizedBox(width: 161.0, height: 174.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n-            Positioned(left: 0.0, top: 0.0, width: 161.0, height: 174.0, child: Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)),\n+            Positioned(left: 0.0, top: 0.0, width: 161.0, height: 174.0, child: (item.image.isEmpty ? Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium) : Image.network(item.image, fit: BoxFit.cover, errorBuilder: (context, error, stack) => Image.asset('assets/figma/homepage-image-f46cfb.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium)))),\n             Positioned(left: 115.0, top: 12.0, width: 34.0, height: 34.0, child: Container(decoration: BoxDecoration(color: AppColors.primary0, borderRadius: BorderRadius.circular(AppRadii.md), boxShadow: [BoxShadow(color: Color(0x40525252), offset: Offset(0.0, 8.0), blurRadius: 10.0, spreadRadius: 0.0)]), clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.fromLTRB(8.0, 8.0, 8.0, 8.0), child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n                 GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => onHomepagesAction?.call(index, 'heart'), child: SizedBox(width: 18.0, height: 18.0, child: SvgPicture.asset('assets/figma/homepage-heart-63da7c.svg', fit: BoxFit.contain))),\n               ])))),\n           ])))),\n         SizedBox(height: 8.0),\n         Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [\n-            Text('Regular Fit Slogan', style: AppText.b1Semibold.copyWith(color: themed(AppColors.primary900)).copyWith(height: 1.38), softWrap: false, overflow: TextOverflow.visible),\n+            Text(item.title, style: AppText.b1Semibold.copyWith(color: themed(AppColors.primary900)).copyWith(height: 1.38), maxLines: 1, overflow: TextOverflow.ellipsis),\n             SizedBox(height: 3.0),\n-            Text('\\$ 1,190', style: AppText.b3Medium.copyWith(color: themed(AppColors.primary500)).copyWith(height: 1.42), softWrap: false, overflow: TextOverflow.visible),\n+            Text(item.price, style: AppText.b3Medium.copyWith(color: themed(AppColors.primary500)).copyWith(height: 1.42), maxLines: 1, overflow: TextOverflow.ellipsis),\n           ]),\n       ]));\n   }\n@@ -250,13 +250,13 @@\n \n /// A card of \"homepages\" in HomepageView: what it shows, as data (an image is a URL; empty = the design's picture).\n class HomepageHomepageItem {\n-  const HomepageHomepageItem({this.image = '', this.regularFitSlogan = '', this.price = ''});\n+  const HomepageHomepageItem({this.image = '', this.title = '', this.price = ''});\n   final String image;\n-  final String regularFitSlogan;\n+  final String title;\n   final String price;\n \n   /// The cards exactly as the design shows them (handy as seed data and in tests).\n-  static const design = <HomepageHomepageItem>[HomepageHomepageItem(regularFitSlogan: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit V-Neck', price: '\\$ 1,290'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Slogan', price: '\\$ 1,190'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Polo', price: '\\$ 1,100 -52%'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(regularFitSlogan: 'Regular Fit V-Neck', price: '\\$ 1,290')];\n+  static const design = <HomepageHomepageItem>[HomepageHomepageItem(title: 'Regular Fit Slogan', price: '\\$ 1,190'), HomepageHomepageItem(title: 'Regular Fit Polo', price: '\\$ 1,100 -52%'), HomepageHomepageItem(title: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(title: 'Regular Fit V-Neck', price: '\\$ 1,290'), HomepageHomepageItem(title: 'Regular Fit Black', price: '\\$ 1,690'), HomepageHomepageItem(title: 'Regular Fit V-Neck', price: '\\$ 1,290')];\n }\n \n /// A card of \"homes\" in HomepageView: what it shows, as data (an image is a URL; empty = the design's picture).\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/homepage_view.dart",
+      "op": "modify",
+      "beforeSha256": "e075932ae8f19b0dacee2cfc699979fe26689d298b827c9e6ae879500fda6737",
+      "afterSha256": "0a1a5064b0a6607b404eaeb2ae5e5faed5ac0acdb251fd0b1ead9fd41d651ff6"
+    }
+  ]
+}

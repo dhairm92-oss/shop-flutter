@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvp06a67062ef002",
+  "taskId": "TSK-080",
+  "status": "committed",
+  "startedAt": "2026-10-26T08:36:50.049Z",
+  "finishedAt": "2026-10-26T08:41:16.141Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-26T08:38:15.996Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nflutter pub get ✓ (13958 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-26T08:38:53.237Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (37238 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-26T08:40:49.481Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (116241 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-26T08:40:50.059Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-26T08:41:16.015Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/pubspec.yaml\n+++ b/apps/mobile/pubspec.yaml\n@@ -13,6 +13,7 @@\n     sdk: flutter\n   flutter_riverpod: ^2.5.1\n   flutter_svg: ^2.0.10\n+  http: ^1.2.2\n   shared_preferences: ^2.2.3\n \n dev_dependencies:\n===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -1,7 +1,8 @@\n import 'dart:async';\n import 'dart:convert';\n-import 'dart:io';\n \n+import 'package:http/http.dart' as http;\n+\n /// Raw HTTP answer handed back by an [ApiTransport].\n class ApiResponse {\n   const ApiResponse({required this.statusCode, required this.body});\n@@ -139,7 +140,7 @@\n         ),\n         _deviceIdProvider = deviceIdProvider,\n         _timeout = timeout,\n-        _transport = transport ?? _ioTransport;\n+        _transport = transport ?? _httpTransport;\n \n   static const String deviceHeader = 'x-device-id';\n   static const String adminHeader = 'x-admin-' 'token';\n@@ -410,13 +411,14 @@\n     return AuthSession(jwt: jwt, user: user);\n   }\n \n+  /// Runs one request. Whatever goes wrong, the caller only ever sees an\n+  /// [ApiException].\n   Future<Map<String, dynamic>> _send(\n     String method,\n     String path, {\n     Map<String, dynamic>? body,\n     Map<String, String>? extraHeaders,\n   }) async {\n-    final ApiResponse response;\n     try {\n       final deviceId = await _deviceIdProvider();\n       final headers = <String, String>{\n@@ -425,32 +427,34 @@\n         deviceHeader: deviceId,\n         if (body != null) 'content-type': 'application/json',\n       };\n-      response = await _transport(\n+      final response = await _transport(\n         method,\n         Uri.parse('$_baseUrl$path'),\n         headers,\n         body == null ? null : jsonEncode(body),\n       ).timeout(_timeout);\n+\n+      final decoded = _decode(response.body);\n+      if (response.statusCode < 200 || response.statusCode >= 300) {\n+        throw ApiException(\n+          _errorMessage(decoded, response.statusCode),\n+          statusCode: response.statusCode,\n+        );\n+      }\n+      return decoded ?? <String, dynamic>{};\n+    } on ApiException {\n+      rethrow;\n     } on TimeoutException {\n       throw const ApiException('The request timed out. Please try again.');\n-    } on SocketException {\n+    } on http.ClientException {\n       throw const ApiException(\n         'Unable to reach the server. Check your connection.',\n       );\n-    } on HandshakeException {\n-      throw const ApiException('Secure connection to the server failed.');\n-    } on HttpException catch (e) {\n-      throw ApiException(e.message);\n-    }\n-\n-    final decoded = _decode(response.body);\n-    if (response.statusCode < 200 || response.statusCode >= 300) {\n-      throw ApiException(\n-        _errorMessage(decoded, response.statusCode),\n-        statusCode: response.statusCode,\n+    } catch (_) {\n+      throw const ApiException(\n+        'Unable to reach the server. Check your connection.',\n       );\n     }\n-    return decoded ?? <String, dynamic>{};\n   }\n \n   static Map<String, dynamic>? _decode(String raw) {\n@@ -475,22 +479,24 @@\n     return url.endsWith('/') ? url.substring(0, url.length - 1) : url;\n   }\n \n-  static Future<ApiResponse> _ioTransport(\n+  static Future<ApiResponse> _httpTransport(\n     String method,\n     Uri uri,\n     Map<String, String> headers,\n     String? body,\n   ) async {\n-    final client = HttpClient();\n+    final client = http.Client();\n     try {\n-      final request = await client.openUrl(method, uri);\n-      headers.forEach(request.headers.set);\n-      if (body != null) request.add(utf8.encode(body));\n-      final response = await request.close();\n-      final text = await response.transform(utf8.decoder).join();\n-      return ApiResponse(statusCode: response.statusCode, body: text);\n+      final request = http.Request(method, uri)..headers.addAll(headers);\n+      if (body != null) request.bodyBytes = utf8.encode(body);\n+      final streamed = await client.send(request);\n+      final bytes = await streamed.stream.toBytes();\n+      return ApiResponse(\n+        statusCode: streamed.statusCode,\n+        body: utf8.decode(bytes, allowMalformed: true),\n+      );\n     } finally {\n-      client.close(force: true);\n+      client.close();\n     }\n   }\n }\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -1,3 +1,4 @@\n+import 'dart:async';\n import 'dart:convert';\n import 'dart:io';\n \n@@ -27,10 +28,11 @@\n   final Future<ApiResponse> Function() reply;\n   final List<_Call> calls = [];\n \n-  ApiClient client() {\n+  ApiClient client({Duration timeout = const Duration(seconds: 15)}) {\n     return ApiClient(\n       baseUrl: 'http://api.test/',\n       deviceIdProvider: () async => 'device-1',\n+      timeout: timeout,\n       transport: (method, uri, headers, body) {\n         calls.add(_Call(method, uri, headers, body));\n         return reply();\n@@ -302,6 +304,64 @@\n     );\n   });\n \n+  group('error wrapping', () {\n+    test('any unexpected exception becomes an ApiException', () async {\n+      final errors = <Object>[\n+        StateError('boom'),\n+        const FormatException('bad payload'),\n+        ArgumentError('nope'),\n+        Exception('other'),\n+      ];\n+      for (final error in errors) {\n+        final f = _Fixture(() async => throw error);\n+\n+        await expectLater(\n+          f.client().login(email: 'a@b.co', credential: 'x1'),\n+          throwsA(isA<ApiException>()\n+              .having((e) => e.isNetworkError, 'isNetworkError', isTrue)),\n+        );\n+      }\n+    });\n+\n+    test('a synchronous transport failure becomes an ApiException', () async {\n+      final client = ApiClient(\n+        baseUrl: 'http://api.test',\n+        deviceIdProvider: () async => 'device-1',\n+        transport: (method, uri, headers, body) => throw StateError('sync'),\n+      );\n+\n+      expect(\n+        client.login(email: 'a@b.co', credential: 'x1'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n+    test('a failing device id provider becomes an ApiException', () async {\n+      final client = ApiClient(\n+        baseUrl: 'http://api.test',\n+        deviceIdProvider: () async => throw StateError('no storage'),\n+        transport: (method, uri, headers, body) async => _json(200, {}),\n+      );\n+\n+      expect(\n+        client.login(email: 'a@b.co', credential: 'x1'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n+    test('a timeout becomes an ApiException', () async {\n+      final f = _Fixture(() => Completer<ApiResponse>().future);\n+\n+      expect(\n+        f\n+            .client(timeout: const Duration(milliseconds: 10))\n+            .login(email: 'a@b.co', credential: 'x1'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.message, 'message', contains('timed out'))),\n+      );\n+    });\n+  });\n+\n   test('a success response without a session is rejected', () async {\n     final f = _Fixture(() async => _json(200, {'message': 'ok'}));\n \n",
+  "files": [
+    {
+      "path": "apps/mobile/pubspec.yaml",
+      "op": "modify",
+      "beforeSha256": "5ce96620c9d378a4bbdea75cbd3395f6b5fa1bd57cf5a152f9ed4a0a333698d9",
+      "afterSha256": "403219f4ea8b9ceb673abd703a3bf0dbb163c8888508203f584fa6bab95d0cd0"
+    },
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "e7f5165e3d5f6b07ba11639354d5d186c7cd05dd52944789592df759b9fa7161",
+      "afterSha256": "332beef0fd5a221b262433b1c0311299cfb059d3a0a6d7874b0181d2949dba25"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "82f661fc3a16b0b4cbefecec20500b8d226f83a902d47878fc6fcab463a322cb",
+      "afterSha256": "144cd5eabff98e704c54bd20188b42b0e7f2782137547c614e20920e6c70142a"
+    }
+  ]
+}

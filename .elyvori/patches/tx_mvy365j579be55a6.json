@@ -1,0 +1,103 @@
+{
+  "txId": "tx_mvy365j579be55a6",
+  "taskId": "TSK-111",
+  "status": "committed",
+  "startedAt": "2026-11-01T17:10:38.467Z",
+  "finishedAt": "2026-11-01T17:14:59.477Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T17:12:54.748Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: package.json unchanged and already installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T17:12:54.748Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T17:14:41.693Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (106934 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T17:14:42.334Z",
+      "details": "ok (5 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T17:14:59.422Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/design/ui.jsx\n+++ b/apps/admin/src/design/ui.jsx\n===================================================================\n--- a/apps/admin/src/design/dataTable.jsx\n+++ b/apps/admin/src/design/dataTable.jsx\n@@ -27,6 +27,9 @@\n   return { ...result, setPage, total: Array.isArray(rows) ? rows.length : 0, pageSize };\n }\n \n+const PAGE_BUTTON_CLASS =\n+  'inline-flex items-center justify-center w-8 h-8 rounded-control border border-border hover:bg-surface-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60';\n+\n /** Previous / next buttons and \"page x of y\". Arrows follow the reading direction (RTL). */\n export function Pagination({ page, pages, total, onChange, label = 'تنقل بين الصفحات' }) {\n   if (pages <= 1) {\n@@ -41,7 +44,7 @@\n           aria-label=\"الصفحة السابقة\"\n           disabled={page <= 1}\n           onClick={() => onChange(page - 1)}\n-          className=\"inline-flex items-center justify-center w-8 h-8 rounded-control border border-border hover:bg-surface-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60\"\n+          className={PAGE_BUTTON_CLASS}\n         >\n           <ChevronRight aria-hidden=\"true\" className=\"w-4 h-4 rtl:rotate-0 ltr:rotate-180\" />\n         </button>\n@@ -50,7 +53,7 @@\n           aria-label=\"الصفحة التالية\"\n           disabled={page >= pages}\n           onClick={() => onChange(page + 1)}\n-          className=\"inline-flex items-center justify-center w-8 h-8 rounded-control border border-border hover:bg-surface-muted disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60\"\n+          className={PAGE_BUTTON_CLASS}\n         >\n           <ChevronLeft aria-hidden=\"true\" className=\"w-4 h-4 rtl:rotate-0 ltr:rotate-180\" />\n         </button>\n===================================================================\n--- a/apps/admin/src/design/motion.jsx\n+++ b/apps/admin/src/design/motion.jsx\n===================================================================\n--- a/apps/admin/src/design/feedback.jsx\n+++ b/apps/admin/src/design/feedback.jsx\n===================================================================\n--- a/apps/admin/src/design/ui.test.jsx\n+++ b/apps/admin/src/design/ui.test.jsx\n",
+  "files": [
+    {
+      "path": "apps/admin/src/design/ui.jsx",
+      "op": "modify",
+      "beforeSha256": "522b4ebd6cc25a2e9ffb2caddf05802b30e284b0536a6581a7efe11530cbd4de",
+      "afterSha256": "522b4ebd6cc25a2e9ffb2caddf05802b30e284b0536a6581a7efe11530cbd4de"
+    },
+    {
+      "path": "apps/admin/src/design/dataTable.jsx",
+      "op": "modify",
+      "beforeSha256": "bea28984515f1528257968bd7c5fdde6718bcfbe4b11f11c9307d09dd42689bb",
+      "afterSha256": "c169a2910698a5c2b90de7a75b0d6b7bc3630ad11c380d9b5ec7d1b511bacc04"
+    },
+    {
+      "path": "apps/admin/src/design/motion.jsx",
+      "op": "modify",
+      "beforeSha256": "400e73328b79c944a1efefb6d775aadd19f45f620955b9e4eb05a92aaa95f9a1",
+      "afterSha256": "400e73328b79c944a1efefb6d775aadd19f45f620955b9e4eb05a92aaa95f9a1"
+    },
+    {
+      "path": "apps/admin/src/design/feedback.jsx",
+      "op": "modify",
+      "beforeSha256": "9f9f34f52c85e01b20bb7be4cd5a8244c694a6693c51e2b35203a8254c973fcc",
+      "afterSha256": "9f9f34f52c85e01b20bb7be4cd5a8244c694a6693c51e2b35203a8254c973fcc"
+    },
+    {
+      "path": "apps/admin/src/design/ui.test.jsx",
+      "op": "modify",
+      "beforeSha256": "6573b747623f570f28638c79674ec31f391d8e8f63280471fefb4f56ff18bae9",
+      "afterSha256": "6573b747623f570f28638c79674ec31f391d8e8f63280471fefb4f56ff18bae9"
+    }
+  ]
+}

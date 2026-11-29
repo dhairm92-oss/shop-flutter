@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvxvyn87c39e19b9",
+  "taskId": "TSK-110",
+  "status": "committed",
+  "startedAt": "2026-11-01T13:48:50.841Z",
+  "finishedAt": "2026-11-01T13:52:24.749Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T13:51:15.678Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nnpm install --no-audit --no-fund ✓ (100079 ms)\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T13:51:15.678Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.058Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (31370 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T13:51:47.080Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-11-01T13:52:24.585Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/package.json\n+++ b/apps/admin/package.json\n@@ -8,12 +8,12 @@\n     \"test\": \"vitest run\"\n   },\n   \"dependencies\": {\n-    \"@fontsource/cairo\": \"^5.3.0\",\n-    \"framer-motion\": \"^14.9.0\",\n-    \"lucide-react\": \"^1.66.0\",\n+    \"@fontsource/cairo\": \"^5.1.0\",\n+    \"framer-motion\": \"^11.11.0\",\n+    \"lucide-react\": \"^0.451.0\",\n     \"react\": \"^18.3.1\",\n     \"react-dom\": \"^18.3.1\",\n-    \"recharts\": \"^3.10.1\"\n+    \"recharts\": \"^2.13.0\"\n   },\n   \"devDependencies\": {\n     \"@testing-library/jest-dom\": \"^6.5.0\",\n===================================================================\n--- a/apps/admin/tailwind.config.js\n+++ b/apps/admin/tailwind.config.js\n===================================================================\n--- a/apps/admin/src/index.css\n+++ b/apps/admin/src/index.css\n@@ -16,6 +16,22 @@\n     color: rgb(var(--color-text));\n     -webkit-font-smoothing: antialiased;\n   }\n+\n+  :focus-visible {\n+    outline: 2px solid rgb(var(--color-primary));\n+    outline-offset: 2px;\n+  }\n+\n+  @media (prefers-reduced-motion: reduce) {\n+    *,\n+    *::before,\n+    *::after {\n+      animation-duration: 0.01ms !important;\n+      animation-iteration-count: 1 !important;\n+      transition-duration: 0.01ms !important;\n+      scroll-behavior: auto !important;\n+    }\n+  }\n }\n \n @layer components {\n===================================================================\n--- a/apps/admin/src/test/setup.js\n+++ b/apps/admin/src/test/setup.js\n@@ -48,6 +48,8 @@\n   }\n }\n \n+function noop() {}\n+\n function install(target) {\n   if (!target) return;\n   if (typeof target.ResizeObserver === 'undefined') target.ResizeObserver = ResizeObserverMock;\n@@ -57,5 +59,18 @@\n   }\n }\n \n+// jsdom logs \"not implemented\" errors for scrolling; page transitions and drawers call these.\n+function installScrollStubs(target) {\n+  if (!target) return;\n+  Object.defineProperty(target, 'scrollTo', { writable: true, configurable: true, value: noop });\n+}\n+\n install(globalThis);\n if (typeof window !== 'undefined' && window !== globalThis) install(window);\n+\n+if (typeof window !== 'undefined') {\n+  installScrollStubs(window);\n+  if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !== 'function') {\n+    Element.prototype.scrollIntoView = noop;\n+  }\n+}\n",
+  "files": [
+    {
+      "path": "apps/admin/package.json",
+      "op": "modify",
+      "beforeSha256": "efbc07e83d1780950e409ce9f9add781362aa2fbdd7fada8ada12c69363b8bf2",
+      "afterSha256": "69fb162d4985a6c981466685d004605341bddd390fbc28c6fa2ac9d2a8bab110"
+    },
+    {
+      "path": "apps/admin/tailwind.config.js",
+      "op": "modify",
+      "beforeSha256": "bb6f17e6619996b4ca262c5ec0509ab720a2053193a9eb60a90274b24305444a",
+      "afterSha256": "bb6f17e6619996b4ca262c5ec0509ab720a2053193a9eb60a90274b24305444a"
+    },
+    {
+      "path": "apps/admin/src/index.css",
+      "op": "modify",
+      "beforeSha256": "c5be28d7016c41f0641de8833421a129db6e960b2434d0986439f2035c368640",
+      "afterSha256": "8f5aaef29eaa651377e1fe83340e765d57295870cca8ba828ccbaede89662d0c"
+    },
+    {
+      "path": "apps/admin/src/test/setup.js",
+      "op": "modify",
+      "beforeSha256": "88efe6bc1951d33f083e93468152bf28d9e1d3f3278adb55d1fb211b6616b381",
+      "afterSha256": "c2edc2516436be6d5f69e31a1b5ee81e08f1ce7d6a7fbaf74b09c35f5f011761"
+    }
+  ]
+}

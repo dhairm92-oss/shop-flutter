@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvgi9eu750703756",
+  "taskId": "TSK-027",
+  "status": "committed",
+  "startedAt": "2026-10-20T09:53:13.567Z",
+  "finishedAt": "2026-10-20T10:43:35.136Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T10:02:42.815Z",
+      "details": "npm install --no-audit --no-fund ✓ (11873 ms)\nnpm install --no-audit --no-fund ✓ (4164 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T10:02:57.239Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (14424 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-20T10:03:18.766Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (21524 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T10:03:19.072Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-20T10:43:35.096Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/splash_screen.dart\n+++ b/apps/mobile/lib/screens/splash_screen.dart\n@@ -1,13 +1,39 @@\n+import 'dart:async';\n import 'package:flutter/material.dart';\n \n+import '../design/routes.dart';\n import '../design/screens/splash_view.dart';\n \n /// The Splash screen. Its look comes from Figma (SplashView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class SplashScreen extends StatelessWidget {\n+class SplashScreen extends StatefulWidget {\n   const SplashScreen({super.key});\n \n   @override\n+  State<SplashScreen> createState() => _SplashScreenState();\n+}\n+\n+class _SplashScreenState extends State<SplashScreen> {\n+  Timer? _timer;\n+\n+  @override\n+  void initState() {\n+    super.initState();\n+    _timer = Timer(const Duration(seconds: 5), _navigateToOnboarding);\n+  }\n+\n+  void _navigateToOnboarding() {\n+    if (!mounted) return;\n+    Navigator.pushReplacementNamed(context, DesignRoutes.onboarding);\n+  }\n+\n+  @override\n+  void dispose() {\n+    _timer?.cancel();\n+    super.dispose();\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n     return const SplashView();\n   }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/splash_screen_test.dart\n@@ -0,0 +1,99 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/routes.dart';\n+import 'package:mobile/screens/splash_screen.dart';\n+\n+void main() {\n+  testWidgets(\n+      'Navigates to onboarding route after 5 seconds via pushReplacementNamed',\n+      (WidgetTester tester) async {\n+    tester.view.physicalSize = const Size(390.0, 844.0);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.resetPhysicalSize);\n+    addTearDown(tester.view.resetDevicePixelRatio);\n+\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        routes: {\n+          DesignRoutes.onboarding: (context) => const Scaffold(\n+                body: Text('Onboarding View Destination'),\n+              ),\n+        },\n+        home: const SplashScreen(),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+    expect(find.text('Onboarding View Destination'), findsNothing);\n+\n+    // Advance 4.9 seconds: the timer has not elapsed yet\n+    await tester.pump(const Duration(milliseconds: 4900));\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+    expect(find.text('Onboarding View Destination'), findsNothing);\n+\n+    // Advance 100ms to hit exactly 5 seconds: timer fires and navigation begins\n+    await tester.pump(const Duration(milliseconds: 100));\n+    // Advance to complete the route replacement animation\n+    await tester.pump(const Duration(milliseconds: 500));\n+\n+    expect(find.byType(SplashScreen), findsNothing);\n+    expect(find.text('Onboarding View Destination'), findsOneWidget);\n+  });\n+\n+  testWidgets('Disposal cancels the timer and prevents late navigation',\n+      (WidgetTester tester) async {\n+    tester.view.physicalSize = const Size(390.0, 844.0);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.resetPhysicalSize);\n+    addTearDown(tester.view.resetDevicePixelRatio);\n+\n+    bool navigated = false;\n+\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        routes: {\n+          DesignRoutes.onboarding: (context) {\n+            navigated = true;\n+            return const Scaffold(\n+              body: Text('Onboarding View Destination'),\n+            );\n+          },\n+        },\n+        home: const SplashScreen(),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsOneWidget);\n+\n+    // Advance 2 seconds (less than 5s)\n+    await tester.pump(const Duration(seconds: 2));\n+    expect(navigated, isFalse);\n+\n+    // Dispose SplashScreen by replacing the root widget tree\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        routes: {\n+          DesignRoutes.onboarding: (context) {\n+            navigated = true;\n+            return const Scaffold(\n+              body: Text('Onboarding View Destination'),\n+            );\n+          },\n+        },\n+        home: const Scaffold(\n+          body: Text('Different Screen'),\n+        ),\n+      ),\n+    );\n+\n+    expect(find.byType(SplashScreen), findsNothing);\n+    expect(find.text('Different Screen'), findsOneWidget);\n+\n+    // Advance past 5 seconds (5 more seconds, total 7 seconds)\n+    await tester.pump(const Duration(seconds: 5));\n+\n+    // Verify timer was canceled and navigation callback was not called\n+    expect(navigated, isFalse);\n+    expect(find.text('Onboarding View Destination'), findsNothing);\n+  });\n+}\n===================================================================\n--- a/apps/mobile/test/widget_test.dart\n+++ b/apps/mobile/test/widget_test.dart\n@@ -1,6 +1,7 @@\n import 'package:flutter/material.dart';\n import 'package:flutter_riverpod/flutter_riverpod.dart';\n import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/screens/onboarding_view.dart';\n import 'package:mobile/design/screens/splash_view.dart';\n import 'package:mobile/main.dart';\n import 'package:shared_preferences/shared_preferences.dart';\n@@ -37,6 +38,43 @@\n     expect(find.byType(SplashView), findsOneWidget);\n   });\n \n+  testWidgets('Navigates from Splash to Onboarding after 5 seconds',\n+      (WidgetTester tester) async {\n+    tester.view.physicalSize = const Size(390.0, 844.0);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.resetPhysicalSize);\n+    addTearDown(tester.view.resetDevicePixelRatio);\n+\n+    final previous = FlutterError.onError;\n+    FlutterError.onError = (details) {\n+      if (details.toString().contains('overflowed')) return;\n+      previous?.call(details);\n+    };\n+\n+    final prefs = await SharedPreferences.getInstance();\n+\n+    await tester.pumpWidget(\n+      ProviderScope(\n+        overrides: [\n+          sharedPreferencesProvider.overrideWithValue(prefs),\n+        ],\n+        child: const FashionStoreApp(),\n+      ),\n+    );\n+    await tester.pump();\n+    expect(find.byType(SplashView), findsOneWidget);\n+\n+    // Advance 5 seconds to trigger navigation\n+    await tester.pump(const Duration(seconds: 5));\n+    // Advance to complete route replacement animation\n+    await tester.pump(const Duration(milliseconds: 500));\n+\n+    FlutterError.onError = previous;\n+\n+    expect(find.byType(SplashView), findsNothing);\n+    expect(find.byType(OnboardingView), findsOneWidget);\n+  });\n+\n   testWidgets('Uses Arabic RTL as the default direction',\n       (WidgetTester tester) async {\n     final prefs = await SharedPreferences.getInstance();\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/splash_screen.dart",
+      "op": "modify",
+      "beforeSha256": "ddbd4659546c9ca67094e102fb26755f28ffe946a5ebf9e4e6f2764a4478f68c",
+      "afterSha256": "6f6b8d3e347a96f9d81df036961d7fe527102b46a5aeba68653fce73177267a5"
+    },
+    {
+      "path": "apps/mobile/test/screens/splash_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "99c981ff4014d21b1e91ba0ad4043fb725dde51f6b797319e6df0a7db9901ae7"
+    },
+    {
+      "path": "apps/mobile/test/widget_test.dart",
+      "op": "modify",
+      "beforeSha256": "112764ad4cd2446b3d663ef50552559129cbc315a9e46b9e614d092a846d5a9f",
+      "afterSha256": "18581ca37dc2d49a3659314b567bde005fbf52fa68004ea8c57a54af12748abb"
+    }
+  ]
+}

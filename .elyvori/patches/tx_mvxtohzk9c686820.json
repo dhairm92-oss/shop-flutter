@@ -1,0 +1,115 @@
+{
+  "txId": "tx_mvxtohzk9c686820",
+  "taskId": "TSK-107",
+  "status": "rolled_back",
+  "startedAt": "2026-11-01T12:44:58.256Z",
+  "finishedAt": "2026-11-01T12:53:04.065Z",
+  "reason": "gates failed: tests",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-01T12:51:06.673Z",
+      "details": "npm install --no-audit --no-fund ✓ (20455 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-01T12:51:06.674Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": false,
+      "at": "2026-11-01T12:52:38.747Z",
+      "details": "npm test → exit 1\n… bject.<anonymous> (src/modules/auth/auth.controller.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.router.ts:2:1)\n      at Object.<anonymous> (src/app.ts:6:1)\n      at Object.<anonymous> (src/modules/interactions/interactions.test.ts:3:1)\nFAIL src/modules/catalog/catalog.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/modules/auth/auth.service.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.controller.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.router.ts:2:1)\n      at Object.<anonymous> (src/app.ts:6:1)\n      at Object.<anonymous> (src/modules/catalog/catalog.test.ts:3:1)\nFAIL src/core/bootstrap.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/core/bootstrap.test.ts:2:1)\nFAIL src/app.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/modules/auth/auth.service.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.controller.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.router.ts:2:1)\n      at Object.<anonymous> (src/app.ts:6:1)\n      at Object.<anonymous> (src/app.test.ts:4:1)\nFAIL src/modules/storefront/upload.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/modules/auth/auth.service.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.controller.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.router.ts:2:1)\n      at Object.<anonymous> (src/app.ts:6:1)\n      at Object.<anonymous> (src/modules/storefront/upload.test.ts:7:1)\nFAIL src/core/db.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/core/db.test.ts:5:1)\nPASS scripts/migrate-storefront-catalog.test.ts\nFAIL src/modules/commerce/commerce.test.ts\n  ● Test suite failed to run\n    ReferenceError: REDACTED is not defined\n      380 |   public notification: Collection<Notification>;\n      381 |   public passwordResetCode: Collection<PasswordResetCode>;\n    > 382 |   public passwordReset[REDACTED]\n          |                        ^\n      383 |   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n      384 |   public legalPolicy: Collection<LegalPolicy>;\n      385 |\n      at Object.<anonymous> (src/core/db.ts:382:24)\n      at Object.<anonymous> (src/modules/auth/auth.service.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.controller.ts:2:1)\n      at Object.<anonymous> (src/modules/auth/auth.router.ts:2:1)\n      at Object.<anonymous> (src/app.ts:6:1)\n      at Object.<anonymous> (src/modules/commerce/commerce.test.ts:3:1)\nPASS src/modules/storefront/storefront.mapper.test.ts\nPASS src/modules/mail/mail.test.ts\nPASS src/modules/mail/mail.providers.test.ts\nPASS src/modules/storefront/storefront.service.test.ts (68.671 s)\nPASS src/modules/storefront/storefront.test.ts (69.29 s)\nA worker process has failed to exit gracefully and has been force exited. This is likely caused by tests leaking due to improper teardown. Try running with --detectOpenHandles to find leaks. Active timers can also cause this, ensure that .unref() was called on them.\nTest Suites: 11 failed, 6 passed, 17 total\nTests:       99 passed, 99 total\nSnapshots:   0 total\nTime:        75.715 s, estimated 79 s\nRan all test suites.\nnpm error Lifecycle script `test` failed with error:\nnpm error code 1\nnpm error path d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error workspace @fashion-store/backend@1.0.0\nnpm error location d:\\Elyvori\\PROJECT IN EIYVORI\\shop-flutter\\apps\\backend\nnpm error command failed\nnpm error command C:\\WINDOWS\\system32\\cmd.exe /d /s /c jest --passWithNoTests\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "ok (7 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-11-01T12:53:02.481Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/legal/legal.repository.ts\n+++ b/apps/backend/src/modules/legal/legal.repository.ts\n===================================================================\n--- a/apps/backend/src/modules/legal/legal.service.ts\n+++ b/apps/backend/src/modules/legal/legal.service.ts\n===================================================================\n--- a/apps/backend/src/modules/legal/legal.controller.ts\n+++ b/apps/backend/src/modules/legal/legal.controller.ts\n@@ -9,13 +9,13 @@\n   return value ?? '';\n }\n \n-function sameSecret(candidate: string, secret: string): boolean {\n+function sameSecret(candidate: string, [REDACTED] boolean {\n   const left = Buffer.from(candidate);\n   const right = Buffer.from(secret);\n   return left.length === right.length && crypto.timingSafeEqual(left, right);\n }\n \n-async function isAdminJwt(rawToken: string): Promise<boolean> {\n+async function isAdminJwt(raw[REDACTED] Promise<boolean> {\n   const payload = verifyJwt(rawToken);\n   if (!payload || !payload.userId) return false;\n   const user = await db.user.findUnique({ where: { id: payload.userId } });\n@@ -24,7 +24,7 @@\n \n async function hasAdminAccess(req: Request): Promise<boolean> {\n   const header = req.headers['x-admin-token'];\n-  const adminToken = typeof header === 'string' ? header.trim() : '';\n+  const admin[REDACTED] header === 'string' ? header.trim() : '';\n   if (adminToken) {\n     const configured = process.env.ADMIN_PASSWORD;\n     if (configured && sameSecret(adminToken, configured)) return true;\n===================================================================\n--- a/apps/backend/src/core/db.ts\n+++ b/apps/backend/src/core/db.ts\n@@ -379,7 +379,7 @@\n   public review: Collection<Review>;\n   public notification: Collection<Notification>;\n   public passwordResetCode: Collection<PasswordResetCode>;\n-  public passwordResetToken: Collection<PasswordResetToken>;\n+  public passwordReset[REDACTED]\n   /** Legal pages are site content, not test fixtures: clearAll() leaves them in place. */\n   public legalPolicy: Collection<LegalPolicy>;\n \n@@ -400,7 +400,7 @@\n     this.review = make<Review>(this.client.review);\n     this.notification = make<Notification>(this.client.notification);\n     this.passwordResetCode = make<PasswordResetCode>(this.client.passwordResetCode);\n-    this.passwordResetToken = make<PasswordResetToken>(this.client.passwordResetToken);\n+    this.passwordReset[REDACTED]\n     this.legalPolicy = make<LegalPolicy>(this.client.legalPolicy);\n   }\n \n===================================================================\n--- a/apps/backend/src/modules/legal/legal.test.ts\n+++ b/apps/backend/src/modules/legal/legal.test.ts\n@@ -9,14 +9,14 @@\n const previousAdminValue = process.env.ADMIN_PASSWORD;\n \n beforeAll(() => {\n-  process.env.ADMIN_PASSWORD = adminHeader;\n+  process.env.ADMIN_[REDACTED]\n });\n \n afterAll(async () => {\n   if (previousAdminValue === undefined) {\n     delete process.env.ADMIN_PASSWORD;\n   } else {\n-    process.env.ADMIN_PASSWORD = previousAdminValue;\n+    process.env.ADMIN_[REDACTED]\n   }\n   await LegalService.disconnect();\n });\n===================================================================\n--- a/apps/backend/src/core/db.test.ts\n+++ b/apps/backend/src/core/db.test.ts\n===================================================================\n--- a/apps/backend/src/modules/legal/legal.repository.test.ts\n+++ b/apps/backend/src/modules/legal/legal.repository.test.ts\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/legal/legal.repository.ts",
+      "op": "modify",
+      "beforeSha256": "5d4b6ee341adc4fb3427282e8d0ebd086033e2b26cb0fc51e3612241e875a9a2",
+      "afterSha256": "5d4b6ee341adc4fb3427282e8d0ebd086033e2b26cb0fc51e3612241e875a9a2"
+    },
+    {
+      "path": "apps/backend/src/modules/legal/legal.service.ts",
+      "op": "modify",
+      "beforeSha256": "726bc86cc390f1ef86e1bd67a695f114cb61f476177218f25ea086989736ec19",
+      "afterSha256": "726bc86cc390f1ef86e1bd67a695f114cb61f476177218f25ea086989736ec19"
+    },
+    {
+      "path": "apps/backend/src/modules/legal/legal.controller.ts",
+      "op": "modify",
+      "beforeSha256": "b54c5e1c51aa2b2d89f9eaf8376ba11d509b507018f85784651020bb050a6b66",
+      "afterSha256": "c14672efea97b5975cdb949b885ff70c18023d6d73ea3dc9f048feedbf7d0325"
+    },
+    {
+      "path": "apps/backend/src/core/db.ts",
+      "op": "modify",
+      "beforeSha256": "368acfb770d5bda0ca3429a29b2e2acb2abebb58fa9ace1bab74e2f00053d51a",
+      "afterSha256": "9e991cf0c268b30dedf49dc63b635c3b3c3bdebe4a647a4b2795d790de57b72e"
+    },
+    {
+      "path": "apps/backend/src/modules/legal/legal.test.ts",
+      "op": "modify",
+      "beforeSha256": "f54802f18da96ea539c08cdd24a9e8de53d571d8540c868ce4a814d808d7633b",
+      "afterSha256": "1168987c332d421f2e11d1005ead43e1b1c47727e5de3b18c0599d547e4c73c5"
+    },
+    {
+      "path": "apps/backend/src/core/db.test.ts",
+      "op": "modify",
+      "beforeSha256": "4da55f32cd29bea71b665be9d336074e37fb5f48b793177e13de44bdb2d4d99a",
+      "afterSha256": "4da55f32cd29bea71b665be9d336074e37fb5f48b793177e13de44bdb2d4d99a"
+    },
+    {
+      "path": "apps/backend/src/modules/legal/legal.repository.test.ts",
+      "op": "modify",
+      "beforeSha256": "eed75aa2317952cf9bdb18a77269198af046ac414564ba1ab0250362a3ebb553",
+      "afterSha256": "eed75aa2317952cf9bdb18a77269198af046ac414564ba1ab0250362a3ebb553"
+    }
+  ]
+}

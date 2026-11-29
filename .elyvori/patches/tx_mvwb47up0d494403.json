@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvwb47up0d494403",
+  "taskId": "TSK-095",
+  "status": "rolled_back",
+  "startedAt": "2026-10-31T11:17:32.738Z",
+  "finishedAt": "2026-10-31T11:21:42.721Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T11:19:50.116Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nnpm install --no-audit --no-fund ✓ (9008 ms)\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T11:19:50.117Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.490Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nnpm test ✓ (19344 ms)\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-31T11:20:09.585Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/admin/src/core/storeApi.js\n+++ b/apps/admin/src/core/storeApi.js\n@@ -1,5 +1,6 @@\n export const STORE_TOKEN_KEY = 'admin_store_token';\n export const DEFAULT_API_URL = 'http://localhost:4000';\n+export const UPLOAD_PATH = '/api/admin/uploads';\n \n const ERROR_FALLBACK = 'REQUEST_FAILED';\n \n@@ -45,7 +46,7 @@\n }\n \n export async function storeRequest(path, options = {}) {\n-  const { token = loadAdminToken(), body, method = 'GET' } = options;\n+  const { token, body, method = 'GET' } = options;\n   const headers = { 'Content-Type': 'application/json' };\n   if (token) headers['x-admin-token'] = token;\n \n@@ -67,6 +68,44 @@\n   return data;\n }\n \n+export async function uploadImage(file, options = {}) {\n+  if (!file) {\n+    throw new StoreApiError('FILE_REQUIRED', 400);\n+  }\n+\n+  const { token } = options;\n+  const headers = {};\n+  if (token) headers['x-admin-token'] = token;\n+\n+  const formData = new FormData();\n+  formData.append('image', file);\n+\n+  let response;\n+  try {\n+    response = await fetch(`${apiBase()}${UPLOAD_PATH}`, {\n+      method: 'POST',\n+      headers,\n+      body: formData\n+    });\n+  } catch {\n+    throw new StoreApiError('NETWORK_ERROR', 0);\n+  }\n+\n+  const data = await parseBody(response);\n+  if (!response.ok) {\n+    throw new StoreApiError(data?.message ?? data?.error ?? ERROR_FALLBACK, response.status);\n+  }\n+\n+  const url = data?.url;\n+  if (typeof url !== 'string' || url === '') {\n+    throw new StoreApiError('INVALID_RESPONSE', response.status);\n+  }\n+  return url;\n+}\n+\n+export const uploadAdminImage = uploadImage;\n+export const uploadStoreImage = uploadImage;\n+\n export function extractList(data, key) {\n   if (Array.isArray(data)) return data;\n   if (Array.isArray(data?.[key])) return data[key];\n===================================================================\n--- a/apps/admin/src/core/storeApi.test.js\n+++ b/apps/admin/src/core/storeApi.test.js\n@@ -7,7 +7,8 @@\n   listStoreItems,\n   loadAdminToken,\n   saveAdminToken,\n-  storeRequest\n+  storeRequest,\n+  uploadImage\n } from './storeApi';\n \n function jsonResponse(status, data) {\n@@ -75,4 +76,41 @@\n     expect(extractList({ other: [3] }, 'items')).toEqual([3]);\n     expect(extractList(null, 'items')).toEqual([]);\n   });\n+\n+  it('uploads an image as multipart and returns the stored url', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { url: '/images/pic.png' }));\n+    const file = new File(['data'], 'pic.png', { type: 'image/png' });\n+\n+    const url = await uploadImage(file, { token: 'abc' });\n+\n+    expect(url).toBe('/images/pic.png');\n+    const [requestUrl, init] = globalThis.fetch.mock.calls[0];\n+    expect(requestUrl).toBe('http://localhost:4000/api/admin/uploads');\n+    expect(init.method).toBe('POST');\n+    expect(init.headers['x-admin-token']).toBe('abc');\n+    expect(init.headers['Content-Type']).toBeUndefined();\n+    expect(init.body instanceof FormData).toBe(true);\n+  });\n+\n+  it('rejects an upload without a file', async () => {\n+    await expect(uploadImage(null, { token: 'abc' })).rejects.toMatchObject({ status: 400 });\n+    expect(globalThis.fetch).not.toHaveBeenCalled();\n+  });\n+\n+  it('throws StoreApiError when the upload is rejected', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(400, { error: 'Only image files are allowed' }));\n+    const file = new File(['data'], 'pic.txt', { type: 'text/plain' });\n+    await expect(uploadImage(file, { token: 'abc' })).rejects.toMatchObject({\n+      status: 400,\n+      message: 'Only image files are allowed'\n+    });\n+  });\n+\n+  it('throws when the upload response has no url', async () => {\n+    globalThis.fetch = vi.fn(async () => jsonResponse(200, { ok: true }));\n+    const file = new File(['data'], 'pic.png', { type: 'image/png' });\n+    await expect(uploadImage(file, { token: 'abc' })).rejects.toMatchObject({\n+      message: 'INVALID_RESPONSE'\n+    });\n+  });\n });\n===================================================================\n--- a/apps/admin/src/pages/StoreItemsPage.jsx\n+++ b/apps/admin/src/pages/StoreItemsPage.jsx\n@@ -6,13 +6,15 @@\n   listStoreItems,\n   loadAdminToken,\n   saveAdminToken,\n-  updateStoreItem\n+  updateStoreItem,\n+  uploadImage\n } from '../core/storeApi';\n import { THEME_COLORS } from '../core/themeContext';\n \n const LOAD_ERROR = 'تعذر تحميل عناصر المتجر، حاول مرة أخرى';\n const ACTION_ERROR = 'تعذر إتمام العملية، حاول مرة أخرى';\n const INVALID_FORM = 'يرجى إدخال الشعار والسعر';\n+const UPLOAD_ERROR = 'تعذر رفع الصورة، حاول مرة أخرى';\n \n const EMPTY_FORM = { regularFitSlogan: '', price: '', category: '', image: '' };\n \n@@ -34,7 +36,7 @@\n     regularFitSlogan: item.regularFitSlogan ?? '',\n     price: String(item.price ?? ''),\n     category: item.category ?? '',\n-    image: item.image ?? ''\n+    image: item.image ?? item.imageUrl ?? ''\n   };\n }\n \n@@ -55,6 +57,12 @@\n   return error?.status ? `${fallback} (${error.message})` : fallback;\n }\n \n+function uploadMessageOf(error) {\n+  if (error?.status === 0) return UPLOAD_ERROR;\n+  if (error?.message) return `${UPLOAD_ERROR} (${error.message})`;\n+  return UPLOAD_ERROR;\n+}\n+\n function ItemActions({ item, confirming, onEdit, onAskDelete, onConfirmDelete, onCancelDelete }) {\n   if (confirming) {\n     return (\n@@ -96,10 +104,12 @@\n   const [items, setItems] = useState([]);\n   const [categories, setCategories] = useState([]);\n   const [error, setError] = useState('');\n+  const [uploadError, setUploadError] = useState('');\n   const [form, setForm] = useState(EMPTY_FORM);\n   const [editingId, setEditingId] = useState(null);\n   const [confirmingId, setConfirmingId] = useState(null);\n   const [saving, setSaving] = useState(false);\n+  const [uploading, setUploading] = useState(false);\n \n   useEffect(() => {\n     let active = true;\n@@ -135,15 +145,36 @@\n   const resetForm = useCallback(() => {\n     setForm(EMPTY_FORM);\n     setEditingId(null);\n+    setUploadError('');\n   }, []);\n \n   const startEdit = (item) => {\n     setError('');\n+    setUploadError('');\n     setConfirmingId(null);\n     setEditingId(item.id);\n     setForm(toForm(item));\n   };\n \n+  const handleFileChange = async (event) => {\n+    const input = event.target;\n+    const file = input.files?.[0];\n+    if (!file) return;\n+\n+    setUploading(true);\n+    setUploadError('');\n+    const authToken = token.trim() || loadAdminToken();\n+    try {\n+      const url = await uploadImage(file, { token: authToken });\n+      setForm((previous) => ({ ...previous, image: url }));\n+    } catch (err) {\n+      setUploadError(uploadMessageOf(err));\n+    } finally {\n+      setUploading(false);\n+      input.value = '';\n+    }\n+  };\n+\n   const handleSubmit = async (event) => {\n     event.preventDefault();\n     if (saving) return;\n@@ -154,6 +185,7 @@\n     }\n     setSaving(true);\n     setError('');\n+    setUploadError('');\n     const options = { token: token.trim() };\n     try {\n       if (editingId) {\n@@ -252,7 +284,7 @@\n             </label>\n             <input\n               id=\"store-item-image\"\n-              type=\"url\"\n+              type=\"text\"\n               dir=\"ltr\"\n               value={form.image}\n               onChange={updateField('image')}\n@@ -260,6 +292,35 @@\n             />\n           </div>\n \n+          <div className=\"md:col-span-2\">\n+            <label htmlFor=\"store-item-upload\" className=\"block text-sm font-medium mb-1\">\n+              صورة العنصر\n+            </label>\n+            <input\n+              id=\"store-item-upload\"\n+              type=\"file\"\n+              accept=\"image/*\"\n+              disabled={uploading}\n+              onChange={handleFileChange}\n+              className=\"block w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-slate-100 dark:file:bg-slate-700 hover:file:opacity-90\"\n+            />\n+            {uploading && (\n+              <p className=\"mt-1 text-xs text-slate-500 dark:text-slate-400\">جارٍ رفع الصورة…</p>\n+            )}\n+            {uploadError && (\n+              <p role=\"alert\" className=\"mt-1 text-sm\" style={{ color: THEME_COLORS.error }}>\n+                {uploadError}\n+              </p>\n+            )}\n+            {form.image && (\n+              <img\n+                src={form.image}\n+                alt=\"معاينة الصورة\"\n+                className=\"mt-2 w-20 h-20 rounded-lg object-cover border border-slate-200 dark:border-slate-600\"\n+              />\n+            )}\n+          </div>\n+\n           {error && (\n             <p role=\"alert\" className=\"md:col-span-4 text-sm\" style={{ color: THEME_COLORS.error }}>\n               {error}\n===================================================================\n--- a/apps/admin/src/pages/StoreItemsPage.test.jsx\n+++ b/apps/admin/src/pages/StoreItemsPage.test.jsx\n@@ -8,11 +8,19 @@\n }\n \n let items;\n+let uploadedUrl;\n+let uploadFailure;\n let confirmSpy;\n \n function installFetch() {\n   globalThis.fetch = vi.fn(async (url, init = {}) => {\n     const method = init.method ?? 'GET';\n+    if (method === 'POST' && url.endsWith('/api/admin/uploads')) {\n+      if (uploadFailure) {\n+        return jsonResponse(uploadFailure.status, { error: uploadFailure.message });\n+      }\n+      return jsonResponse(200, { url: uploadedUrl });\n+    }\n     if (method === 'GET' && url.endsWith('/api/store/items')) {\n       return jsonResponse(200, { items });\n     }\n@@ -27,10 +35,24 @@\n   return globalThis.fetch.mock.calls.filter(([, init]) => init?.method === method);\n }\n \n+function createdBodies() {\n+  return globalThis.fetch.mock.calls\n+    .filter(([url, init]) => init?.method === 'POST' && url.endsWith('/api/admin/store/items'))\n+    .map(([, init]) => JSON.parse(init.body));\n+}\n+\n+function uploadCalls() {\n+  return globalThis.fetch.mock.calls.filter(([url, init]) => {\n+    return init?.method === 'POST' && url.endsWith('/api/admin/uploads');\n+  });\n+}\n+\n describe('StoreItemsPage', () => {\n   beforeEach(() => {\n     localStorage.clear();\n     items = [{ id: 'i1', regularFitSlogan: 'Slim Fit', price: '$20', category: 'Men', image: '' }];\n+    uploadedUrl = '/images/uploaded-product.png';\n+    uploadFailure = null;\n     installFetch();\n     confirmSpy = vi.spyOn(window, 'confirm').mockImplementation(() => true);\n   });\n@@ -99,4 +121,54 @@\n     expect(callsWith('DELETE')).toHaveLength(0);\n     expect(screen.getByRole('button', { name: 'حذف Slim Fit' })).toBeTruthy();\n   });\n+\n+  it('uploads a picture, previews it and saves the returned url as image', async () => {\n+    render(<StoreItemsPage />);\n+    await screen.findByText('Slim Fit');\n+    fireEvent.change(screen.getByLabelText('رمز الأدمن'), { target: { value: 'tok' } });\n+\n+    const file = new File(['png-bytes'], 'product.png', { type: 'image/png' });\n+    fireEvent.change(screen.getByLabelText('صورة العنصر'), { target: { files: [file] } });\n+\n+    const preview = await screen.findByAltText('معاينة الصورة');\n+    expect(preview.getAttribute('src')).toBe('/images/uploaded-product.png');\n+\n+    const uploads = uploadCalls();\n+    expect(uploads).toHaveLength(1);\n+    const [uploadUrl, uploadInit] = uploads[0];\n+    expect(uploadUrl).toContain('/api/admin/uploads');\n+    expect(uploadInit.headers['x-admin-token']).toBe('tok');\n+    expect(uploadInit.headers['Content-Type']).toBeUndefined();\n+    expect(uploadInit.body instanceof FormData).toBe(true);\n+\n+    fireEvent.change(screen.getByLabelText('الشعار'), { target: { value: 'New Fit' } });\n+    fireEvent.change(screen.getByLabelText('السعر'), { target: { value: '$40' } });\n+    fireEvent.click(screen.getByRole('button', { name: 'إضافة العنصر' }));\n+\n+    await waitFor(() => expect(createdBodies()).toHaveLength(1));\n+    expect(createdBodies()[0].image).toBe('/images/uploaded-product.png');\n+    expect(createdBodies()[0].regularFitSlogan).toBe('New Fit');\n+  });\n+\n+  it('shows an inline error and keeps the previous image when the upload fails', async () => {\n+    items = [\n+      { id: 'i1', regularFitSlogan: 'Slim Fit', price: '$20', category: 'Men', image: '/images/old.png' }\n+    ];\n+    installFetch();\n+    uploadFailure = { status: 400, message: 'Only image files are allowed' };\n+\n+    render(<StoreItemsPage />);\n+    await screen.findByText('Slim Fit');\n+    fireEvent.change(screen.getByLabelText('رمز الأدمن'), { target: { value: 'tok' } });\n+    fireEvent.click(screen.getByRole('button', { name: 'تعديل Slim Fit' }));\n+\n+    const previousPreview = await screen.findByAltText('معاينة الصورة');\n+    expect(previousPreview.getAttribute('src')).toBe('/images/old.png');\n+\n+    const file = new File(['text'], 'notes.txt', { type: 'text/plain' });\n+    fireEvent.change(screen.getByLabelText('صورة العنصر'), { target: { files: [file] } });\n+\n+    expect(await screen.findByRole('alert')).toBeTruthy();\n+    expect(screen.getByAltText('معاينة الصورة').getAttribute('src')).toBe('/images/old.png');\n+  });\n });\n",
+  "files": [
+    {
+      "path": "apps/admin/src/core/storeApi.js",
+      "op": "modify",
+      "beforeSha256": "08eeb2413435a85056c98fe8498d6c237ca724e42c5f26142c70dfcae874ff98",
+      "afterSha256": "c2bf1d1cb8ba5a15e6eb8aad64edd86b6a65af8be528e10582254330d702eacb"
+    },
+    {
+      "path": "apps/admin/src/core/storeApi.test.js",
+      "op": "modify",
+      "beforeSha256": "5e7d5e9904c645d35f0d3890032f97a1c6bed5b783d697e16080eb75f22b2978",
+      "afterSha256": "9de06def9371451c977ff145935feb73df34fe7d8ec86686425dd9afb1e1b90d"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreItemsPage.jsx",
+      "op": "modify",
+      "beforeSha256": "acbaee30e1863c8398ed5f87c50ef8396b8629ed9d35fe153992c4dd7af4d345",
+      "afterSha256": "f62cfc3298e347c5c0ba95263a61044c8cb1536c037f16ce0b49de2e26a5492d"
+    },
+    {
+      "path": "apps/admin/src/pages/StoreItemsPage.test.jsx",
+      "op": "modify",
+      "beforeSha256": "99e13610a6a228b2e57f715b95b55490fdf3fd8409b303ccf8b23087253610c0",
+      "afterSha256": "4f83820b4caef3896c19d85cae6a7ca329dececd844c7828979606186be1b223"
+    }
+  ]
+}

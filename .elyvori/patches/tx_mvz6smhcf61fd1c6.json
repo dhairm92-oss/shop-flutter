@@ -1,0 +1,79 @@
+{
+  "txId": "tx_mvz6smhcf61fd1c6",
+  "taskId": "TSK-125",
+  "status": "rolled_back",
+  "startedAt": "2026-11-02T11:39:51.889Z",
+  "finishedAt": "2026-11-02T11:43:44.679Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-11-02T11:40:25.293Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-11-02T11:41:51.375Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (86075 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-11-02T11:43:24.977Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (93599 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "ok (1 file checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-11-02T11:43:27.171Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -170,6 +170,12 @@\n     ).pushNamed(DesignRoutes.productDetails, arguments: item.id);\n   }\n \n+  /// The Saved tab opens Saved Items; hearts may change there, so they reload on return.\n+  Future<void> _openSaved() async {\n+    await Navigator.pushNamed(context, DesignRoutes.savedItems);\n+    if (mounted) await _loadFavorites();\n+  }\n+\n   void _reset() {\n     _search.clear();\n     setState(() => _selectedChip = 0);\n@@ -230,11 +236,7 @@\n           onFieldChange: (_) => _load(),\n           onSearch: _load,\n           onHome: _reset,\n-          onSaved: () =>\n-              Navigator.of(context).pushNamed(DesignRoutes.savedItems).then((_) {\n-                // hearts may have changed on the Saved Items screen\n-                if (mounted) _loadFavorites();\n-              }),\n+          onSaved: _openSaved,\n           onCart: _comingSoon,\n           onAccount: _comingSoon,\n           onBell: _comingSoon,\n@@ -267,13 +269,23 @@\n }\n \n /// The pill order of the Figma Homepage: All, Tshirts, Jeans, Shoes, Hoodie.\n-const List<String> designCategoryOrder = ['tshirts', 'jeans', 'shoes', 'hoodie'];\n+const List<String> designCategoryOrder = [\n+  'tshirts',\n+  'jeans',\n+  'shoes',\n+  'hoodie',\n+];\n \n /// The categories in the design's order (the server sends the newest first);\n /// categories the design does not know follow, in the server's order.\n-List<CatalogCategory> sortCategoriesLikeDesign(List<CatalogCategory> categories) {\n+List<CatalogCategory> sortCategoriesLikeDesign(\n+  List<CatalogCategory> categories,\n+) {\n   int rank(CatalogCategory category) {\n-    final keys = [category.slug, category.nameEn].map((v) => v.trim().toLowerCase());\n+    final keys = [\n+      category.slug,\n+      category.nameEn,\n+    ].map((v) => v.trim().toLowerCase());\n     for (final key in keys) {\n       final index = designCategoryOrder.indexOf(key);\n       if (index >= 0) return index;\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "08553882bf1a13f62ffecec94ca0088f64b0fe59b2885a4baeca8edc75b80a33",
+      "afterSha256": "3aa7f1529cf235338b9b4344bb17f1fcb1d176317f5bf6dba46423b34ee5f2d9"
+    }
+  ]
+}

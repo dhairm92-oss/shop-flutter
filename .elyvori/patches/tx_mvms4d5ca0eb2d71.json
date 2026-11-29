@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvms4d5ca0eb2d71",
+  "taskId": "TSK-066",
+  "status": "rolled_back",
+  "startedAt": "2026-10-24T19:15:51.313Z",
+  "finishedAt": "2026-10-24T19:17:34.521Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-24T19:16:43.784Z",
+      "details": "npm install --no-audit --no-fund ✓ (7842 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-24T19:16:43.785Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-24T19:17:19.226Z",
+      "details": "npm test ✓ (35425 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-24T19:17:20.017Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- /dev/null\n+++ b/apps/backend/src/modules/storefront/storefront.controller.ts\n@@ -0,0 +1,100 @@\n+import { NextFunction, Request, RequestHandler, Response } from 'express';\n+import { StorefrontError, StorefrontService, isAdminAllowed } from './storefront.service';\n+\n+export const ADMIN_HEADER = 'x-admin-token';\n+export const DEVICE_HEADER = 'x-device-id';\n+\n+type Action = (req: Request, res: Response) => void;\n+\n+function param(req: Request, name: string): string {\n+  const value = req.params[name];\n+  return Array.isArray(value) ? value[0] : value;\n+}\n+\n+function queryText(value: unknown): string | undefined {\n+  return typeof value === 'string' ? value : undefined;\n+}\n+\n+function sendError(res: Response, err: unknown): void {\n+  if (err instanceof StorefrontError) {\n+    res.status(err.status).json({ error: err.message });\n+    return;\n+  }\n+  res.status(500).json({ error: 'Internal server error' });\n+}\n+\n+function handle(action: Action): RequestHandler {\n+  return (req, res) => {\n+    try {\n+      action(req, res);\n+    } catch (err: unknown) {\n+      sendError(res, err);\n+    }\n+  };\n+}\n+\n+function requireDevice(req: Request): string {\n+  const deviceId = req.header(DEVICE_HEADER)?.trim();\n+  if (!deviceId) throw new StorefrontError(400, `${DEVICE_HEADER} header is required`);\n+  return deviceId;\n+}\n+\n+/** Admin guard: matches ADMIN_TOKEN, or only local callers when none is configured. */\n+export function requireStorefrontAdmin(req: Request, res: Response, next: NextFunction): void {\n+  const provided = req.header(ADMIN_HEADER);\n+  const ip = req.ip ?? req.socket.remoteAddress;\n+  if (!isAdminAllowed(provided, process.env.ADMIN_TOKEN, ip)) {\n+    res.status(401).json({ error: 'Unauthorized' });\n+    return;\n+  }\n+  next();\n+}\n+\n+export function createStorefrontController(service: StorefrontService) {\n+  return {\n+    listItems: handle((req, res) => {\n+      const data = service.listItems({ q: queryText(req.query.q), category: queryText(req.query.category) });\n+      res.status(200).json({ data });\n+    }),\n+    getItem: handle((req, res) => {\n+      res.status(200).json({ data: service.getItem(param(req, 'id')) });\n+    }),\n+    listCategories: handle((_req, res) => {\n+      res.status(200).json({ data: service.listCategories() });\n+    }),\n+    listFavorites: handle((req, res) => {\n+      res.status(200).json({ data: service.listFavorites(requireDevice(req)) });\n+    }),\n+    toggleFavorite: handle((req, res) => {\n+      const deviceId = requireDevice(req);\n+      const itemId = (req.body as { itemId?: unknown } | undefined)?.itemId;\n+      if (typeof itemId !== 'string' || itemId.trim() === '') {\n+        throw new StorefrontError(400, 'itemId is required');\n+      }\n+      res.status(200).json({ data: service.toggleFavorite(deviceId, itemId.trim()) });\n+    }),\n+    createItem: handle((req, res) => {\n+      res.status(201).json({ data: service.createItem(req.body ?? {}) });\n+    }),\n+    updateItem: handle((req, res) => {\n+      res.status(200).json({ data: service.updateItem(param(req, 'id'), req.body ?? {}) });\n+    }),\n+    deleteItem: handle((req, res) => {\n+      service.deleteItem(param(req, 'id'));\n+      res.status(200).json({ data: { id: param(req, 'id') } });\n+    }),\n+    createCategory: handle((req, res) => {\n+      res.status(201).json({ data: service.createCategory(req.body ?? {}) });\n+    }),\n+    updateCategory: handle((req, res) => {\n+      res.status(200).json({ data: service.updateCategory(param(req, 'id'), req.body ?? {}) });\n+    }),\n+    deleteCategory: handle((req, res) => {\n+      service.deleteCategory(param(req, 'id'));\n+      res.status(200).json({ data: { id: param(req, 'id') } });\n+    }),\n+    listAllFavorites: handle((_req, res) => {\n+      res.status(200).json({ data: service.listAllFavorites() });\n+    })\n+  };\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/modules/storefront/storefront.router.ts\n@@ -0,0 +1,28 @@\n+import { Router } from 'express';\n+import { createStorefrontController, requireStorefrontAdmin } from './storefront.controller';\n+import { StorefrontService } from './storefront.service';\n+\n+export function createStorefrontRouter(service: StorefrontService = new StorefrontService()): Router {\n+  const router = Router();\n+  const controller = createStorefrontController(service);\n+\n+  router.get('/store/items', controller.listItems);\n+  router.get('/store/items/:id', controller.getItem);\n+  router.get('/store/categories', controller.listCategories);\n+  router.get('/store/favorites', controller.listFavorites);\n+  router.post('/store/favorites/toggle', controller.toggleFavorite);\n+\n+  router.post('/admin/store/items', requireStorefrontAdmin, controller.createItem);\n+  router.put('/admin/store/items/:id', requireStorefrontAdmin, controller.updateItem);\n+  router.delete('/admin/store/items/:id', requireStorefrontAdmin, controller.deleteItem);\n+  router.post('/admin/store/categories', requireStorefrontAdmin, controller.createCategory);\n+  router.put('/admin/store/categories/:id', requireStorefrontAdmin, controller.updateCategory);\n+  router.delete('/admin/store/categories/:id', requireStorefrontAdmin, controller.deleteCategory);\n+  router.get('/admin/store/favorites', requireStorefrontAdmin, controller.listAllFavorites);\n+\n+  return router;\n+}\n+\n+export const storefrontRouter = createStorefrontRouter();\n+\n+export default storefrontRouter;\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/modules/storefront/storefront.test.ts\n@@ -0,0 +1,179 @@\n+import crypto from 'crypto';\n+import express, { Express } from 'express';\n+import fs from 'fs';\n+import os from 'os';\n+import path from 'path';\n+import request from 'supertest';\n+import { createStorefrontRouter } from './storefront.router';\n+import { StorefrontRepository } from './storefront.repository';\n+import { StorefrontService } from './storefront.service';\n+\n+const ADMIN_HEADER = 'x-admin-token';\n+const DEVICE_HEADER = 'x-device-id';\n+\n+let dir: string;\n+let app: Express;\n+let adminKey: string;\n+\n+function buildApp(): Express {\n+  const instance = express();\n+  instance.use(express.json());\n+  const repository = new StorefrontRepository(path.join(dir, 'data', 'storefront.json'));\n+  instance.use('/api', createStorefrontRouter(new StorefrontService(repository)));\n+  return instance;\n+}\n+\n+beforeEach(() => {\n+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'storefront-http-'));\n+  adminKey = crypto.randomUUID();\n+  process.env.ADMIN_TOKEN = adminKey;\n+  app = buildApp();\n+});\n+\n+afterEach(() => {\n+  delete process.env.ADMIN_TOKEN;\n+  fs.rmSync(dir, { recursive: true, force: true });\n+});\n+\n+async function firstItemId(): Promise<string> {\n+  const res = await request(app).get('/api/store/items');\n+  return res.body.data[0].id as string;\n+}\n+\n+describe('public storefront endpoints', () => {\n+  it('lists the 6 seeded items and creates the data file', async () => {\n+    const res = await request(app).get('/api/store/items');\n+    expect(res.status).toBe(200);\n+    expect(res.body.data).toHaveLength(6);\n+    expect(fs.existsSync(path.join(dir, 'data', 'storefront.json'))).toBe(true);\n+  });\n+\n+  it('filters by q and category', async () => {\n+    const byText = await request(app).get('/api/store/items').query({ q: 'polo' });\n+    expect(byText.body.data).toHaveLength(1);\n+    expect(byText.body.data[0].price).toBe('$ 1,100 -52%');\n+\n+    const byCategory = await request(app).get('/api/store/items').query({ category: 'Jeans' });\n+    expect(byCategory.body.data).toHaveLength(0);\n+  });\n+\n+  it('returns one item or 404', async () => {\n+    const id = await firstItemId();\n+    const found = await request(app).get(`/api/store/items/${id}`);\n+    expect(found.status).toBe(200);\n+    expect(found.body.data.id).toBe(id);\n+\n+    const missing = await request(app).get('/api/store/items/unknown-id');\n+    expect(missing.status).toBe(404);\n+    expect(typeof missing.body.error).toBe('string');\n+  });\n+\n+  it('lists the seeded categories', async () => {\n+    const res = await request(app).get('/api/store/categories');\n+    expect(res.status).toBe(200);\n+    expect(res.body.data.map((c: { name: string }) => c.name)).toEqual(['Tshirts', 'Jeans', 'Shoes', 'Hoodie']);\n+  });\n+});\n+\n+describe('device favourites', () => {\n+  it('answers 400 without x-device-id', async () => {\n+    const list = await request(app).get('/api/store/favorites');\n+    expect(list.status).toBe(400);\n+    const toggle = await request(app).post('/api/store/favorites/toggle').send({ itemId: 'x' });\n+    expect(toggle.status).toBe(400);\n+  });\n+\n+  it('toggles and lists favourites per device', async () => {\n+    const itemId = await firstItemId();\n+\n+    const added = await request(app).post('/api/store/favorites/toggle').set(DEVICE_HEADER, 'device-a').send({ itemId });\n+    expect(added.status).toBe(200);\n+    expect(added.body.data.favorited).toBe(true);\n+\n+    const own = await request(app).get('/api/store/favorites').set(DEVICE_HEADER, 'device-a');\n+    expect(own.body.data).toHaveLength(1);\n+\n+    const other = await request(app).get('/api/store/favorites').set(DEVICE_HEADER, 'device-b');\n+    expect(other.body.data).toHaveLength(0);\n+\n+    const removed = await request(app).post('/api/store/favorites/toggle').set(DEVICE_HEADER, 'device-a').send({ itemId });\n+    expect(removed.body.data.favorited).toBe(false);\n+  });\n+\n+  it('rejects a toggle without itemId', async () => {\n+    const res = await request(app).post('/api/store/favorites/toggle').set(DEVICE_HEADER, 'device-a').send({});\n+    expect(res.status).toBe(400);\n+  });\n+});\n+\n+describe('admin storefront endpoints', () => {\n+  const newItem = { regularFitSlogan: 'Regular Fit Hoodie', price: '$ 900', image: 'assets/images/hoodie.png', category: 'Hoodie' };\n+\n+  it('rejects calls without a matching admin header', async () => {\n+    const none = await request(app).post('/api/admin/store/items').send(newItem);\n+    expect(none.status).toBe(401);\n+    const wrong = await request(app).post('/api/admin/store/items').set(ADMIN_HEADER, 'wrong').send(newItem);\n+    expect(wrong.status).toBe(401);\n+    const list = await request(app).get('/api/admin/store/favorites');\n+    expect(list.status).toBe(401);\n+  });\n+\n+  it('creates, updates and deletes items', async () => {\n+    const created = await request(app).post('/api/admin/store/items').set(ADMIN_HEADER, adminKey).send(newItem);\n+    expect(created.status).toBe(201);\n+    const id = created.body.data.id as string;\n+\n+    const updated = await request(app)\n+      .put(`/api/admin/store/items/${id}`)\n+      .set(ADMIN_HEADER, adminKey)\n+      .send({ price: '$ 800' });\n+    expect(updated.status).toBe(200);\n+    expect(updated.body.data.price).toBe('$ 800');\n+\n+    const removed = await request(app).delete(`/api/admin/store/items/${id}`).set(ADMIN_HEADER, adminKey);\n+    expect(removed.status).toBe(200);\n+\n+    const gone = await request(app).get(`/api/store/items/${id}`);\n+    expect(gone.status).toBe(404);\n+  });\n+\n+  it('answers 400 for invalid item input and 404 for unknown items', async () => {\n+    const invalid = await request(app).post('/api/admin/store/items').set(ADMIN_HEADER, adminKey).send({});\n+    expect(invalid.status).toBe(400);\n+    const missing = await request(app).delete('/api/admin/store/items/unknown-id').set(ADMIN_HEADER, adminKey);\n+    expect(missing.status).toBe(404);\n+  });\n+\n+  it('creates, updates and deletes categories', async () => {\n+    const created = await request(app).post('/api/admin/store/categories').set(ADMIN_HEADER, adminKey).send({ name: 'Socks' });\n+    expect(created.status).toBe(201);\n+    const id = created.body.data.id as string;\n+\n+    const updated = await request(app)\n+      .put(`/api/admin/store/categories/${id}`)\n+      .set(ADMIN_HEADER, adminKey)\n+      .send({ name: 'Hats' });\n+    expect(updated.status).toBe(200);\n+    expect(updated.body.data.name).toBe('Hats');\n+\n+    const removed = await request(app).delete(`/api/admin/store/categories/${id}`).set(ADMIN_HEADER, adminKey);\n+    expect(removed.status).toBe(200);\n+\n+    const list = await request(app).get('/api/store/categories');\n+    expect(list.body.data.some((c: { id: string }) => c.id === id)).toBe(false);\n+  });\n+\n+  it('lists all device favourites for the admin', async () => {\n+    const itemId = await firstItemId();\n+    await request(app).post('/api/store/favorites/toggle').set(DEVICE_HEADER, 'device-a').send({ itemId });\n+    const res = await request(app).get('/api/admin/store/favorites').set(ADMIN_HEADER, adminKey);\n+    expect(res.status).toBe(200);\n+    expect(res.body.data).toHaveLength(1);\n+  });\n+\n+  it('allows local callers when ADMIN_TOKEN is unset', async () => {\n+    delete process.env.ADMIN_TOKEN;\n+    const res = await request(app).post('/api/admin/store/categories').send({ name: 'Belts' });\n+    expect(res.status).toBe(201);\n+  });\n+});\n===================================================================\n--- a/apps/backend/src/app.ts\n+++ b/apps/backend/src/app.ts\n@@ -6,6 +6,7 @@\n import { commerceRouter } from './modules/commerce/commerce.router';\n import { interactionsRouter } from './modules/interactions/interactions.router';\n import { legalRouter } from './modules/legal/legal.router';\n+import { storefrontRouter } from './modules/storefront/storefront.router';\n \n export function createApp(): Express {\n   const app = express();\n@@ -31,6 +32,7 @@\n   app.use('/api', commerceRouter);\n   app.use('/api', interactionsRouter);\n   app.use('/api', legalRouter);\n+  app.use('/api', storefrontRouter);\n \n   app.use((_req: Request, res: Response) => {\n     res.status(404).json({ error: 'Route not found' });\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.controller.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "9b2f9411963309252d00f19ead4922cb71e27b5bb817280cf45cdfd570843ecc"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.router.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "cd061fc8dd2da338fca9cade8c6d957cb1d22adf5185eb2a5a6c8a785cc6c918"
+    },
+    {
+      "path": "apps/backend/src/modules/storefront/storefront.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "ff2955f5ef25d3c688d7d220215de82cd5759f8fc1ef42a978b486ccd957f960"
+    },
+    {
+      "path": "apps/backend/src/app.ts",
+      "op": "modify",
+      "beforeSha256": "ff2bc110ddfe2ffec3df952c276de537793b8de68b43a2088067758c69d53a6c",
+      "afterSha256": "c9cdc625389b648d5dbf81b71cf8f34da9d154b6ab63fd880390f78768bfa20e"
+    }
+  ]
+}

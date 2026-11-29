@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvgpclyy37579ed7",
+  "taskId": "TSK-033",
+  "status": "committed",
+  "startedAt": "2026-10-20T13:11:40.091Z",
+  "finishedAt": "2026-10-20T13:20:06.999Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-20T13:12:08.571Z",
+      "details": "npm install --no-audit --no-fund ✓ (23807 ms)\nnpm install --no-audit --no-fund ✓ (3814 ms)\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-20T13:12:35.098Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (26526 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-20T13:13:04.848Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (29744 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-20T13:13:05.209Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-20T13:20:06.874Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/design/screens/onboarding_view.dart\n+++ b/apps/mobile/lib/design/screens/onboarding_view.dart\n@@ -36,7 +36,7 @@\n                 Positioned(left: -322.0, top: 0.0, width: 1129.0, height: 1145.0, child: SvgPicture.asset('assets/figma/onboarding-vector-d115cc.svg', fit: BoxFit.contain)),\n               ]))),\n             Positioned(left: 24.0, top: 59.0, width: 324.0, child: Text('Define yourself in your unique way.', style: AppText.h1Semibold.copyWith(color: themed(AppColors.primary900)))),\n-            Positioned(left: 32.0, top: 147.0, width: 358.0, height: 697.0, child: SvgPicture.asset('assets/figma/onboarding-image-a0601d.svg', fit: BoxFit.cover)),\n+            Positioned(left: 32.0, top: 147.0, width: 358.0, height: 697.0, child: Stack(clipBehavior: Clip.none, children: [Positioned(left: -20.0, top: -70.0, width: 378.0, height: 767.0, child: Image.asset('assets/figma/onboarding-image-a0601d.png', fit: BoxFit.cover, filterQuality: FilterQuality.medium))])),\n             Positioned(left: 0.0, top: 737.0, width: 390.0, height: 107.0, child: Container(decoration: BoxDecoration(color: AppColors.primary0), clipBehavior: Clip.antiAlias, child: SizedBox(width: 390.0, height: 107.0, child: Stack(clipBehavior: Clip.hardEdge, children: [\n                 Positioned(left: 24.0, top: 22.0, width: 341.0, height: 54.0, child: Semantics(button: true, child: GestureDetector(key: const ValueKey('onGetStarted'), behavior: HitTestBehavior.opaque, onTap: onGetStarted, child: Container(decoration: BoxDecoration(color: AppColors.primary900, borderRadius: BorderRadius.circular(AppRadii.lg)), clipBehavior: Clip.antiAlias, child: Padding(padding: const EdgeInsets.fromLTRB(84.0, 16.0, 84.0, 16.0), child: Row(mainAxisSize: MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [\n                     Text('Get Started', style: AppText.b1Medium.copyWith(color: AppColors.primary0), softWrap: false, overflow: TextOverflow.visible),\n===================================================================\n--- a/apps/mobile/lib/design/screens/splash_view.dart\n+++ b/apps/mobile/lib/design/screens/splash_view.dart\n@@ -34,7 +34,7 @@\n                 Positioned(left: -417.0, top: 0.0, width: 1129.0, height: 1145.0, child: SvgPicture.asset('assets/figma/splash-vector-209136.svg', fit: BoxFit.contain)),\n               ]))),\n             Positioned(left: 128.0, top: 355.0, width: 134.0, height: 133.0, child: SvgPicture.asset('assets/figma/splash-vector-94857d.svg', fit: BoxFit.contain)),\n-            Positioned(left: 176.0, top: 704.0, width: 39.0, height: 39.0, child: SizedBox(width: 39.0, height: 39.0, child: CircularProgressIndicator(strokeWidth: 4.0, color: Colors.white, backgroundColor: Colors.white.withAlpha(56)))),\n+            Positioned(left: 168.0, top: 696.0, width: 55.0, height: 55.0, child: SizedBox(width: 55.0, height: 55.0, child: Padding(padding: EdgeInsets.all(7.5), child: CircularProgressIndicator(strokeWidth: 4.0, color: Colors.white, backgroundColor: Colors.white.withAlpha(56))))),\n           ])),\n                 ),\n               ),\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/assets/figma/onboarding-image-a0601d.png\n@@ -0,0 +1,1 @@\n+[picture onboarding-image-a0601d.png — 1101 KB]\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/design/screens/onboarding_view.dart",
+      "op": "modify",
+      "beforeSha256": "e9eb223d0437ba6bf3da11fc7582f915522d4297b59101fa8cb7b5414705bcc6",
+      "afterSha256": "335d13b68afaca0dcda589fd755fbdaf8012fd89f5a61f2e2714152b05fd27a9"
+    },
+    {
+      "path": "apps/mobile/lib/design/screens/splash_view.dart",
+      "op": "modify",
+      "beforeSha256": "b491ad22d5a64e820010bf807b743df38d7faf6dee05de55d8b76237ba8652a7",
+      "afterSha256": "39b7b1cd4417cd98d36b1a8bfeed1aecccb719be1b905397ef3bab55814fd346"
+    },
+    {
+      "path": "apps/mobile/assets/figma/onboarding-image-a0601d.png",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "2585a73aa565189de3fc5545641cf2a40c1b3784094ca03af015ad40ea48cf51"
+    }
+  ]
+}

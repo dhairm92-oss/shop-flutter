@@ -1,0 +1,91 @@
+{
+  "txId": "tx_mvfko5b69bcc42c7",
+  "taskId": "TSK-021",
+  "status": "committed",
+  "startedAt": "2026-10-19T18:12:54.115Z",
+  "finishedAt": "2026-10-19T18:15:41.707Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T18:14:25.676Z",
+      "details": "npm install --no-audit --no-fund ✓ (11635 ms)\nnpm install --no-audit --no-fund ✓ (4172 ms)\nflutter pub get ✓ (7720 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T18:14:25.676Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.934Z",
+      "details": "npm test ✓ (52238 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T18:15:17.997Z",
+      "details": "ok (3 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-19T18:15:41.686Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/modules/interactions/reviews.service.ts\n+++ b/apps/backend/src/modules/interactions/reviews.service.ts\n@@ -1,4 +1,4 @@\n-import { db, Review, Product } from '../../core/db';\n+import { db, Review, WhereCondition } from '../../core/db';\n \n export interface CreateReviewDto {\n   productId: string;\n@@ -6,6 +6,11 @@\n   comment: string;\n }\n \n+export interface ReviewFilters {\n+  rating?: number;\n+  productId?: string;\n+}\n+\n export interface ReviewWithDetails extends Review {\n   user?: {\n     id: string;\n@@ -18,6 +23,38 @@\n   };\n }\n \n+function badRequest(message: string): Error {\n+  const err = new Error(message);\n+  (err as Error & { statusCode: number }).statusCode = 400;\n+  return err;\n+}\n+\n+function readQueryString(value: unknown, name: string): string | undefined {\n+  if (value === undefined) return undefined;\n+  if (typeof value !== 'string') throw badRequest(`${name} must be a single value`);\n+  const trimmed = value.trim();\n+  return trimmed === '' ? undefined : trimmed;\n+}\n+\n+/** Validates the raw query string of the admin reviews list into typed filters. */\n+export function parseReviewFilters(query: Record<string, unknown>): ReviewFilters {\n+  const filters: ReviewFilters = {};\n+\n+  const rawRating = readQueryString(query.rating, 'rating');\n+  if (rawRating !== undefined) {\n+    const rating = Number(rawRating);\n+    if (!/^\\d+$/.test(rawRating) || rating < 1 || rating > 5) {\n+      throw badRequest('rating must be an integer between 1 and 5');\n+    }\n+    filters.rating = rating;\n+  }\n+\n+  const productId = readQueryString(query.productId, 'productId');\n+  if (productId !== undefined) filters.productId = productId;\n+\n+  return filters;\n+}\n+\n export class ReviewsService {\n   public static async getProductReviews(productId: string): Promise<ReviewWithDetails[]> {\n     const reviews = await db.review.findMany({\n@@ -86,23 +123,35 @@\n     };\n   }\n \n-  public static async getAllReviews(): Promise<ReviewWithDetails[]> {\n+  public static async getAllReviews(filters: ReviewFilters = {}): Promise<ReviewWithDetails[]> {\n+    const where: WhereCondition<Review> = {};\n+    if (filters.rating !== undefined) where.rating = filters.rating;\n+    if (filters.productId !== undefined) where.productId = filters.productId;\n+\n     const reviews = await db.review.findMany({\n+      where,\n       orderBy: { createdAt: 'desc' }\n     });\n+    if (reviews.length === 0) return [];\n \n-    const enriched: ReviewWithDetails[] = [];\n-    for (const r of reviews) {\n-      const user = await db.user.findUnique({ where: { id: r.userId } });\n-      const product = await db.product.findUnique({ where: { id: r.productId } });\n-      enriched.push({\n+    const userIds = Array.from(new Set(reviews.map(r => r.userId)));\n+    const productIds = Array.from(new Set(reviews.map(r => r.productId)));\n+    const [users, products] = await Promise.all([\n+      db.user.findMany({ where: { id: { in: userIds } } }),\n+      db.product.findMany({ where: { id: { in: productIds } } })\n+    ]);\n+    const usersById = new Map(users.map(u => [u.id, u]));\n+    const productsById = new Map(products.map(p => [p.id, p]));\n+\n+    return reviews.map(r => {\n+      const user = usersById.get(r.userId);\n+      const product = productsById.get(r.productId);\n+      return {\n         ...r,\n         user: user ? { id: user.id, name: user.name } : undefined,\n         product: product ? { id: product.id, titleAr: product.titleAr, titleEn: product.titleEn } : undefined\n-      });\n-    }\n-\n-    return enriched;\n+      };\n+    });\n   }\n \n   public static async deleteReview(reviewId: string, userId?: string, isAdmin: boolean = false): Promise<void> {\n===================================================================\n--- a/apps/backend/src/modules/interactions/interactions.router.ts\n+++ b/apps/backend/src/modules/interactions/interactions.router.ts\n@@ -1,7 +1,7 @@\n import { Router, Request, Response } from 'express';\n import { authenticateUser, requireAdmin } from '../../core/auth.middleware';\n import { db } from '../../core/db';\n-import { ReviewsService } from './reviews.service';\n+import { ReviewsService, parseReviewFilters } from './reviews.service';\n import { NotificationsService } from './notifications.service';\n \n export const interactionsRouter = Router();\n@@ -43,10 +43,11 @@\n   }\n });\n \n-interactionsRouter.get('/admin/reviews', authenticateUser, requireAdmin, async (_req: Request, res: Response): Promise<void> => {\n+interactionsRouter.get('/admin/reviews', authenticateUser, requireAdmin, async (req: Request, res: Response): Promise<void> => {\n   try {\n-    const reviews = await ReviewsService.getAllReviews();\n-    res.status(200).json({ reviews });\n+    const filters = parseReviewFilters(req.query as Record<string, unknown>);\n+    const reviews = await ReviewsService.getAllReviews(filters);\n+    res.status(200).json({ reviews, total: reviews.length });\n   } catch (err: unknown) {\n     const status = (err as { statusCode?: number }).statusCode || 500;\n     res.status(status).json({ error: (err as Error).message });\n===================================================================\n--- a/apps/backend/src/modules/interactions/interactions.test.ts\n+++ b/apps/backend/src/modules/interactions/interactions.test.ts\n@@ -15,6 +15,7 @@\n   let adminToken: string;\n   let adminId: string;\n   let testProductId: string;\n+  let categoryId: string;\n \n   beforeAll(() => {\n     process.env.JWT_SECRET = process.env.JWT_SECRET || crypto.randomUUID();\n@@ -70,6 +71,7 @@\n         createdAt: new Date()\n       }\n     });\n+    categoryId = category.id;\n \n     const product = await db.product.create({\n       data: {\n@@ -201,6 +203,101 @@\n     });\n   });\n \n+  describe('Admin reviews list with filters (REQ-014)', () => {\n+    let secondProductId: string;\n+\n+    beforeEach(async () => {\n+      const second = await db.product.create({\n+        data: {\n+          categoryId,\n+          titleAr: 'عباية بيضاء',\n+          titleEn: 'White Abaya',\n+          descriptionAr: 'عباية بيضاء خفيفة',\n+          descriptionEn: 'Light white abaya',\n+          price: 280,\n+          stock: 8,\n+          images: [],\n+          createdAt: new Date()\n+        }\n+      });\n+      secondProductId = second.id;\n+\n+      await ReviewsService.createReview(customerId, { productId: testProductId, rating: 5, comment: 'ممتازة' });\n+      await ReviewsService.createReview(customer2Id, { productId: testProductId, rating: 2, comment: 'متوسطة' });\n+      await ReviewsService.createReview(customer2Id, { productId: secondProductId, rating: 5, comment: 'رائعة' });\n+    });\n+\n+    it('returns every review with the customer name and the product', async () => {\n+      const res = await request(app)\n+        .get('/api/admin/reviews')\n+        .set('Authorization', `Bearer ${adminToken}`);\n+\n+      expect(res.status).toBe(200);\n+      expect(res.body.total).toBe(3);\n+      const first = res.body.reviews.find((r: { comment: string }) => r.comment === 'ممتازة');\n+      expect(first.user.name).toBe('نورة المطيري');\n+      expect(first.product.titleEn).toBe('Classic Black Abaya');\n+    });\n+\n+    it('filters reviews by stars', async () => {\n+      const res = await request(app)\n+        .get('/api/admin/reviews?rating=5')\n+        .set('Authorization', `Bearer ${adminToken}`);\n+\n+      expect(res.status).toBe(200);\n+      expect(res.body.reviews.length).toBe(2);\n+      expect(res.body.reviews.every((r: { rating: number }) => r.rating === 5)).toBe(true);\n+    });\n+\n+    it('filters reviews by product', async () => {\n+      const res = await request(app)\n+        .get(`/api/admin/reviews?productId=${secondProductId}`)\n+        .set('Authorization', `Bearer ${adminToken}`);\n+\n+      expect(res.status).toBe(200);\n+      expect(res.body.reviews.length).toBe(1);\n+      expect(res.body.reviews[0].product.titleEn).toBe('White Abaya');\n+    });\n+\n+    it('combines the stars and product filters', async () => {\n+      const res = await request(app)\n+        .get(`/api/admin/reviews?rating=5&productId=${testProductId}`)\n+        .set('Authorization', `Bearer ${adminToken}`);\n+\n+      expect(res.status).toBe(200);\n+      expect(res.body.reviews.length).toBe(1);\n+      expect(res.body.reviews[0].user.name).toBe('نورة المطيري');\n+    });\n+\n+    it('ignores empty filter values', async () => {\n+      const res = await request(app)\n+        .get('/api/admin/reviews?rating=&productId=')\n+        .set('Authorization', `Bearer ${adminToken}`);\n+\n+      expect(res.status).toBe(200);\n+      expect(res.body.reviews.length).toBe(3);\n+    });\n+\n+    it('rejects an invalid stars filter with 400', async () => {\n+      for (const bad of ['0', '6', 'abc', '2.5']) {\n+        const res = await request(app)\n+          .get(`/api/admin/reviews?rating=${bad}`)\n+          .set('Authorization', `Bearer ${adminToken}`);\n+        expect(res.status).toBe(400);\n+      }\n+    });\n+\n+    it('forbids customers and rejects anonymous requests', async () => {\n+      const forbidden = await request(app)\n+        .get('/api/admin/reviews')\n+        .set('Authorization', `Bearer ${customerToken}`);\n+      expect(forbidden.status).toBe(403);\n+\n+      const anonymous = await request(app).get('/api/admin/reviews');\n+      expect(anonymous.status).toBe(401);\n+    });\n+  });\n+\n   describe('Notifications API (REQ-006)', () => {\n     it('returns user notifications and unread count', async () => {\n       await NotificationsService.createNotification({\n@@ -305,6 +402,7 @@\n       const foundAdmin = res.body.users.find((u: { email: string }) => u.email === 'admin@store.com');\n       expect(foundAdmin).toBeDefined();\n       expect(foundAdmin.passwordHash).toBeUndefined();\n+      expect(foundAdmin.id).toBe(adminId);\n     });\n \n     it('forbids regular customers from accessing admin users directory', async () => {\n",
+  "files": [
+    {
+      "path": "apps/backend/src/modules/interactions/reviews.service.ts",
+      "op": "modify",
+      "beforeSha256": "e06a5cdf7b07668a4b530d8d12c64e0b0b68cd21a1b907ff6efc8c1949db6aea",
+      "afterSha256": "0a01cd6c25c86cf736a5678a2cdf95e666623a117be12cc38c5db9c6b08643fa"
+    },
+    {
+      "path": "apps/backend/src/modules/interactions/interactions.router.ts",
+      "op": "modify",
+      "beforeSha256": "1132fa49e9bf8d34145e0d8150b6c316949f3a627317dc8ff70e9a82197ef2ac",
+      "afterSha256": "363a8de636db62c6be0aa1cfe4566b2f3921783eeac8f680d119a8b1ab445f25"
+    },
+    {
+      "path": "apps/backend/src/modules/interactions/interactions.test.ts",
+      "op": "modify",
+      "beforeSha256": "4bf1e3e8c58c2d2c42983091824041adfae5d4d1696482292dd07dafa464eb9a",
+      "afterSha256": "6be60eec0e3340f1df76ebe8f0c2e121e96f14e0628595d9504f9eb3d15746c9"
+    }
+  ]
+}

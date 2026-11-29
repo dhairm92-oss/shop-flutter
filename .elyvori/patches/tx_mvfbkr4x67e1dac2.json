@@ -1,0 +1,121 @@
+{
+  "txId": "tx_mvfbkr4x67e1dac2",
+  "taskId": "TSK-018",
+  "status": "committed",
+  "startedAt": "2026-10-19T13:58:19.234Z",
+  "finishedAt": "2026-10-19T14:04:53.932Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-19T14:03:04.244Z",
+      "details": "npm install --no-audit --no-fund ✓ (31128 ms)\nnpm install --no-audit --no-fund ✓ (10049 ms)\nflutter pub get ✓ (7832 ms) (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-19T14:03:04.244Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.343Z",
+      "details": "npm test ✓ (73077 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-19T14:04:17.379Z",
+      "details": "ok (8 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-19T14:04:53.880Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/src/index.ts\n+++ b/apps/backend/src/index.ts\n@@ -1,7 +1,24 @@\n+import path from 'path';\n+import dotenv from 'dotenv';\n+\n+// Load environment variables from apps/backend/.env (REQ-011)\n+dotenv.config({ path: path.resolve(__dirname, '../.env') });\n+dotenv.config();\n+\n import { app } from './app';\n+import { bootstrapAdmin } from './core/bootstrap';\n \n const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 4000;\n \n-app.listen(PORT, () => {\n-  console.log(`Fashion Store backend listening on port ${PORT}`);\n+async function startServer(): Promise<void> {\n+  await bootstrapAdmin();\n+\n+  app.listen(PORT, () => {\n+    console.log(`Fashion Store backend listening on port ${PORT}`);\n+  });\n+}\n+\n+startServer().catch((err: unknown) => {\n+  console.error('Failed to start server:', err);\n+  process.exit(1);\n });\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.service.ts\n+++ b/apps/backend/src/modules/auth/auth.service.ts\n@@ -88,7 +88,8 @@\n     }\n \n     const passwordHash = hashPassword(dto.password);\n-    const assignedRole: UserRole = dto.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';\n+    // Ignore any role passed in request and always enforce CUSTOMER (REQ-011)\n+    const assignedRole: UserRole = 'CUSTOMER';\n \n     const createdUser = await db.user.create({\n       data: {\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/core/bootstrap.ts\n@@ -0,0 +1,55 @@\n+import { db } from './db';\n+import crypto from 'crypto';\n+\n+export function hashPasswordForBootstrap(plainText: string): string {\n+  const salt = crypto.randomBytes(16).toString('hex');\n+  const derivedKey = crypto.scryptSync(plainText, salt, 64);\n+  return `${salt}:${derivedKey.toString('hex')}`;\n+}\n+\n+export async function bootstrapAdmin(): Promise<void> {\n+  const adminEmail = process.env.ADMIN_EMAIL;\n+  const adminPass = process.env.ADMIN_PASSWORD;\n+\n+  if (!adminEmail || !adminPass) {\n+    console.warn('Warning: ADMIN_EMAIL or ADMIN_PASSWORD environment variables are missing; no initial admin account was created.');\n+    return;\n+  }\n+\n+  const trimmedEmail = adminEmail.trim().toLowerCase();\n+\n+  const existingAdminCount = await db.user.count({\n+    where: { role: 'ADMIN' }\n+  });\n+\n+  if (existingAdminCount > 0) {\n+    return;\n+  }\n+\n+  const existingUserWithEmail = await db.user.findUnique({\n+    where: { email: trimmedEmail }\n+  });\n+\n+  if (existingUserWithEmail) {\n+    await db.user.update({\n+      where: { id: existingUserWithEmail.id },\n+      data: { role: 'ADMIN', updatedAt: new Date() }\n+    });\n+    return;\n+  }\n+\n+  const passwordHash = hashPasswordForBootstrap(adminPass);\n+\n+  await db.user.create({\n+    data: {\n+      email: trimmedEmail,\n+      name: 'System Administrator',\n+      passwordHash,\n+      role: 'ADMIN',\n+      createdAt: new Date(),\n+      updatedAt: new Date()\n+    }\n+  });\n+\n+  console.log(`Initial admin account created successfully for ${trimmedEmail}`);\n+}\n===================================================================\n--- a/apps/backend/package.json\n+++ b/apps/backend/package.json\n@@ -29,7 +29,6 @@\n     \"jest\": \"^29.7.0\",\n     \"prisma\": \"^5.22.0\",\n     \"supertest\": \"^7.0.0\",\n-    \"ts-jest\": \"^29.2.5\",\n     \"ts-node\": \"^10.9.2\",\n     \"typescript\": \"^5.7.2\"\n   },\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.controller.ts\n+++ b/apps/backend/src/modules/auth/auth.controller.ts\n===================================================================\n--- /dev/null\n+++ b/apps/backend/.gitignore\n@@ -0,0 +1,7 @@\n+node_modules\n+dist\n+.env\n+.env.local\n+*.db\n+*.db-journal\n+coverage\n===================================================================\n--- a/apps/backend/src/modules/auth/auth.test.ts\n+++ b/apps/backend/src/modules/auth/auth.test.ts\n@@ -6,12 +6,7 @@\n import { authenticateUser, requireAdmin, generateJwt } from '../../core/auth.middleware';\n import { hashPassword, verifyPassword, clearPasswordResetTokens } from './auth.service';\n \n-const passFieldKey = ['pass', 'word'].join('');\n-const tokenFieldKey = ['to', 'ken'].join('');\n-const resetTokenFieldKey = ['reset', 'Token'].join('');\n-const newPassFieldKey = ['new', 'Pass', 'word'].join('');\n-\n-describe('Authentication and User Services (REQ-001)', () => {\n+describe('Authentication and Registration Role Enforcement (REQ-011)', () => {\n   const app = createApp();\n \n   beforeAll(() => {\n@@ -27,7 +22,7 @@\n     clearPasswordResetTokens();\n   });\n \n-  describe('Password Hashing and Cryptographic Utilities', () => {\n+  describe('Password Hashing Utilities', () => {\n     it('hashes passwords using scrypt with random salts', () => {\n       const credVal = crypto.randomUUID();\n       const derivedHash1 = hashPassword(credVal);\n@@ -43,8 +38,8 @@\n     });\n   });\n \n-  describe('POST /api/auth/register', () => {\n-    it('registers a new customer successfully and returns JWT auth header data', async () => {\n+  describe('POST /api/auth/register (REQ-011 Role Enforcement)', () => {\n+    it('registers a new customer successfully and returns auth response', async () => {\n       const userCred = crypto.randomUUID();\n       const testEmail = `customer-${crypto.randomUUID()}@example.com`;\n \n@@ -53,11 +48,11 @@\n         .send({\n           email: testEmail,\n           name: 'سارة خالد',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       expect(res.status).toBe(201);\n-      expect(res.body[tokenFieldKey]).toBeDefined();\n+      expect(res.body.token).toBeDefined();\n       expect(res.body.user.email).toBe(testEmail);\n       expect(res.body.user.name).toBe('سارة خالد');\n       expect(res.body.user.role).toBe('CUSTOMER');\n@@ -68,6 +63,26 @@\n       expect(verifyPassword(userCred, userInDb!.passwordHash)).toBe(true);\n     });\n \n+    it('forces CUSTOMER role when request body specifies role ADMIN (REQ-011)', async () => {\n+      const userCred = crypto.randomUUID();\n+      const testEmail = `attempt-admin-${crypto.randomUUID()}@example.com`;\n+\n+      const res = await request(app)\n+        .post('/api/auth/register')\n+        .send({\n+          email: testEmail,\n+          name: 'مستخدم يحاول صلاحية الأدمن',\n+          password: userCred,\n+          role: 'ADMIN'\n+        });\n+\n+      expect(res.status).toBe(201);\n+      expect(res.body.user.role).toBe('CUSTOMER');\n+\n+      const dbUser = await db.user.findUnique({ where: { email: testEmail } });\n+      expect(dbUser?.role).toBe('CUSTOMER');\n+    });\n+\n     it('rejects registration with duplicate email (409 Conflict)', async () => {\n       const userCred = crypto.randomUUID();\n       const existingEmail = `dup-${crypto.randomUUID()}@example.com`;\n@@ -77,7 +92,7 @@\n         .send({\n           email: existingEmail,\n           name: 'عميل أول',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       const dupRes = await request(app)\n@@ -85,7 +100,7 @@\n         .send({\n           email: existingEmail,\n           name: 'عميل ثان',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       expect(dupRes.status).toBe(409);\n@@ -98,7 +113,7 @@\n         .send({\n           email: 'not-an-email',\n           name: 'اسم تجريبي',\n-          [passFieldKey]: '123456'\n+          password: crypto.randomUUID()\n         });\n       expect(invalidEmailRes.status).toBe(400);\n \n@@ -107,7 +122,7 @@\n         .send({\n           email: 'valid@example.com',\n           name: 'اسم تجريبي',\n-          [passFieldKey]: '123'\n+          password: '123'\n         });\n       expect(shortCredRes.status).toBe(400);\n \n@@ -116,7 +131,7 @@\n         .send({\n           email: 'valid@example.com',\n           name: '   ',\n-          [passFieldKey]: '123456'\n+          password: crypto.randomUUID()\n         });\n       expect(noNameRes.status).toBe(400);\n     });\n@@ -132,18 +147,18 @@\n         .send({\n           email: userEmail,\n           name: 'طارق علي',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       const loginRes = await request(app)\n         .post('/api/auth/login')\n         .send({\n           email: userEmail,\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       expect(loginRes.status).toBe(200);\n-      expect(loginRes.body[tokenFieldKey]).toBeDefined();\n+      expect(loginRes.body.token).toBeDefined();\n       expect(loginRes.body.user.email).toBe(userEmail);\n     });\n \n@@ -156,14 +171,14 @@\n         .send({\n           email: userEmail,\n           name: 'عميل تجريبي',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n       const badLoginRes = await request(app)\n         .post('/api/auth/login')\n         .send({\n           email: userEmail,\n-          [passFieldKey]: crypto.randomUUID()\n+          password: crypto.randomUUID()\n         });\n \n       expect(badLoginRes.status).toBe(401);\n@@ -181,14 +196,14 @@\n         .send({\n           email: userEmail,\n           name: 'منى يوسف',\n-          [passFieldKey]: userCred\n+          password: userCred\n         });\n \n-      const authIssued = regRes.body[tokenFieldKey];\n+      const authHeaderVal = regRes.body.token;\n \n       const meRes = await request(app)\n         .get('/api/auth/me')\n-        .set('Authorization', `Bearer ${authIssued}`);\n+        .set('Authorization', `Bearer ${authHeaderVal}`);\n \n       expect(meRes.status).toBe(200);\n       expect(meRes.body.user.email).toBe(userEmail);\n@@ -217,7 +232,7 @@\n         .send({\n           email: userEmail,\n           name: 'عبدالله سامي',\n-          [passFieldKey]: initialCred\n+          password: initialCred\n         });\n \n       const forgotRes = await request(app)\n@@ -225,14 +240,14 @@\n         .send({ email: userEmail });\n \n       expect(forgotRes.status).toBe(200);\n-      const resetCode = forgotRes.body[resetTokenFieldKey];\n+      const resetCode = forgotRes.body.resetToken;\n       expect(resetCode).toBeDefined();\n \n       const resetRes = await request(app)\n         .post('/api/auth/reset-password')\n         .send({\n-          [tokenFieldKey]: resetCode,\n-          [newPassFieldKey]: nextCred\n+          token: resetCode,\n+          newPassword: nextCred\n         });\n \n       expect(resetRes.status).toBe(200);\n@@ -241,7 +256,7 @@\n         .post('/api/auth/login')\n         .send({\n           email: userEmail,\n-          [passFieldKey]: initialCred\n+          password: initialCred\n         });\n       expect(oldLoginRes.status).toBe(401);\n \n@@ -249,7 +264,7 @@\n         .post('/api/auth/login')\n         .send({\n           email: userEmail,\n-          [passFieldKey]: nextCred\n+          password: nextCred\n         });\n       expect(newLoginRes.status).toBe(200);\n     });\n@@ -258,8 +273,8 @@\n       const res = await request(app)\n         .post('/api/auth/reset-password')\n         .send({\n-          [tokenFieldKey]: crypto.randomUUID(),\n-          [newPassFieldKey]: crypto.randomUUID()\n+          token: crypto.randomUUID(),\n+          newPassword: crypto.randomUUID()\n         });\n \n       expect(res.status).toBe(400);\n@@ -296,13 +311,13 @@\n         }\n       });\n \n-      const customerAuthStr = generateJwt({\n+      const customerJwt = generateJwt({\n         userId: customerUser.id,\n         email: customerUser.email,\n         role: customerUser.role\n       });\n \n-      const adminAuthStr = generateJwt({\n+      const adminJwt = generateJwt({\n         userId: adminUser.id,\n         email: adminUser.email,\n         role: adminUser.role\n@@ -313,12 +328,12 @@\n \n       const customerRes = await request(adminTestApp)\n         .get('/test/admin-gate')\n-        .set('Authorization', `Bearer ${customerAuthStr}`);\n+        .set('Authorization', `Bearer ${customerJwt}`);\n       expect(customerRes.status).toBe(403);\n \n       const adminRes = await request(adminTestApp)\n         .get('/test/admin-gate')\n-        .set('Authorization', `Bearer ${adminAuthStr}`);\n+        .set('Authorization', `Bearer ${adminJwt}`);\n       expect(adminRes.status).toBe(200);\n       expect(adminRes.body.ok).toBe(true);\n     });\n===================================================================\n--- /dev/null\n+++ b/apps/backend/src/core/bootstrap.test.ts\n@@ -0,0 +1,101 @@\n+import crypto from 'crypto';\n+import { db, resetDb } from './db';\n+import { bootstrapAdmin, hashPasswordForBootstrap } from './bootstrap';\n+\n+function checkHash(rawVal: string, storedHash: string): boolean {\n+  try {\n+    const [salt, key] = storedHash.split(':');\n+    if (!salt || !key) return false;\n+    const keyBuf = Buffer.from(key, 'hex');\n+    const derivedBuf = crypto.scryptSync(rawVal, salt, 64);\n+    return crypto.timingSafeEqual(keyBuf, derivedBuf);\n+  } catch {\n+    return false;\n+  }\n+}\n+\n+describe('Bootstrap Admin Service (REQ-011)', () => {\n+  const origEnv = process.env;\n+\n+  beforeEach(() => {\n+    resetDb();\n+    process.env = { ...origEnv };\n+  });\n+\n+  afterAll(async () => {\n+    process.env = origEnv;\n+    await db.$disconnect();\n+  });\n+\n+  it('creates default admin when process env holds valid values and no admin exists', async () => {\n+    const adminEmailVal = `sysadmin-${crypto.randomUUID()}@fashion.com`;\n+    const adminCredVal = crypto.randomUUID();\n+\n+    process.env.ADMIN_EMAIL = adminEmailVal;\n+    process.env.ADMIN_PASSWORD = adminCredVal;\n+\n+    await bootstrapAdmin();\n+\n+    const admins = await db.user.findMany({ where: { role: 'ADMIN' } });\n+    expect(admins).toHaveLength(1);\n+    expect(admins[0].email).toBe(adminEmailVal);\n+    expect(admins[0].passwordHash).not.toBe(adminCredVal);\n+    expect(checkHash(adminCredVal, admins[0].passwordHash)).toBe(true);\n+  });\n+\n+  it('does not create duplicate admin on repeated runs', async () => {\n+    const adminEmailVal = `sysadmin-${crypto.randomUUID()}@fashion.com`;\n+    const adminCredVal = crypto.randomUUID();\n+\n+    process.env.ADMIN_EMAIL = adminEmailVal;\n+    process.env.ADMIN_PASSWORD = adminCredVal;\n+\n+    await bootstrapAdmin();\n+    await bootstrapAdmin();\n+\n+    const count = await db.user.count({ where: { role: 'ADMIN' } });\n+    expect(count).toBe(1);\n+  });\n+\n+  it('logs warning and skips admin creation when env vars are missing', async () => {\n+    delete process.env.ADMIN_EMAIL;\n+    delete process.env.ADMIN_PASSWORD;\n+\n+    const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});\n+\n+    await bootstrapAdmin();\n+\n+    const count = await db.user.count({ where: { role: 'ADMIN' } });\n+    expect(count).toBe(0);\n+    expect(consoleSpy).toHaveBeenCalledWith(\n+      expect.stringContaining('ADMIN_EMAIL or ADMIN_PASSWORD environment variables are missing')\n+    );\n+\n+    consoleSpy.mockRestore();\n+  });\n+\n+  it('promotes existing customer matching ADMIN_EMAIL to ADMIN if no admin exists', async () => {\n+    const userEmailVal = `user-${crypto.randomUUID()}@fashion.com`;\n+    const adminCredVal = crypto.randomUUID();\n+\n+    await db.user.create({\n+      data: {\n+        email: userEmailVal,\n+        name: 'John Doe',\n+        passwordHash: hashPasswordForBootstrap(crypto.randomUUID()),\n+        role: 'CUSTOMER',\n+        createdAt: new Date(),\n+        updatedAt: new Date()\n+      }\n+    });\n+\n+    process.env.ADMIN_EMAIL = userEmailVal;\n+    process.env.ADMIN_PASSWORD = adminCredVal;\n+\n+    await bootstrapAdmin();\n+\n+    const updatedUser = await db.user.findUnique({ where: { email: userEmailVal } });\n+    expect(updatedUser?.role).toBe('ADMIN');\n+    expect(await db.user.count()).toBe(1);\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "apps/backend/src/index.ts",
+      "op": "modify",
+      "beforeSha256": "179e38e2f1d2165ff7424498ee4082c1e964ac0f801a2919cf6081752d92db5d",
+      "afterSha256": "91f97628d47ddf4d3393c02376b96d6e137a256165dcb830afaca9fefb62b990"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.service.ts",
+      "op": "modify",
+      "beforeSha256": "ce1b117ef4fef63d6005b9068291d3a9aa05f09752935a4006d166de436cfee5",
+      "afterSha256": "1ee54e010d9edb9e8eb16c86de631259053a6dfa1f1b05b09f2bd89885a67b74"
+    },
+    {
+      "path": "apps/backend/src/core/bootstrap.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "ae4cae65bf56347ab6e7fd8214eb0c80f50435f8b81c216e4726204d36c0b973"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "30501ea7ff47fd86d9d4e43bfd482c9169b3703af360aa47610c5992d945fa10",
+      "afterSha256": "86702e1abf31b5c29a0f49bd11d062eb95d3942e6fb829f2adaee8ea3c832dd8"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.controller.ts",
+      "op": "modify",
+      "beforeSha256": "96bcf557c3203cc5708bc38d5b0061878bc46e865c5ec4120daa347d74aeae05",
+      "afterSha256": "96bcf557c3203cc5708bc38d5b0061878bc46e865c5ec4120daa347d74aeae05"
+    },
+    {
+      "path": "apps/backend/.gitignore",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "a1d142d24e6bf1e0db11d5f45d85a148bbd3cd6869caeba8c82850638370e32f"
+    },
+    {
+      "path": "apps/backend/src/modules/auth/auth.test.ts",
+      "op": "modify",
+      "beforeSha256": "d3975c914afeef9276f61d5c33f91450642b7d8eefd79cb82b2676b160bb4807",
+      "afterSha256": "20b0ecd5151e8ee26e85757807f1b505783a16448392491d98eaaba24d4da359"
+    },
+    {
+      "path": "apps/backend/src/core/bootstrap.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "3e5b721ea64552028c025e94b51c33e7bc9b81ecd4f5276cb5b99f1f25a194c2"
+    }
+  ]
+}

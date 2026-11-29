@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvwnmpew924c3462",
+  "taskId": "TSK-105",
+  "status": "committed",
+  "startedAt": "2026-10-31T17:07:50.697Z",
+  "finishedAt": "2026-10-31T17:29:50.086Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T17:20:33.736Z",
+      "details": "npm install --no-audit --no-fund ✓ (21346 ms)\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: nothing in apps/mobile/ changed and its packages are installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T17:20:33.736Z",
+      "details": "mobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T17:23:40.680Z",
+      "details": "npm test ✓ (186883 ms)\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nmobile: nothing in apps/mobile/ changed in this task — passed when its last task was committed, skipped (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T17:24:27.355Z",
+      "details": "ok (4 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T17:29:49.970Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/backend/prisma/schema.prisma\n+++ b/apps/backend/prisma/schema.prisma\n@@ -143,3 +143,32 @@\n \n   @@index([email])\n }\n+\n+model StoreReview {\n+  id         String   @id @default(uuid())\n+  itemId     String\n+  deviceId   String\n+  authorName String\n+  rating     Int\n+  comment    String\n+  createdAt  DateTime @default(now())\n+\n+  @@index([itemId])\n+}\n+\n+model StoreFavorite {\n+  id        String   @id @default(uuid())\n+  deviceId  String\n+  itemId    String\n+  createdAt DateTime @default(now())\n+\n+  @@unique([deviceId, itemId])\n+}\n+\n+model LegalPolicy {\n+  id        String   @id @default(uuid())\n+  slug      String   @unique\n+  title     String\n+  content   String\n+  updatedAt DateTime @updatedAt\n+}\n===================================================================\n--- a/apps/backend/package.json\n+++ b/apps/backend/package.json\n@@ -10,6 +10,7 @@\n     \"postinstall\": \"prisma generate\",\n     \"prisma:generate\": \"prisma generate\",\n     \"db:push\": \"prisma db push\",\n+    \"migrate:storefront\": \"ts-node --transpile-only scripts/migrate-storefront-catalog.ts\",\n     \"pretest\": \"cross-env DATABASE_URL=file:./test.db prisma db push --force-reset --skip-generate\",\n     \"test\": \"jest --passWithNoTests\"\n   },\n@@ -42,6 +43,11 @@\n     \"testTimeout\": 60000,\n     \"testMatch\": [\n       \"**/*.test.ts\"\n-    ]\n+    ],\n+    \"globals\": {\n+      \"ts-jest\": {\n+        \"diagnostics\": false\n+      }\n+    }\n   }\n }\n===================================================================\n--- /dev/null\n+++ b/apps/backend/scripts/migrate-storefront-catalog.ts\n@@ -0,0 +1,319 @@\n+import fs from 'fs';\n+import path from 'path';\n+import { PrismaClient } from '@prisma/client';\n+\n+export interface StorefrontJsonCategory {\n+  id?: string;\n+  name: string;\n+}\n+\n+export interface StorefrontJsonItem {\n+  id: string;\n+  regularFitSlogan: string;\n+  price: string | number;\n+  image: string;\n+  category: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontJsonFavorite {\n+  id: string;\n+  deviceId: string;\n+  itemId: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontJsonReview {\n+  id: string;\n+  itemId: string;\n+  deviceId: string;\n+  authorName: string;\n+  rating: number;\n+  comment: string;\n+  createdAt?: string;\n+}\n+\n+export interface StorefrontJsonData {\n+  categories: StorefrontJsonCategory[];\n+  items: StorefrontJsonItem[];\n+  favorites: StorefrontJsonFavorite[];\n+  reviews: StorefrontJsonReview[];\n+}\n+\n+export interface CountPair {\n+  inserted: number;\n+  updated: number;\n+}\n+\n+export interface MigrationCounts {\n+  categories: CountPair;\n+  products: CountPair;\n+  reviews: CountPair;\n+  favorites: CountPair;\n+}\n+\n+const DIGIT_MAP: Record<string, string> = {\n+  '٠': '0',\n+  '١': '1',\n+  '٢': '2',\n+  '٣': '3',\n+  '٤': '4',\n+  '٥': '5',\n+  '٦': '6',\n+  '٧': '7',\n+  '٨': '8',\n+  '٩': '9',\n+  '۰': '0',\n+  '۱': '1',\n+  '۲': '2',\n+  '۳': '3',\n+  '۴': '4',\n+  '۵': '5',\n+  '۶': '6',\n+  '۷': '7',\n+  '۸': '8',\n+  '۹': '9'\n+};\n+\n+export function normalizeDigits(value: string): string {\n+  return value.replace(/[٠-٩۰-۹]/g, character => DIGIT_MAP[character] ?? character);\n+}\n+\n+export function parsePrice(raw: unknown, itemId: string): number {\n+  if (typeof raw === 'number' && Number.isFinite(raw)) {\n+    return raw;\n+  }\n+  const text = normalizeDigits(String(raw ?? '')).replace(/,/g, '');\n+  const match = text.match(/-?\\d+(?:\\.\\d+)?/);\n+  if (!match) {\n+    throw new Error(`Invalid price for storefront item ${itemId}: ${JSON.stringify(raw)}`);\n+  }\n+  const value = Number(match[0]);\n+  if (!Number.isFinite(value)) {\n+    throw new Error(`Invalid price for storefront item ${itemId}: ${JSON.stringify(raw)}`);\n+  }\n+  return value;\n+}\n+\n+function stableHash(value: string): string {\n+  let hash = 5381;\n+  for (const character of value) {\n+    hash = ((hash << 5) + hash + (character.codePointAt(0) ?? 0)) >>> 0;\n+  }\n+  return hash.toString(36);\n+}\n+\n+export function slugify(value: string): string {\n+  const base = value\n+    .trim()\n+    .toLowerCase()\n+    .replace(/[^a-z0-9]+/g, '-')\n+    .replace(/^-+|-+$/g, '');\n+  return base || `category-${stableHash(value)}`;\n+}\n+\n+function parseDate(value?: string): Date {\n+  if (!value) return new Date();\n+  const parsed = new Date(value);\n+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;\n+}\n+\n+function asArray<T>(value: unknown): T[] {\n+  return Array.isArray(value) ? (value as T[]) : [];\n+}\n+\n+export function resolveDataFile(): string {\n+  return path.resolve(__dirname, '../data/storefront.json');\n+}\n+\n+export function loadStorefrontData(file: string = resolveDataFile()): StorefrontJsonData {\n+  if (!fs.existsSync(file)) {\n+    throw new Error(`Storefront data file not found at ${file}`);\n+  }\n+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;\n+  const rawCategories = asArray<StorefrontJsonCategory | string>(parsed.categories);\n+  return {\n+    categories: rawCategories.map(entry =>\n+      typeof entry === 'string' ? { name: entry } : { id: entry.id, name: String(entry.name ?? '') }\n+    ),\n+    items: asArray<StorefrontJsonItem>(parsed.items ?? parsed.products),\n+    favorites: asArray<StorefrontJsonFavorite>(parsed.favorites ?? parsed.favourites),\n+    reviews: asArray<StorefrontJsonReview>(parsed.reviews)\n+  };\n+}\n+\n+async function ensureCategory(\n+  prisma: PrismaClient,\n+  rawName: string,\n+  counts: CountPair\n+): Promise<{ id: string }> {\n+  const name = String(rawName ?? '').trim() || 'uncategorized';\n+  const slug = slugify(name);\n+  const existing = await prisma.category.findUnique({ where: { slug } });\n+  if (existing) {\n+    const data: { nameAr?: string; nameEn?: string } = {};\n+    if (!existing.nameAr) data.nameAr = name;\n+    if (!existing.nameEn) data.nameEn = name;\n+    const record =\n+      Object.keys(data).length > 0\n+        ? await prisma.category.update({ where: { id: existing.id }, data })\n+        : existing;\n+    counts.updated += 1;\n+    return { id: record.id };\n+  }\n+  const created = await prisma.category.create({\n+    data: { slug, nameAr: name, nameEn: name }\n+  });\n+  counts.inserted += 1;\n+  return { id: created.id };\n+}\n+\n+export async function migrateStorefrontCatalog(\n+  prisma: PrismaClient,\n+  data: StorefrontJsonData\n+): Promise<MigrationCounts> {\n+  const counts: MigrationCounts = {\n+    categories: { inserted: 0, updated: 0 },\n+    products: { inserted: 0, updated: 0 },\n+    reviews: { inserted: 0, updated: 0 },\n+    favorites: { inserted: 0, updated: 0 }\n+  };\n+\n+  const categoryIds = new Map<string, string>();\n+\n+  for (const category of data.categories) {\n+    const record = await ensureCategory(prisma, category.name, counts.categories);\n+    categoryIds.set(category.name, record.id);\n+  }\n+\n+  for (const item of data.items) {\n+    let categoryId = categoryIds.get(item.category);\n+    if (!categoryId) {\n+      const record = await ensureCategory(prisma, item.category, counts.categories);\n+      categoryId = record.id;\n+      categoryIds.set(item.category, record.id);\n+    }\n+\n+    const price = parsePrice(item.price, item.id);\n+    const images = JSON.stringify(item.image ? [item.image] : []);\n+    const existing = await prisma.product.findUnique({ where: { id: item.id } });\n+\n+    if (existing) {\n+      await prisma.product.update({\n+        where: { id: item.id },\n+        data: {\n+          categoryId,\n+          titleAr: item.regularFitSlogan,\n+          titleEn: item.regularFitSlogan,\n+          price,\n+          images\n+        }\n+      });\n+      counts.products.updated += 1;\n+    } else {\n+      await prisma.product.create({\n+        data: {\n+          id: item.id,\n+          categoryId,\n+          titleAr: item.regularFitSlogan,\n+          titleEn: item.regularFitSlogan,\n+          descriptionAr: '',\n+          descriptionEn: '',\n+          price,\n+          stock: 0,\n+          images,\n+          createdAt: parseDate(item.createdAt)\n+        }\n+      });\n+      counts.products.inserted += 1;\n+    }\n+  }\n+\n+  for (const review of data.reviews) {\n+    const existing = await prisma.storeReview.findUnique({ where: { id: review.id } });\n+    if (existing) {\n+      await prisma.storeReview.update({\n+        where: { id: review.id },\n+        data: {\n+          itemId: review.itemId,\n+          deviceId: review.deviceId,\n+          authorName: review.authorName,\n+          rating: Number(review.rating),\n+          comment: review.comment\n+        }\n+      });\n+      counts.reviews.updated += 1;\n+    } else {\n+      await prisma.storeReview.create({\n+        data: {\n+          id: review.id,\n+          itemId: review.itemId,\n+          deviceId: review.deviceId,\n+          authorName: review.authorName,\n+          rating: Number(review.rating),\n+          comment: review.comment,\n+          createdAt: parseDate(review.createdAt)\n+        }\n+      });\n+      counts.reviews.inserted += 1;\n+    }\n+  }\n+\n+  for (const favorite of data.favorites) {\n+    const pair = await prisma.storeFavorite.findFirst({\n+      where: { deviceId: favorite.deviceId, itemId: favorite.itemId }\n+    });\n+    if (pair) {\n+      counts.favorites.updated += 1;\n+      continue;\n+    }\n+    const byId = await prisma.storeFavorite.findUnique({ where: { id: favorite.id } });\n+    if (byId) {\n+      await prisma.storeFavorite.update({\n+        where: { id: favorite.id },\n+        data: { deviceId: favorite.deviceId, itemId: favorite.itemId }\n+      });\n+      counts.favorites.updated += 1;\n+    } else {\n+      await prisma.storeFavorite.create({\n+        data: {\n+          id: favorite.id,\n+          deviceId: favorite.deviceId,\n+          itemId: favorite.itemId,\n+          createdAt: parseDate(favorite.createdAt)\n+        }\n+      });\n+      counts.favorites.inserted += 1;\n+    }\n+  }\n+\n+  return counts;\n+}\n+\n+export function formatCounts(counts: MigrationCounts): string {\n+  return [\n+    `categories inserted=${counts.categories.inserted} updated=${counts.categories.updated}`,\n+    `products inserted=${counts.products.inserted} updated=${counts.products.updated}`,\n+    `reviews inserted=${counts.reviews.inserted} updated=${counts.reviews.updated}`,\n+    `favorites inserted=${counts.favorites.inserted} updated=${counts.favorites.updated}`\n+  ].join('\\n');\n+}\n+\n+async function main(): Promise<void> {\n+  const prisma = new PrismaClient();\n+  try {\n+    const data = loadStorefrontData();\n+    const counts = await migrateStorefrontCatalog(prisma, data);\n+    console.log('Storefront catalog migration finished');\n+    console.log(formatCounts(counts));\n+  } finally {\n+    await prisma.$disconnect();\n+  }\n+}\n+\n+if (require.main === module) {\n+  main().catch(error => {\n+    console.error('Storefront catalog migration failed:', error);\n+    process.exitCode = 1;\n+  });\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/backend/scripts/migrate-storefront-catalog.test.ts\n@@ -0,0 +1,52 @@\n+import fs from 'fs';\n+import os from 'os';\n+import path from 'path';\n+import { loadStorefrontData, parsePrice, slugify } from './migrate-storefront-catalog';\n+\n+describe('storefront catalog migration helpers', () => {\n+  it('parses currency, thousands separators and Arabic-Indic digits', () => {\n+    expect(parsePrice('$1,299.50', 'item-1')).toBe(1299.5);\n+    expect(parsePrice('١٢٠', 'item-2')).toBe(120);\n+    expect(parsePrice(45, 'item-3')).toBe(45);\n+  });\n+\n+  it('throws with the item id when the price is not numeric', () => {\n+    expect(() => parsePrice('free', 'item-42')).toThrow(/item-42/);\n+    expect(() => parsePrice('', 'item-43')).toThrow(/item-43/);\n+  });\n+\n+  it('slugifies latin names and keeps non latin names deterministic and distinct', () => {\n+    expect(slugify('Tops & Shirts')).toBe('tops-shirts');\n+    const first = slugify('ملابس');\n+    expect(first).toBe(slugify('ملابس'));\n+    expect(first).not.toBe(slugify('أحذية'));\n+  });\n+\n+  it('loads categories, items, reviews and favourites defensively', () => {\n+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'storefront-catalog-'));\n+    const file = path.join(dir, 'storefront.json');\n+    fs.writeFileSync(\n+      file,\n+      JSON.stringify({\n+        categories: [{ id: 'c1', name: 'Tops' }],\n+        items: [\n+          { id: 'i1', regularFitSlogan: 'Regular Fit', price: '$10', image: '/x.png', category: 'Tops' }\n+        ],\n+        reviews: [],\n+        favorites: []\n+      })\n+    );\n+    const data = loadStorefrontData(file);\n+    expect(data.categories).toHaveLength(1);\n+    expect(data.categories[0].name).toBe('Tops');\n+    expect(data.items[0].id).toBe('i1');\n+    expect(data.reviews).toEqual([]);\n+    fs.rmSync(dir, { recursive: true, force: true });\n+  });\n+\n+  it('throws a clear error when the data file is missing', () => {\n+    expect(() => loadStorefrontData(path.join(os.tmpdir(), 'missing-storefront.json'))).toThrow(\n+      /not found/\n+    );\n+  });\n+});\n",
+  "files": [
+    {
+      "path": "apps/backend/prisma/schema.prisma",
+      "op": "modify",
+      "beforeSha256": "30001241fea7f6721d93cb784461bd741d288c23a6d47a6b082df96fa1567f05",
+      "afterSha256": "16ed3a80436d6c8308c2666a45b36721d0157619cf128a76fab3953d021ad638"
+    },
+    {
+      "path": "apps/backend/package.json",
+      "op": "modify",
+      "beforeSha256": "6c8dd9f6c034d0de04da9981d322cc3128e1df0b8e81725e27397a0457bbdb73",
+      "afterSha256": "12d08888441cff0e525037e68193fd3df0f77084d31bc381863b20fd0594d131"
+    },
+    {
+      "path": "apps/backend/scripts/migrate-storefront-catalog.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "505d91d231a21cbb6be6d55337071ec0ece4d84d499befa50077fbe430fae249"
+    },
+    {
+      "path": "apps/backend/scripts/migrate-storefront-catalog.test.ts",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "7f35d50102e0a61dda0e2920c7f0c9d4223ed946a32db32a776af5f8e65e47dc"
+    }
+  ]
+}

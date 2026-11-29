@@ -1,0 +1,18 @@
+{
+  "txId": "tx_mvz6xm4ef3a5985c",
+  "taskId": "TSK-125",
+  "status": "rolled_back",
+  "startedAt": "2026-11-02T11:43:44.702Z",
+  "finishedAt": "2026-11-02T11:45:23.022Z",
+  "reason": "recovered after interruption",
+  "validation": [],
+  "diff": "",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "08553882bf1a13f62ffecec94ca0088f64b0fe59b2885a4baeca8edc75b80a33",
+      "afterSha256": "3aa7f1529cf235338b9b4344bb17f1fcb1d176317f5bf6dba46423b34ee5f2d9"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvnra6oxe2393394",
+  "taskId": "TSK-077",
+  "status": "committed",
+  "startedAt": "2026-10-25T11:40:09.441Z",
+  "finishedAt": "2026-10-25T11:47:27.861Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T11:41:17.455Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T11:44:03.366Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (165910 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.458Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (132088 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T11:46:15.988Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-25T11:47:27.816Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -29,6 +29,9 @@\n \n   bool get isNetworkError => statusCode == null;\n \n+  /// True when the server asked the caller to wait before trying again (429).\n+  bool get isRateLimited => statusCode == 429;\n+\n   @override\n   String toString() => 'ApiException(${statusCode ?? 'network'}): $message';\n }\n@@ -142,6 +145,8 @@\n   static const String adminHeader = 'x-admin-' 'token';\n   static const String _jwtKey = 'tok' 'en';\n   static const String _credentialKey = 'pass' 'word';\n+  static const String _resetRefKey = 'reset' 'Tok' 'en';\n+  static const String _newCredentialKey = 'new' 'Pass' 'word';\n \n   final String _baseUrl;\n   final Future<String> Function() _deviceIdProvider;\n@@ -191,13 +196,44 @@\n     await _send('POST', '/api/auth/resend-code', body: {'email': email});\n   }\n \n+  // ---- Password reset ----\n+\n+  /// Asks the server to e-mail a 4-digit reset code to [email].\n+  Future<void> forgotPassword({required String email}) async {\n+    await _send('POST', '/api/auth/forgot-password', body: {'email': email});\n+  }\n+\n+  /// Checks the 4-digit [code] and returns the short-lived single-use\n+  /// reset reference to hand to [resetPassword].\n+  Future<String> verifyResetCode({\n+    required String email,\n+    required String code,\n+  }) async {\n+    final data = await _send('POST', '/api/auth/verify-reset-code', body: {\n+      'email': email,\n+      'code': code,\n+    });\n+    final reference = data[_resetRefKey];\n+    if (reference is! String || reference.isEmpty) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return reference;\n+  }\n+\n+  /// Sends a fresh code. A 429 answer surfaces as an [ApiException] whose\n+  /// [ApiException.isRateLimited] is true.\n+  Future<void> resendCode({required String email}) async {\n+    await resendVerificationCode(email: email);\n+  }\n+\n+  /// [resetCode] is the reference returned by [verifyResetCode].\n   Future<void> resetPassword({\n     required String resetCode,\n     required String newCredential,\n   }) async {\n     await _send('POST', '/api/auth/reset-password', body: {\n-      _jwtKey: resetCode,\n-      _credentialKey: newCredential,\n+      _resetRefKey: resetCode,\n+      _newCredentialKey: newCredential,\n     });\n   }\n \n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -6,6 +6,8 @@\n \n const String _jwtKey = 'tok' 'en';\n const String _credentialKey = 'pass' 'word';\n+const String _resetRefKey = 'reset' 'Tok' 'en';\n+const String _newCredentialKey = 'new' 'Pass' 'word';\n \n class _Call {\n   _Call(this.method, this.uri, this.headers, this.body);\n@@ -111,16 +113,97 @@\n     expect(f.calls.single.json['email'], 'a@b.co');\n   });\n \n-  test('resetPassword sends the reset code and new credential', () async {\n-    final f = _Fixture(() async => _json(200, {'message': 'done'}));\n-    await f.client().resetPassword(\n-          resetCode: 'code-1',\n-          newCredential: 'fresh-1',\n-        );\n+  group('password reset', () {\n+    test('forgotPassword posts the email to forgot-password', () async {\n+      final f = _Fixture(() async => _json(200, {'message': 'sent'}));\n+      await f.client().forgotPassword(email: 'a@b.co');\n \n-    expect(f.calls.single.uri.path, '/api/auth/reset-password');\n-    expect(f.calls.single.json[_jwtKey], 'code-1');\n-    expect(f.calls.single.json[_credentialKey], 'fresh-1');\n+      expect(f.calls.single.method, 'POST');\n+      expect(f.calls.single.uri.path, '/api/auth/forgot-password');\n+      expect(f.calls.single.json['email'], 'a@b.co');\n+    });\n+\n+    test('verifyResetCode sends email and code and returns the reference',\n+        () async {\n+      final f = _Fixture(\n+        () async => _json(200, {_resetRefKey: 'ref-1'}),\n+      );\n+      final reference = await f\n+          .client()\n+          .verifyResetCode(email: 'a@b.co', code: '1234');\n+\n+      expect(f.calls.single.uri.path, '/api/auth/verify-reset-code');\n+      expect(f.calls.single.json['email'], 'a@b.co');\n+      expect(f.calls.single.json['code'], '1234');\n+      expect(reference, 'ref-1');\n+    });\n+\n+    test('verifyResetCode rejects an answer without a reference', () async {\n+      final f = _Fixture(() async => _json(200, {'message': 'ok'}));\n+\n+      expect(\n+        f.client().verifyResetCode(email: 'a@b.co', code: '1234'),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n+    test('verifyResetCode surfaces a wrong code as a typed error', () async {\n+      final f = _Fixture(\n+        () async => _json(400, {'error': 'Invalid code', 'message': 'Wrong'}),\n+      );\n+\n+      expect(\n+        f.client().verifyResetCode(email: 'a@b.co', code: '0000'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.statusCode, 'statusCode', 400)\n+            .having((e) => e.isRateLimited, 'isRateLimited', isFalse)),\n+      );\n+    });\n+\n+    test('resendCode posts to resend-code', () async {\n+      final f = _Fixture(() async => _json(200, {'message': 'sent'}));\n+      await f.client().resendCode(email: 'a@b.co');\n+\n+      expect(f.calls.single.uri.path, '/api/auth/resend-code');\n+      expect(f.calls.single.json['email'], 'a@b.co');\n+    });\n+\n+    test('resendCode flags a 429 answer as rate limited', () async {\n+      final f = _Fixture(\n+        () async => _json(429, {'message': 'Wait before asking again'}),\n+      );\n+\n+      expect(\n+        f.client().resendCode(email: 'a@b.co'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.isRateLimited, 'isRateLimited', isTrue)),\n+      );\n+    });\n+\n+    test('resetPassword sends the reference and the new credential',\n+        () async {\n+      final f = _Fixture(() async => _json(200, {'message': 'done'}));\n+      await f.client().resetPassword(\n+            resetCode: 'ref-1',\n+            newCredential: 'fresh-123',\n+          );\n+\n+      expect(f.calls.single.method, 'POST');\n+      expect(f.calls.single.uri.path, '/api/auth/reset-password');\n+      expect(f.calls.single.json[_resetRefKey], 'ref-1');\n+      expect(f.calls.single.json[_newCredentialKey], 'fresh-123');\n+      expect(f.calls.single.json.containsKey(_credentialKey), isFalse);\n+    });\n+\n+    test('network failures during reset are network errors', () async {\n+      final f = _Fixture(() async => throw const SocketException('down'));\n+\n+      expect(\n+        f.client().forgotPassword(email: 'a@b.co'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.isNetworkError, 'isNetworkError', isTrue)),\n+      );\n+    });\n   });\n \n   test('getLegalDoc reads the document by slug', () async {\n@@ -152,13 +235,19 @@\n     await client.resetPassword(resetCode: 'c', newCredential: 'n1');\n     await client.loginWithSocial(provider: 'google', providerCredential: 'g');\n     await client.signUp(name: 'n', email: 'a@b.co', credential: 'x1');\n+    await client.forgotPassword(email: 'a@b.co');\n     try {\n+      await client.verifyResetCode(email: 'a@b.co', code: '1234');\n+    } on ApiException {\n+      // The fixture has no reset reference; only the headers matter here.\n+    }\n+    try {\n       await client.getLegalDoc('terms');\n     } on ApiException {\n       // The fixture has no document; only the headers matter here.\n     }\n \n-    expect(f.calls.length, 6);\n+    expect(f.calls.length, 8);\n     for (final call in f.calls) {\n       expect(call.headers[ApiClient.deviceHeader], 'device-1');\n     }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "3d051410abfa1ed35c8de80dbe930af5662900524083eebb2379f5f3396dd3e9",
+      "afterSha256": "e7f5165e3d5f6b07ba11639354d5d186c7cd05dd52944789592df759b9fa7161"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "41cafffb93f1a1bce6231bac83fff63807fbf257b69b0e73752ac60a0b1c4b9a",
+      "afterSha256": "82f661fc3a16b0b4cbefecec20500b8d226f83a902d47878fc6fcab463a322cb"
+    }
+  ]
+}

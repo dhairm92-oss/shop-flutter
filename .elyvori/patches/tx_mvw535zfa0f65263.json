@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvw535zfa0f65263",
+  "taskId": "TSK-092",
+  "status": "committed",
+  "startedAt": "2026-10-31T08:28:45.963Z",
+  "finishedAt": "2026-10-31T08:33:52.058Z",
+  "approvedBy": "dhairm92@gmail.com",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-31T08:29:38.068Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-31T08:30:31.706Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (53636 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-31T08:32:05.885Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (94175 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-31T08:32:06.480Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-31T08:33:51.889Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -10,6 +10,15 @@\n \n const String _deviceIdKey = 'device_id';\n \n+/// The category chips in the order the design shows them; index 0 is \"All\".\n+const List<String?> _chipCategories = <String?>[\n+  null,\n+  'Tshirts',\n+  'Jeans',\n+  'Shoes',\n+  'Hoodie',\n+];\n+\n Future<String> _storedDeviceId() async {\n   final prefs = await SharedPreferences.getInstance();\n   final existing = prefs.getString(_deviceIdKey);\n@@ -41,7 +50,7 @@\n \n   List<StoreItem>? _items;\n   Set<String> _favoriteIds = <String>{};\n-  String? _category;\n+  int _selectedChip = 0;\n   int _requestId = 0;\n \n   @override\n@@ -65,10 +74,7 @@\n   Future<void> _load() async {\n     final request = ++_requestId;\n     try {\n-      final items = await _api.listStoreItems(\n-        q: _search.text,\n-        category: _category,\n-      );\n+      final items = await _api.listStoreItems(q: _search.text);\n       if (!mounted || request != _requestId) return;\n       setState(() => _items = items);\n     } catch (error) {\n@@ -91,11 +97,20 @@\n     }\n   }\n \n-  void _selectCategory(String? category) {\n-    _category = category;\n-    _load();\n+  void _selectChip(int index) {\n+    if (index < 0 || index >= _chipCategories.length) return;\n+    setState(() => _selectedChip = index);\n   }\n \n+  /// The loaded items narrowed to the selected category chip (index 0 shows everything).\n+  List<StoreItem>? _visibleItems() {\n+    final items = _items;\n+    if (items == null) return null;\n+    final category = _chipCategories[_selectedChip];\n+    if (category == null) return items;\n+    return items.where((item) => item.category == category).toList();\n+  }\n+\n   Future<void> _toggleFavorite(StoreItem item) async {\n     try {\n       await _api.toggleStoreFavorite(item.id);\n@@ -180,21 +195,33 @@\n \n   void _reset() {\n     _search.clear();\n-    _category = null;\n+    setState(() => _selectedChip = 0);\n     _load();\n   }\n \n   /// The items as the Figma card shows them (an empty image = the design's picture).\n-  List<HomepageHomepageItem>? _cards() => _items\n+  List<HomepageHomepageItem>? _cards(List<StoreItem>? items) => items\n       ?.map((item) => HomepageHomepageItem(image: item.image, title: item.regularFitSlogan, price: item.price))\n       .toList();\n \n+  /// Indexes (within the visible list) of the items that are favourites.\n+  Set<int> _heartIndexes(List<StoreItem>? items) {\n+    if (items == null) return <int>{};\n+    return {\n+      for (var i = 0; i < items.length; i++)\n+        if (_favoriteIds.contains(items[i].id)) i,\n+    };\n+  }\n+\n   @override\n   Widget build(BuildContext context) {\n-    final items = _items;\n+    final items = _visibleItems();\n     // the cards are the Figma cards (HomepageView draws one per item, in a grid that scrolls above the tab bar)\n     return HomepageView(\n-      homepages: _cards(),\n+      homepages: _cards(items),\n+      homepagesHearts: _heartIndexes(items),\n+      selectedChip: _selectedChip,\n+      onChipSelect: _selectChip,\n       onHomepagesTap: (index) {\n         if (items != null && index < items.length) _openDetails(items[index]);\n       },\n@@ -210,11 +237,11 @@\n       onAccount: () => _showInfo(say(context, en: 'Account', ar: 'الحساب'), say(context, en: 'Signed in on this device.', ar: 'أنت مسجّل الدخول على هذا الجهاز.')),\n       onDiscover: _reset,\n       onButton24: _load,\n-      onAll: () => _selectCategory(null),\n-      onTshirts: () => _selectCategory('Tshirts'),\n-      onJeans: () => _selectCategory('Jeans'),\n-      onShoes: () => _selectCategory('Shoes'),\n-      onHoodie: () => _selectCategory('Hoodie'),\n+      onAll: () => _selectChip(0),\n+      onTshirts: () => _selectChip(1),\n+      onJeans: () => _selectChip(2),\n+      onShoes: () => _selectChip(3),\n+      onHoodie: () => _selectChip(4),\n     );\n   }\n }\n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -1,13 +1,15 @@\n import 'package:flutter/material.dart';\n import 'package:flutter_test/flutter_test.dart';\n import 'package:mobile/design/routes.dart';\n+import 'package:mobile/design/screens/homepage_view.dart';\n import 'package:mobile/screens/homepage_screen.dart';\n import 'package:mobile/services/api_client.dart';\n \n class _FakeApiClient extends ApiClient {\n   _FakeApiClient() : super(deviceIdProvider: () async => 'device-test');\n \n-  final List<String?> categories = [];\n+  final Set<String> favorites = <String>{};\n+  final List<String> toggled = [];\n \n   static const List<StoreItem> _all = [\n     StoreItem(\n@@ -29,46 +31,112 @@\n   ];\n \n   @override\n-  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async {\n-    categories.add(category);\n-    return _all;\n-  }\n+  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async =>\n+      _all;\n \n   @override\n-  Future<List<Map<String, dynamic>>> listStoreFavorites() async => [];\n+  Future<List<Map<String, dynamic>>> listStoreFavorites() async => [\n+        for (final id in favorites) <String, dynamic>{'itemId': id},\n+      ];\n \n   @override\n-  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async =>\n-      <String, dynamic>{};\n+  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async {\n+    toggled.add(itemId);\n+    if (!favorites.remove(itemId)) favorites.add(itemId);\n+    return <String, dynamic>{};\n+  }\n \n   @override\n   Future<StoreItem> getStoreItem(String id) async =>\n       _all.firstWhere((item) => item.id == id);\n }\n \n+HomepageView _view(WidgetTester tester) =>\n+    tester.widget<HomepageView>(find.byType(HomepageView));\n+\n+Future<void> _pumpScreen(WidgetTester tester, _FakeApiClient api) async {\n+  tester.view.physicalSize = const Size(390, 844);\n+  tester.view.devicePixelRatio = 1.0;\n+  addTearDown(tester.view.reset);\n+  await tester.pumpWidget(MaterialApp(home: HomepageScreen(apiClient: api)));\n+  await tester.pumpAndSettle();\n+}\n+\n void main() {\n-  testWidgets('shows both cards and a wired category button loads', (\n-    tester,\n-  ) async {\n-    tester.view.physicalSize = const Size(390, 844);\n-    tester.view.devicePixelRatio = 1.0;\n-    addTearDown(tester.view.reset);\n+  testWidgets('starts on All and shows both cards', (tester) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n \n-    final api = _FakeApiClient();\n-    await tester.pumpWidget(\n-      MaterialApp(home: HomepageScreen(apiClient: api)),\n-    );\n+    expect(_view(tester).selectedChip, 0);\n+    expect(_view(tester).homepages?.length, 2);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsOneWidget);\n+  });\n+\n+  testWidgets('selecting a category chip filters the products', (tester) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n+\n+    _view(tester).onChipSelect!(2);\n     await tester.pumpAndSettle();\n \n+    expect(_view(tester).selectedChip, 2);\n+    expect(find.text('Beta Jeans'), findsOneWidget);\n+    expect(find.text('Alpha Tee'), findsNothing);\n+\n+    _view(tester).onChipSelect!(1);\n+    await tester.pumpAndSettle();\n+\n     expect(find.text('Alpha Tee'), findsOneWidget);\n+    expect(find.text('Beta Jeans'), findsNothing);\n+  });\n+\n+  testWidgets('the All index shows every product again', (tester) async {\n+    await _pumpScreen(tester, _FakeApiClient());\n+\n+    _view(tester).onChipSelect!(1);\n+    await tester.pumpAndSettle();\n+    expect(find.text('Beta Jeans'), findsNothing);\n+\n+    _view(tester).onChipSelect!(0);\n+    await tester.pumpAndSettle();\n+\n+    expect(_view(tester).selectedChip, 0);\n+    expect(find.text('Alpha Tee'), findsOneWidget);\n     expect(find.text('Beta Jeans'), findsOneWidget);\n+  });\n \n-    await tester.tap(find.byKey(const ValueKey('onTshirts')));\n+  testWidgets('tapping a heart toggles the favourite and updates the hearts', (\n+    tester,\n+  ) async {\n+    final api = _FakeApiClient();\n+    await _pumpScreen(tester, api);\n+\n+    expect(_view(tester).homepagesHearts, isEmpty);\n+\n+    _view(tester).onHomepagesAction!(1, 'heart');\n     await tester.pumpAndSettle();\n \n-    expect(api.categories.last, 'Tshirts');\n+    expect(api.toggled, ['2']);\n+    expect(_view(tester).homepagesHearts, {1});\n+\n+    _view(tester).onHomepagesAction!(1, 'heart');\n+    await tester.pumpAndSettle();\n+\n+    expect(api.toggled, ['2', '2']);\n+    expect(_view(tester).homepagesHearts, isEmpty);\n   });\n \n+  testWidgets('hearts follow the filtered list indexes', (tester) async {\n+    final api = _FakeApiClient()..favorites.add('2');\n+    await _pumpScreen(tester, api);\n+\n+    expect(_view(tester).homepagesHearts, {1});\n+\n+    _view(tester).onChipSelect!(2);\n+    await tester.pumpAndSettle();\n+\n+    expect(_view(tester).homepagesHearts, {0});\n+  });\n+\n   testWidgets('tapping a card opens Product Details with the item id', (\n     tester,\n   ) async {\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "aec88c61d92d2cbc8934505d83edce006c384c41bfdef0dc7438a776805205b0",
+      "afterSha256": "3128d7f010d705dbde4bdd9c6f5e53f122cbe5b8c04c19db3f68a189283901e1"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "e481941d51fb2235af16fc29cb90ac86f0dcc2cd1b907a97b100c033eb250917",
+      "afterSha256": "cd577c2d0473512fdf80706af83b6c3fb9bcb1bf64807715a4eea2a9cc35175f"
+    }
+  ]
+}

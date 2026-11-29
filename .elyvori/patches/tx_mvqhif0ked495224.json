@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvqhif0ked495224",
+  "taskId": "TSK-087",
+  "status": "committed",
+  "startedAt": "2026-10-27T09:29:55.845Z",
+  "finishedAt": "2026-10-27T09:33:07.456Z",
+  "approvedBy": "dhairm92@gmail.com (auto-approve policy: routine change, every check passed)",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-27T09:30:20.339Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-27T09:31:19.267Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (58925 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-27T09:32:45.514Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (86243 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-27T09:32:46.644Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-27T09:33:07.219Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com (auto-approve policy: routine change, every check passed)"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/homepage_screen.dart\n+++ b/apps/mobile/lib/screens/homepage_screen.dart\n@@ -4,6 +4,7 @@\n import 'package:shared_preferences/shared_preferences.dart';\n \n import '../design/feedback.dart';\n+import '../design/routes.dart';\n import '../design/screens/homepage_view.dart';\n import '../services/api_client.dart';\n \n@@ -129,29 +130,10 @@\n     );\n   }\n \n-  Future<void> _openDetails(StoreItem item) async {\n-    var shown = item;\n-    try {\n-      shown = await _api.getStoreItem(item.id);\n-    } catch (_) {\n-      shown = item;\n-    }\n-    if (!mounted) return;\n-    _showSheet(\n-      Column(\n-        mainAxisSize: MainAxisSize.min,\n-        crossAxisAlignment: CrossAxisAlignment.start,\n-        children: [\n-          Text(\n-            shown.regularFitSlogan,\n-            style: Theme.of(context).textTheme.titleLarge,\n-          ),\n-          const SizedBox(height: 8),\n-          Text(shown.price, style: Theme.of(context).textTheme.titleMedium),\n-          const SizedBox(height: 8),\n-          Text(shown.category),\n-        ],\n-      ),\n+  void _openDetails(StoreItem item) {\n+    Navigator.of(context).pushNamed(\n+      DesignRoutes.productDetails,\n+      arguments: item.id,\n     );\n   }\n \n===================================================================\n--- a/apps/mobile/test/screens/homepage_screen_test.dart\n+++ b/apps/mobile/test/screens/homepage_screen_test.dart\n@@ -1,5 +1,6 @@\n import 'package:flutter/material.dart';\n import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/routes.dart';\n import 'package:mobile/screens/homepage_screen.dart';\n import 'package:mobile/services/api_client.dart';\n \n@@ -67,4 +68,35 @@\n \n     expect(api.categories.last, 'Tshirts');\n   });\n+\n+  testWidgets('tapping a card opens Product Details with the item id', (\n+    tester,\n+  ) async {\n+    tester.view.physicalSize = const Size(390, 844);\n+    tester.view.devicePixelRatio = 1.0;\n+    addTearDown(tester.view.reset);\n+\n+    RouteSettings? pushed;\n+    await tester.pumpWidget(\n+      MaterialApp(\n+        home: HomepageScreen(apiClient: _FakeApiClient()),\n+        onGenerateRoute: (settings) {\n+          pushed = settings;\n+          return MaterialPageRoute<void>(\n+            settings: settings,\n+            builder: (_) => const Scaffold(body: Text('details page')),\n+          );\n+        },\n+      ),\n+    );\n+    await tester.pumpAndSettle();\n+\n+    await tester.tap(find.text('Beta Jeans'));\n+    await tester.pumpAndSettle();\n+\n+    expect(pushed?.name, DesignRoutes.productDetails);\n+    expect(pushed?.arguments, '2');\n+    expect(find.text('details page'), findsOneWidget);\n+    expect(find.byType(BottomSheet), findsNothing);\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/homepage_screen.dart",
+      "op": "modify",
+      "beforeSha256": "371ff3d49c007cb8f77c63871f26d386ecf31a2456a76a27beeafe1e96aaa159",
+      "afterSha256": "aec88c61d92d2cbc8934505d83edce006c384c41bfdef0dc7438a776805205b0"
+    },
+    {
+      "path": "apps/mobile/test/screens/homepage_screen_test.dart",
+      "op": "modify",
+      "beforeSha256": "169105655a1118e529514c13dc81ec41722002913261e7d425ff9df9fcbe6269",
+      "afterSha256": "e481941d51fb2235af16fc29cb90ac86f0dcc2cd1b907a97b100c033eb250917"
+    }
+  ]
+}

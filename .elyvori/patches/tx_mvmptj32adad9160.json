@@ -1,0 +1,97 @@
+{
+  "txId": "tx_mvmptj32adad9160",
+  "taskId": "TSK-058",
+  "status": "rolled_back",
+  "startedAt": "2026-10-24T18:11:26.559Z",
+  "finishedAt": "2026-10-24T18:13:51.670Z",
+  "reason": "review: changes requested",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-24T18:12:17.433Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-24T18:12:42.130Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (24695 ms)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.222Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (51090 ms)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-24T18:13:33.692Z",
+      "details": "ok (4 files checked)"
+    },
+    {
+      "gate": "requirements",
+      "passed": false,
+      "at": "2026-10-24T18:13:33.693Z",
+      "details": "no command configured and not attested by the developer"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/screens/verification_code_screen.dart\n+++ b/apps/mobile/lib/screens/verification_code_screen.dart\n@@ -1,14 +1,79 @@\n import 'package:flutter/material.dart';\n+import 'package:shared_preferences/shared_preferences.dart';\n \n import '../design/screens/verification_code_view.dart';\n+import '../services/api_client.dart';\n \n+const String _deviceIdKey = 'device_id';\n+\n+/// Builds the [ApiClient] used when a screen is not given one.\n+ApiClient createDefaultApiClient() {\n+  return ApiClient(deviceIdProvider: _storedDeviceId);\n+}\n+\n+Future<String> _storedDeviceId() async {\n+  final prefs = await SharedPreferences.getInstance();\n+  final existing = prefs.getString(_deviceIdKey);\n+  if (existing != null && existing.isNotEmpty) return existing;\n+  final created = 'device-${DateTime.now().microsecondsSinceEpoch}';\n+  await prefs.setString(_deviceIdKey, created);\n+  return created;\n+}\n+\n /// The VerificationCode screen. Its look comes from Figma (VerificationCodeView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class VerificationCodeScreen extends StatelessWidget {\n-  const VerificationCodeScreen({super.key});\n+class VerificationCodeScreen extends StatefulWidget {\n+  const VerificationCodeScreen({super.key, this.email = '', this.apiClient});\n \n+  /// Address the verification code was sent to.\n+  final String email;\n+\n+  /// Replaceable client, mainly for tests.\n+  final ApiClient? apiClient;\n+\n   @override\n+  State<VerificationCodeScreen> createState() => _VerificationCodeScreenState();\n+}\n+\n+class _VerificationCodeScreenState extends State<VerificationCodeScreen> {\n+  late final ApiClient _api = widget.apiClient ?? createDefaultApiClient();\n+  bool _resending = false;\n+\n+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';\n+\n+  void _showMessage(String message) {\n+    ScaffoldMessenger.of(context)\n+      ..hideCurrentSnackBar()\n+      ..showSnackBar(SnackBar(content: Text(message)));\n+  }\n+\n+  Future<void> _resendCode() async {\n+    if (_resending) return;\n+    final email = widget.email.trim();\n+    if (email.isEmpty) {\n+      _showMessage(_isArabic\n+          ? 'لا يوجد بريد إلكتروني لإرسال الرمز إليه'\n+          : 'No email address to send the code to');\n+      return;\n+    }\n+    _resending = true;\n+    String message;\n+    try {\n+      await _api.resendVerificationCode(email: email);\n+      message = _isArabic\n+          ? 'تم إرسال رمز جديد إلى بريدك الإلكتروني'\n+          : 'A new code was sent to your email';\n+    } on ApiException catch (e) {\n+      message = e.message;\n+    } finally {\n+      _resending = false;\n+    }\n+    if (!mounted) return;\n+    _showMessage(message);\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const VerificationCodeView();\n+    return VerificationCodeView(onResendCode: _resendCode);\n   }\n }\n===================================================================\n--- a/apps/mobile/lib/screens/reset_password_screen.dart\n+++ b/apps/mobile/lib/screens/reset_password_screen.dart\n@@ -1,14 +1,118 @@\n import 'package:flutter/material.dart';\n \n import '../design/screens/reset_password_view.dart';\n+import '../services/api_client.dart';\n+import 'verification_code_screen.dart' show createDefaultApiClient;\n \n+/// Minimum number of characters a new password must have.\n+const int minPasswordLength = 8;\n+\n /// The ResetPassword screen. Its look comes from Figma (ResetPasswordView, regenerated on every design\n /// sync); its behaviour lives here and a design sync never changes this file.\n-class ResetPasswordScreen extends StatelessWidget {\n-  const ResetPasswordScreen({super.key});\n+class ResetPasswordScreen extends StatefulWidget {\n+  const ResetPasswordScreen({super.key, this.resetCode = '', this.apiClient});\n \n+  /// Code received by email that authorises the reset.\n+  final String resetCode;\n+\n+  /// Replaceable client, mainly for tests.\n+  final ApiClient? apiClient;\n+\n   @override\n+  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();\n+}\n+\n+class _ResetPasswordScreenState extends State<ResetPasswordScreen> {\n+  final TextEditingController _newController = TextEditingController();\n+  final TextEditingController _confirmController = TextEditingController();\n+  late final ApiClient _api = widget.apiClient ?? createDefaultApiClient();\n+  bool _submitting = false;\n+\n+  bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';\n+\n+  @override\n+  void dispose() {\n+    _newController.dispose();\n+    _confirmController.dispose();\n+    super.dispose();\n+  }\n+\n+  void _showMessage(String message) {\n+    ScaffoldMessenger.of(context)\n+      ..hideCurrentSnackBar()\n+      ..showSnackBar(SnackBar(content: Text(message)));\n+  }\n+\n+  String? _validate() {\n+    final value = _newController.text;\n+    if (value.length < minPasswordLength) {\n+      return _isArabic\n+          ? 'يجب ألا تقل كلمة السر عن $minPasswordLength أحرف'\n+          : 'Password must be at least $minPasswordLength characters';\n+    }\n+    if (value != _confirmController.text) {\n+      return _isArabic ? 'كلمتا السر غير متطابقتين' : 'Passwords do not match';\n+    }\n+    return null;\n+  }\n+\n+  Future<void> _submit() async {\n+    if (_submitting) return;\n+    final problem = _validate();\n+    if (problem != null) {\n+      _showMessage(problem);\n+      return;\n+    }\n+    _submitting = true;\n+    try {\n+      await _api.resetPassword(\n+        resetCode: widget.resetCode,\n+        newCredential: _newController.text,\n+      );\n+    } on ApiException catch (e) {\n+      _submitting = false;\n+      if (mounted) _showMessage(e.message);\n+      return;\n+    }\n+    _submitting = false;\n+    if (!mounted) return;\n+    await _showResultDialog();\n+    if (!mounted) return;\n+    _backToLogin();\n+  }\n+\n+  Future<void> _showResultDialog() {\n+    final arabic = _isArabic;\n+    return showDialog<void>(\n+      context: context,\n+      barrierDismissible: false,\n+      builder: (dialogContext) => AlertDialog(\n+        title: Text(arabic ? 'تم بنجاح' : 'Success'),\n+        content: Text(arabic\n+            ? 'تم تغيير كلمة السر. يمكنك تسجيل الدخول الآن.'\n+            : 'Your password was changed. You can log in now.'),\n+        actions: [\n+          TextButton(\n+            key: const ValueKey('result-dialog-ok'),\n+            onPressed: () => Navigator.of(dialogContext).pop(),\n+            child: Text(arabic ? 'تسجيل الدخول' : 'Log in'),\n+          ),\n+        ],\n+      ),\n+    );\n+  }\n+\n+  void _backToLogin() {\n+    Navigator.of(context).popUntil((route) => route.isFirst);\n+  }\n+\n+  @override\n   Widget build(BuildContext context) {\n-    return const ResetPasswordView();\n+    return ResetPasswordView(\n+      passwordController: _newController,\n+      passwordController2: _confirmController,\n+      onContinueValue: _submit,\n+      onLogin: _backToLogin,\n+    );\n   }\n }\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/verification_code_screen_test.dart\n@@ -0,0 +1,95 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/screens/verification_code_view.dart';\n+import 'package:mobile/screens/verification_code_screen.dart';\n+import 'package:mobile/services/api_client.dart';\n+\n+ApiClient _client(List<Uri> calls, ApiResponse response) {\n+  return ApiClient(\n+    baseUrl: 'http://api.test',\n+    deviceIdProvider: () async => 'device-1',\n+    transport: (method, uri, headers, body) async {\n+      calls.add(uri);\n+      return response;\n+    },\n+  );\n+}\n+\n+Future<void> _pump(WidgetTester tester, VerificationCodeScreen screen) async {\n+  await tester.pumpWidget(MaterialApp(\n+    locale: const Locale('en'),\n+    home: screen,\n+  ));\n+}\n+\n+void _resend(WidgetTester tester) {\n+  final view = tester.widget<VerificationCodeView>(\n+    find.byType(VerificationCodeView),\n+  );\n+  view.onResendCode!();\n+}\n+\n+void main() {\n+  testWidgets('resend calls the API and shows a confirmation', (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(\n+      tester,\n+      VerificationCodeScreen(\n+        email: 'a@b.co',\n+        apiClient: _client(\n+          calls,\n+          const ApiResponse(statusCode: 200, body: '{\"message\":\"sent\"}'),\n+        ),\n+      ),\n+    );\n+\n+    _resend(tester);\n+    await tester.pump();\n+    await tester.pump();\n+\n+    expect(calls.single.path, '/api/auth/resend-code');\n+    expect(find.text('A new code was sent to your email'), findsOneWidget);\n+  });\n+\n+  testWidgets('resend shows the server error message', (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(\n+      tester,\n+      VerificationCodeScreen(\n+        email: 'a@b.co',\n+        apiClient: _client(\n+          calls,\n+          const ApiResponse(statusCode: 429, body: '{\"message\":\"Too many\"}'),\n+        ),\n+      ),\n+    );\n+\n+    _resend(tester);\n+    await tester.pump();\n+    await tester.pump();\n+\n+    expect(find.text('Too many'), findsOneWidget);\n+  });\n+\n+  testWidgets('resend without an email does not call the API', (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(\n+      tester,\n+      VerificationCodeScreen(\n+        apiClient: _client(\n+          calls,\n+          const ApiResponse(statusCode: 200, body: '{}'),\n+        ),\n+      ),\n+    );\n+\n+    _resend(tester);\n+    await tester.pump();\n+\n+    expect(calls, isEmpty);\n+    expect(\n+      find.text('No email address to send the code to'),\n+      findsOneWidget,\n+    );\n+  });\n+}\n===================================================================\n--- /dev/null\n+++ b/apps/mobile/test/screens/reset_password_screen_test.dart\n@@ -0,0 +1,92 @@\n+import 'package:flutter/material.dart';\n+import 'package:flutter_test/flutter_test.dart';\n+import 'package:mobile/design/screens/reset_password_view.dart';\n+import 'package:mobile/screens/reset_password_screen.dart';\n+import 'package:mobile/services/api_client.dart';\n+\n+ApiClient _client(List<Uri> calls) {\n+  return ApiClient(\n+    baseUrl: 'http://api.test',\n+    deviceIdProvider: () async => 'device-1',\n+    transport: (method, uri, headers, body) async {\n+      calls.add(uri);\n+      return const ApiResponse(statusCode: 200, body: '{\"message\":\"ok\"}');\n+    },\n+  );\n+}\n+\n+Future<void> _pump(WidgetTester tester, ApiClient client) async {\n+  await tester.pumpWidget(MaterialApp(\n+    locale: const Locale('en'),\n+    home: Builder(\n+      builder: (context) => Scaffold(\n+        body: TextButton(\n+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(\n+            builder: (_) => ResetPasswordScreen(\n+              resetCode: 'code-1',\n+              apiClient: client,\n+            ),\n+          )),\n+          child: const Text('open'),\n+        ),\n+      ),\n+    ),\n+  ));\n+  await tester.tap(find.text('open'));\n+  await tester.pumpAndSettle();\n+}\n+\n+Future<void> _submit(WidgetTester tester, String first, String second) async {\n+  final view = tester.widget<ResetPasswordView>(\n+    find.byType(ResetPasswordView),\n+  );\n+  view.passwordController!.text = first;\n+  view.passwordController2!.text = second;\n+  view.onContinueValue!();\n+  await tester.pump();\n+  await tester.pump();\n+}\n+\n+void main() {\n+  testWidgets('mismatched passwords are rejected before the API call',\n+      (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(tester, _client(calls));\n+\n+    await _submit(tester, 'longenough1', 'different11');\n+\n+    expect(calls, isEmpty);\n+    expect(find.text('Passwords do not match'), findsOneWidget);\n+  });\n+\n+  testWidgets('short passwords are rejected before the API call',\n+      (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(tester, _client(calls));\n+\n+    await _submit(tester, 'short', 'short');\n+\n+    expect(calls, isEmpty);\n+    expect(\n+      find.text('Password must be at least 8 characters'),\n+      findsOneWidget,\n+    );\n+  });\n+\n+  testWidgets('success shows the result dialog and returns to login',\n+      (tester) async {\n+    final calls = <Uri>[];\n+    await _pump(tester, _client(calls));\n+\n+    await _submit(tester, 'longenough1', 'longenough1');\n+\n+    expect(calls.single.path, '/api/auth/reset-password');\n+    expect(find.byType(AlertDialog), findsOneWidget);\n+\n+    await tester.tap(find.byKey(const ValueKey('result-dialog-ok')));\n+    await tester.pumpAndSettle();\n+\n+    expect(find.byType(ResetPasswordView), findsNothing);\n+    expect(find.text('open'), findsOneWidget);\n+  });\n+}\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/screens/verification_code_screen.dart",
+      "op": "modify",
+      "beforeSha256": "b4a6d0c717b4a9154f73e336ae49b192ad07a0d1481d7f3e2956f595b665731d",
+      "afterSha256": "f1991b1c6bbdf2675beee5123ef5c17388136dc77569c6127929294472eb7d99"
+    },
+    {
+      "path": "apps/mobile/lib/screens/reset_password_screen.dart",
+      "op": "modify",
+      "beforeSha256": "dcf63bdbf6a6671e5559b8f5128e3eb3850588d3ef7f88e85ca9aa197d01f20b",
+      "afterSha256": "1e72c8e5ec8ee6b0e9b02b9e5d8c3ea642a382e0bb3ad07db5dafa987124fbfc"
+    },
+    {
+      "path": "apps/mobile/test/screens/verification_code_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "883dc32c7bcea2157a081f8eaa8b57a80914b05a3de134d0cdbe7bae2f23c19a"
+    },
+    {
+      "path": "apps/mobile/test/screens/reset_password_screen_test.dart",
+      "op": "create",
+      "beforeSha256": null,
+      "afterSha256": "dc8e4970ac1e5485ee743ee9cda8383200a8e3370ae7ccd8f3a76fd63c3bb904"
+    }
+  ]
+}

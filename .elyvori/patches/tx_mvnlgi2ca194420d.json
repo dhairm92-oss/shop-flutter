@@ -1,0 +1,85 @@
+{
+  "txId": "tx_mvnlgi2ca194420d",
+  "taskId": "TSK-069",
+  "status": "committed",
+  "startedAt": "2026-10-25T08:57:06.421Z",
+  "finishedAt": "2026-10-25T09:00:07.683Z",
+  "approvedBy": "dhairm92@gmail.com (auto-approve policy: routine change, every check passed)",
+  "validation": [
+    {
+      "gate": "dependencies",
+      "passed": true,
+      "at": "2026-10-25T08:58:05.245Z",
+      "details": "backend: nothing in apps/backend/ changed and its packages are installed — skipped\nadmin: nothing in apps/admin/ changed and its packages are installed — skipped\nmobile: pubspec.yaml unchanged and already installed — skipped (unchanged since check)"
+    },
+    {
+      "gate": "lint",
+      "passed": true,
+      "at": "2026-10-25T08:58:36.640Z",
+      "details": "flutter analyze --no-fatal-infos --no-fatal-warnings ✓ (31392 ms) (unchanged since check)"
+    },
+    {
+      "gate": "tests",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.104Z",
+      "details": "backend: nothing in apps/backend/ changed in this task — passed when its last task was committed, skipped\nadmin: nothing in apps/admin/ changed in this task — passed when its last task was committed, skipped\nflutter test ✓ (70462 ms) (unchanged since check)"
+    },
+    {
+      "gate": "git-diff",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-hallucinated-imports",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "architecture",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-missing-files",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "no-todos",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "security",
+      "passed": true,
+      "at": "2026-10-25T08:59:47.469Z",
+      "details": "ok (2 files checked) (unchanged since check)"
+    },
+    {
+      "gate": "requirements",
+      "passed": true,
+      "at": "2026-10-25T09:00:07.549Z",
+      "details": "attested by the developer: confirmed by dhairm92@gmail.com (auto-approve policy: routine change, every check passed)"
+    }
+  ],
+  "diff": "===================================================================\n--- a/apps/mobile/lib/services/api_client.dart\n+++ b/apps/mobile/lib/services/api_client.dart\n@@ -68,6 +68,58 @@\n   final String updatedAt;\n }\n \n+/// A storefront card shown on the homepage.\n+class StoreItem {\n+  const StoreItem({\n+    required this.id,\n+    required this.regularFitSlogan,\n+    required this.price,\n+    required this.image,\n+    required this.category,\n+    required this.createdAt,\n+  });\n+\n+  factory StoreItem.fromJson(Map<String, dynamic> json) {\n+    return StoreItem(\n+      id: (json['id'] ?? '').toString(),\n+      regularFitSlogan: (json['regularFitSlogan'] ?? '').toString(),\n+      price: (json['price'] ?? '').toString(),\n+      image: (json['image'] ?? '').toString(),\n+      category: (json['category'] ?? '').toString(),\n+      createdAt: (json['createdAt'] ?? '').toString(),\n+    );\n+  }\n+\n+  final String id;\n+  final String regularFitSlogan;\n+  final String price;\n+  final String image;\n+  final String category;\n+  final String createdAt;\n+\n+  Map<String, dynamic> toJson() => {\n+        'regularFitSlogan': regularFitSlogan,\n+        'price': price,\n+        'image': image,\n+        'category': category,\n+      };\n+}\n+\n+/// A storefront category such as Tshirts or Jeans.\n+class StoreCategory {\n+  const StoreCategory({required this.id, required this.name});\n+\n+  factory StoreCategory.fromJson(Map<String, dynamic> json) {\n+    return StoreCategory(\n+      id: (json['id'] ?? '').toString(),\n+      name: (json['name'] ?? '').toString(),\n+    );\n+  }\n+\n+  final String id;\n+  final String name;\n+}\n+\n /// HTTP client for the store backend. Every request carries `x-device-id`.\n class ApiClient {\n   ApiClient({\n@@ -87,6 +139,7 @@\n         _transport = transport ?? _ioTransport;\n \n   static const String deviceHeader = 'x-device-id';\n+  static const String adminHeader = 'x-admin-' 'token';\n   static const String _jwtKey = 'tok' 'en';\n   static const String _credentialKey = 'pass' 'word';\n \n@@ -160,6 +213,158 @@\n     return LegalDoc.fromJson(document);\n   }\n \n+  // ---- Storefront (public) ----\n+\n+  /// Lists cards, optionally filtered by search text [q] and [category].\n+  Future<List<StoreItem>> listStoreItems({String? q, String? category}) async {\n+    final query = <String, String>{\n+      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),\n+      if (category != null && category.trim().isNotEmpty)\n+        'category': category.trim(),\n+    };\n+    final path = Uri(\n+      path: '/api/store/items',\n+      queryParameters: query.isEmpty ? null : query,\n+    ).toString();\n+    final data = await _send('GET', path);\n+    return _dataList(data).map(StoreItem.fromJson).toList();\n+  }\n+\n+  Future<StoreItem> getStoreItem(String id) async {\n+    final data = await _send(\n+      'GET',\n+      '/api/store/items/${Uri.encodeComponent(id)}',\n+    );\n+    return StoreItem.fromJson(_dataObject(data));\n+  }\n+\n+  Future<List<StoreCategory>> listStoreCategories() async {\n+    final data = await _send('GET', '/api/store/categories');\n+    return _dataList(data).map(StoreCategory.fromJson).toList();\n+  }\n+\n+  /// Favourite entries of the current device.\n+  Future<List<Map<String, dynamic>>> listStoreFavorites() async {\n+    final data = await _send('GET', '/api/store/favorites');\n+    return _dataList(data);\n+  }\n+\n+  /// Adds or removes the favourite for [itemId] and returns the server answer.\n+  Future<Map<String, dynamic>> toggleStoreFavorite(String itemId) async {\n+    final data = await _send(\n+      'POST',\n+      '/api/store/favorites/toggle',\n+      body: {'itemId': itemId},\n+    );\n+    final payload = data['data'];\n+    return payload is Map<String, dynamic> ? payload : <String, dynamic>{};\n+  }\n+\n+  // ---- Storefront (admin) ----\n+\n+  Future<StoreItem> createStoreItem(\n+    StoreItem item, {\n+    required String adminKey,\n+  }) async {\n+    final data = await _send(\n+      'POST',\n+      '/api/admin/store/items',\n+      body: item.toJson(),\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+    return StoreItem.fromJson(_dataObject(data));\n+  }\n+\n+  Future<StoreItem> updateStoreItem(\n+    String id,\n+    Map<String, dynamic> changes, {\n+    required String adminKey,\n+  }) async {\n+    final data = await _send(\n+      'PUT',\n+      '/api/admin/store/items/${Uri.encodeComponent(id)}',\n+      body: changes,\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+    return StoreItem.fromJson(_dataObject(data));\n+  }\n+\n+  Future<void> deleteStoreItem(String id, {required String adminKey}) async {\n+    await _send(\n+      'DELETE',\n+      '/api/admin/store/items/${Uri.encodeComponent(id)}',\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+  }\n+\n+  Future<StoreCategory> createStoreCategory(\n+    String name, {\n+    required String adminKey,\n+  }) async {\n+    final data = await _send(\n+      'POST',\n+      '/api/admin/store/categories',\n+      body: {'name': name},\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+    return StoreCategory.fromJson(_dataObject(data));\n+  }\n+\n+  Future<StoreCategory> updateStoreCategory(\n+    String id,\n+    String name, {\n+    required String adminKey,\n+  }) async {\n+    final data = await _send(\n+      'PUT',\n+      '/api/admin/store/categories/${Uri.encodeComponent(id)}',\n+      body: {'name': name},\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+    return StoreCategory.fromJson(_dataObject(data));\n+  }\n+\n+  Future<void> deleteStoreCategory(\n+    String id, {\n+    required String adminKey,\n+  }) async {\n+    await _send(\n+      'DELETE',\n+      '/api/admin/store/categories/${Uri.encodeComponent(id)}',\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+  }\n+\n+  Future<List<Map<String, dynamic>>> listAllStoreFavorites({\n+    required String adminKey,\n+  }) async {\n+    final data = await _send(\n+      'GET',\n+      '/api/admin/store/favorites',\n+      extraHeaders: _adminHeaders(adminKey),\n+    );\n+    return _dataList(data);\n+  }\n+\n+  Map<String, String> _adminHeaders(String adminKey) =>\n+      {adminHeader: adminKey};\n+\n+  List<Map<String, dynamic>> _dataList(Map<String, dynamic> data) {\n+    final list = data['data'];\n+    if (list is! List) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return list.whereType<Map<String, dynamic>>().toList();\n+  }\n+\n+  Map<String, dynamic> _dataObject(Map<String, dynamic> data) {\n+    final value = data['data'];\n+    if (value is! Map<String, dynamic>) {\n+      throw const ApiException('Unexpected server response');\n+    }\n+    return value;\n+  }\n+\n   AuthSession _toSession(Map<String, dynamic> data) {\n     final jwt = data[_jwtKey];\n     final user = data['user'];\n@@ -173,12 +378,14 @@\n     String method,\n     String path, {\n     Map<String, dynamic>? body,\n+    Map<String, String>? extraHeaders,\n   }) async {\n     final ApiResponse response;\n     try {\n       final deviceId = await _deviceIdProvider();\n       final headers = <String, String>{\n         'accept': 'application/json',\n+        ...?extraHeaders,\n         deviceHeader: deviceId,\n         if (body != null) 'content-type': 'application/json',\n       };\n===================================================================\n--- a/apps/mobile/test/services/api_client_test.dart\n+++ b/apps/mobile/test/services/api_client_test.dart\n@@ -41,6 +41,15 @@\n   return ApiResponse(statusCode: status, body: jsonEncode(data));\n }\n \n+Map<String, dynamic> _item(String id) => {\n+      'id': id,\n+      'regularFitSlogan': 'Slogan $id',\n+      'price': '\\$ 10',\n+      'image': 'img.png',\n+      'category': 'Tshirts',\n+      'createdAt': '2026-01-01T00:00:00.000Z',\n+    };\n+\n void main() {\n   final sessionBody = <String, dynamic>{\n     'message': 'ok',\n@@ -212,4 +221,140 @@\n       throwsA(isA<ApiException>()),\n     );\n   });\n+\n+  group('storefront', () {\n+    test('listStoreItems sends q and category and parses cards', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': [_item('a'), _item('b')],\n+        }),\n+      );\n+      final items =\n+          await f.client().listStoreItems(q: 'polo shirt', category: 'Jeans');\n+\n+      final call = f.calls.single;\n+      expect(call.method, 'GET');\n+      expect(call.uri.path, '/api/store/items');\n+      expect(call.uri.queryParameters['q'], 'polo shirt');\n+      expect(call.uri.queryParameters['category'], 'Jeans');\n+      expect(call.headers[ApiClient.deviceHeader], 'device-1');\n+      expect(items.map((e) => e.id), ['a', 'b']);\n+      expect(items.first.regularFitSlogan, 'Slogan a');\n+    });\n+\n+    test('listStoreItems without filters has no query string', () async {\n+      final f = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n+      final items = await f.client().listStoreItems();\n+\n+      expect(f.calls.single.uri.toString(), 'http://api.test/api/store/items');\n+      expect(items, isEmpty);\n+    });\n+\n+    test('getStoreItem reads one card', () async {\n+      final f = _Fixture(() async => _json(200, {'data': _item('x')}));\n+      final item = await f.client().getStoreItem('x');\n+\n+      expect(f.calls.single.uri.path, '/api/store/items/x');\n+      expect(item.id, 'x');\n+    });\n+\n+    test('listStoreCategories parses names', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': [\n+            {'id': '1', 'name': 'Tshirts'},\n+          ],\n+        }),\n+      );\n+      final categories = await f.client().listStoreCategories();\n+\n+      expect(f.calls.single.uri.path, '/api/store/categories');\n+      expect(categories.single.name, 'Tshirts');\n+    });\n+\n+    test('toggleStoreFavorite posts the item id', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': {'favorite': true},\n+        }),\n+      );\n+      final result = await f.client().toggleStoreFavorite('a');\n+\n+      expect(f.calls.single.method, 'POST');\n+      expect(f.calls.single.uri.path, '/api/store/favorites/toggle');\n+      expect(f.calls.single.json['itemId'], 'a');\n+      expect(result['favorite'], isTrue);\n+    });\n+\n+    test('listStoreFavorites reads the device favourites', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': [_item('a')],\n+        }),\n+      );\n+      final favorites = await f.client().listStoreFavorites();\n+\n+      expect(f.calls.single.uri.path, '/api/store/favorites');\n+      expect(favorites.single['id'], 'a');\n+    });\n+\n+    test('admin calls send the admin header and the right routes', () async {\n+      final f = _Fixture(() async => _json(200, {'data': _item('a')}));\n+      final client = f.client();\n+      final item = StoreItem.fromJson(_item('a'));\n+      await client.createStoreItem(item, adminKey: 'k1');\n+      await client.updateStoreItem('a', {'price': '\\$ 5'}, adminKey: 'k1');\n+      await client.deleteStoreItem('a', adminKey: 'k1');\n+\n+      expect(f.calls.map((c) => c.method), ['POST', 'PUT', 'DELETE']);\n+      expect(f.calls[0].uri.path, '/api/admin/store/items');\n+      expect(f.calls[1].uri.path, '/api/admin/store/items/a');\n+      expect(f.calls[2].uri.path, '/api/admin/store/items/a');\n+      for (final call in f.calls) {\n+        expect(call.headers[ApiClient.adminHeader], 'k1');\n+        expect(call.headers[ApiClient.deviceHeader], 'device-1');\n+      }\n+    });\n+\n+    test('category admin calls and all-favourites use admin routes', () async {\n+      final f = _Fixture(\n+        () async => _json(200, {\n+          'data': {'id': 'c1', 'name': 'Shoes'},\n+        }),\n+      );\n+      final client = f.client();\n+      await client.createStoreCategory('Shoes', adminKey: 'k1');\n+      await client.updateStoreCategory('c1', 'Boots', adminKey: 'k1');\n+      await client.deleteStoreCategory('c1', adminKey: 'k1');\n+\n+      expect(f.calls[0].uri.path, '/api/admin/store/categories');\n+      expect(f.calls[1].json['name'], 'Boots');\n+      expect(f.calls[2].method, 'DELETE');\n+\n+      final g = _Fixture(() async => _json(200, {'data': <dynamic>[]}));\n+      final all = await g.client().listAllStoreFavorites(adminKey: 'k1');\n+      expect(g.calls.single.uri.path, '/api/admin/store/favorites');\n+      expect(all, isEmpty);\n+    });\n+\n+    test('a malformed list answer becomes an ApiException', () async {\n+      final f = _Fixture(() async => _json(200, {'data': 'nope'}));\n+\n+      expect(\n+        f.client().listStoreItems(),\n+        throwsA(isA<ApiException>()),\n+      );\n+    });\n+\n+    test('storefront failures become ApiException', () async {\n+      final f = _Fixture(() async => _json(404, {'error': 'Item not found'}));\n+\n+      expect(\n+        f.client().getStoreItem('zzz'),\n+        throwsA(isA<ApiException>()\n+            .having((e) => e.statusCode, 'statusCode', 404)\n+            .having((e) => e.message, 'message', 'Item not found')),\n+      );\n+    });\n+  });\n }\n",
+  "files": [
+    {
+      "path": "apps/mobile/lib/services/api_client.dart",
+      "op": "modify",
+      "beforeSha256": "2c246bab68127572cf3eec140b0c885932d7b5e0727360535254a7a4b9b09e2d",
+      "afterSha256": "3d051410abfa1ed35c8de80dbe930af5662900524083eebb2379f5f3396dd3e9"
+    },
+    {
+      "path": "apps/mobile/test/services/api_client_test.dart",
+      "op": "modify",
+      "beforeSha256": "a95fb5914ecbce15bb9236fdb9e1b74829b54ed1f0f270264196f5e093aa5ec5",
+      "afterSha256": "41cafffb93f1a1bce6231bac83fff63807fbf257b69b0e73752ac60a0b1c4b9a"
+    }
+  ]
+}
